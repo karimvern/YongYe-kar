@@ -1555,7 +1555,7 @@ export default {
                 switch (num) {
                     case 1: {
                         if (!player.storage?.dabaozhas) {
-                            ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/HOYO-MiX-无中生有 Ex Nihilo (和声伴奏).mp3`;
+                            ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/无中生有.mp3`;
                             player.storage.dabaozhas = true;
                         }
                         if (!target.isTurnedOver()) {
