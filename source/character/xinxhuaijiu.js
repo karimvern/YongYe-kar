@@ -10,13 +10,13 @@ export let info = {
 	characterSort: {
 		'xinxhuaijiu': {
 			'huaijiu': ['xinxhj_dc_sb_luxun', 'xinxhj_zhanghuai', 'xinxhj_yuji', 'xinxhj_sb_lvbu', 'xinxhj_sb_caopi', 'xinxhj_sb_wuyi'],
-			'shizhounian': ['xinxhj_lvqian', 'xinxhj_v_guanyinping', 'xinxhj_dc_zhaotongzhaoguang', 'xinxhj_wu_huangfusong', 'xinxhj_shen_jiangwei', 'xinxhj_wu_zhugeliang', 'xinxhj_shen_ganning', 'xinxhj_xin_zhonghui', 'xinxhj_guozhao', 'xinxhj_dc_zhangyì', 'xinxhj_v_zhangliao', 'xinxhj_dc_simashi', 'xinxhj_dc_sb_lvmeng', 'xinxhj_dc_sb_jushou'
+			'shizhounian': ['xinxhj_dc_sb_zhonghui','xinxhj_lvqian', 'xinxhj_v_guanyinping', 'xinxhj_dc_zhaotongzhaoguang', 'xinxhj_wu_huangfusong', 'xinxhj_shen_jiangwei', 'xinxhj_wu_zhugeliang', 'xinxhj_shen_ganning', 'xinxhj_xin_zhonghui', 'xinxhj_guozhao', 'xinxhj_dc_zhangyì', 'xinxhj_v_zhangliao', 'xinxhj_dc_simashi', 'xinxhj_dc_sb_lvmeng', 'xinxhj_dc_sb_jushou'
 				, 'xinxhj_yj_sb_guojia', 'xinxhj_dc_xiahouxuan', 'xinxhj_star_fazheng', 'xinxhj_xuwen', 'xinxhj_dc_zhushuo', 'xinxhj_liujinliupei',
 				'xinxhj_sunhuan', 'xinxhj_sb_zhangxiu', 'xinxhj_dc_wuzhi', 'xinxhj_dc_zhaoxiang', 'xinxhj_guānning', 'xinxhj_wupu', 'xinxhj_dc_sb_zhouyu',
 				'xinxhj_sunba', 'xinxhj_liubian', 'xinxhj_yue_caiyong', 'xinxhj_dongxu', 'xinxhj_dc_wuban', 'xinxhj_dc_caoshuang', 'xinxhj_zhenghun',
 				'xinxhj_sb_pangtong', 'xinxhj_star_zhanghe', 'xinxhj_xushao', 'xinxhj_star_sunshangxiang', 'xinxhj_ndc_sb_luxun', 'xinxhj_zhugejing', 'xinxhj_v_caopi',
 				'xinxhj_caobuxing', 'xinxhj_dc_sb_xusheng', 'xinxhj_xurong', 'xinxhj_dc_shen_caopi', 'xinxhj_xukun', 'xinxhj_v_dongzhuo'],
-			'shousha': ['xinxhj_liuzan','xinxhj_mb_sunjun', 'xinxhj_pot_taishici', 'xinxhj_zhangyì', 'xinxhj_lingcao', 'xinxhj_re_xusheng', 'xinxhj_shen_guojia', 'xinxhj_pot_zhaoyun', 'xinxhj_yangbiao', 'xinxhj_mb_zerong', 'xinxhj_pot_heqi', 'xinxhj_re_wangji', 'xinxhj_zhouchu', 'xinxhj_pot_sunchen', 'xinxhj_pot_xiaoqiao', 'xinxhj_new_simayi', 'xinxhj_mb_huangzu', 'xinxhj_simashi', 'xinxhj_hefei_zhangliao', 'xinxhj_sp_zhonghui', 'xinxhj_sb_zhangliao',
+			'shousha': ['xinxhj_liuzan', 'xinxhj_mb_sunjun', 'xinxhj_pot_taishici', 'xinxhj_zhangyì', 'xinxhj_lingcao', 'xinxhj_re_xusheng', 'xinxhj_shen_guojia', 'xinxhj_pot_zhaoyun', 'xinxhj_yangbiao', 'xinxhj_mb_zerong', 'xinxhj_pot_heqi', 'xinxhj_re_wangji', 'xinxhj_zhouchu', 'xinxhj_pot_sunchen', 'xinxhj_pot_xiaoqiao', 'xinxhj_new_simayi', 'xinxhj_mb_huangzu', 'xinxhj_simashi', 'xinxhj_hefei_zhangliao', 'xinxhj_sp_zhonghui', 'xinxhj_sb_zhangliao',
 				'xinxhj_hefei_lidian', 'xinxhj_hefei_yuejin', 'xinxhj_luotong', 'xinxhj_wangyuanji', 'xinxhj_yanghuiyu', 'xinxhj_sp_duyu', 'xinxhj_mb_shen_machao'
 				, 'xinxhj_jushou', 'xinxhj_yj_ganning', 'xinxhj_friend_shitao', 'xinxhj_sb_zhuran', 'xinxhj_pot_xinxianying', 'xinxhj_pot_zhouyu'],
 			'xinxol': ['xinxhj_ol_sb_sunjian', 'xinxhj_jin_simazhao', 'xinxhj_ol_sb_taishici', 'xinxhj_jin_zhouchu', 'xinxhj_ol_lvlingqi', 'xinxhj_ol_jsrg_zhujun', 'xinxhj_ol_sb_huangyueying', 'xinxhj_clan_yangxiu', 'xinxhj_ol_liupi', 'xinxhj_caoxi', 'xinxhj_clan_zhugezhan', 'xinxhj_sp_zhaoyun', 'xinxhj_clan_luyusheng', 'xinxhj_ol_jsrg_caocao', 'xinxhj_jsrg_zhangliao', 'xinxhj_clan_zhonghui', 'xinxhj_wangkuang', 'xinxhj_jsrg_zhanghe', 'xinxhj_haopu',
@@ -61,6 +61,12 @@ export let info = {
 
 
 		//技能翻译
+		xinxhj_dc_sb_zhonghui: "改新杀谋钟会",
+		xinxhj_dc_sb_zhonghui_prefix: "改新杀谋",
+		xinxhjdcsbxieshu: "挟术",
+		xinxhjdcsbxieshu_info: "每回合限一次，你使用牌指定其他角色为目标后，你可令此牌对其中一个目标无效并获得其一张牌。",
+		xinxhjdcsbzongzi: "纵恣",
+		xinxhjdcsbzongzi_info: `觉醒技，准备阶段，若你本局游戏已造成或受到共计至少3点伤害，则你加1点体力上限，回复1点体力，然后你选择一项：1.再增加1点体力上限，获得${get.poptip("dcsbjinhuo")}；2.令${get.poptip("xinxhjdcsbxieshu")}取消次数限制并将获得一张改为两张。`,
 		xinxhj_liuzan: "改手杀留赞",
 		xinxhj_liuzan_prefix: "改手杀",
 		xinxhjfenyin: "奋音",
@@ -257,7 +263,7 @@ export let info = {
 		xinxhjreqizhi: "奇制",
 		xinxhjreqizhi_info: "蓄力技（2/3），出牌阶段，你可以消耗1点蓄力点令一名角色摸两张牌，然后本阶段你使用非虚拟的基本牌或普通锦囊牌指定目标后，你依次观看本阶段因此摸牌的角色的手牌并弃置其一张牌，若连续弃置了同类型的即时牌，你可以选择视为使用其中一张牌。",
 		xinxhjrejinqu: "进趋",
-		xinxhjrejinqu_info: "锁定技，你每使用两张基本牌或普通锦囊牌后，你令一名拥有蓄力技的角色获得1点蓄力点；结束阶段，你摸X张牌（X为本回合你蓄力点点数存在过的最高值）。",
+		xinxhjrejinqu_info: "锁定技，你每使用两张非虚拟的基本牌或普通锦囊牌后，你令一名拥有蓄力技的角色获得1点蓄力点；结束阶段，你摸X张牌（X为本回合你蓄力点点数存在过的最高值）。",
 		xinxhj_zhugezhan: "改诸葛瞻",
 		xinxhj_zhugezhan_prefix: "改",
 		xinxhjzuilun: "罪论",
@@ -586,7 +592,7 @@ export let info = {
 		xinxhjqingleng: "清冷",
 		xinxhjqingleng_info: `你成为黑色牌的目标后，你可以弃置一名角色一张牌。若弃置的牌：为装备牌，该黑色牌对你无效；不为装备牌，你可令你下次${get.poptip("xinxhjzhendu")}使用牌可视为使用此黑色牌和弃置的牌。`,
 		xinxhjzhendu: "酖毒",
-		xinxhjzhendu_info: `出牌阶段开始时，你可以展示至多五张${get.poptip("xinx_jishipai")}，然后你的下个回合开始时视为依次使用这些牌中的即时牌（无距离限制）。你使用这些牌期间有角色受到伤害后，你摸一张牌（因此获得的牌不计入本回合手牌上限）。`,
+		xinxhjzhendu_info: `出牌阶段开始时，你可以展示至多两张${get.poptip("xinx_jishipai")}，然后你的下个回合开始时视为依次使用这些牌中的即时牌（无距离限制）。你使用这些牌期间有角色受到伤害后，你摸一张牌（因此获得的牌不计入本回合手牌上限）。`,
 		xinxhj_ol_qinlang: "改OL秦朗",
 		xinxhj_ol_qinlang_prefix: "改OL",
 		xinxhjxianying: "贤膺",
@@ -654,7 +660,7 @@ export let info = {
 		xinxhj_luotong: "改手杀骆统",
 		xinxhj_luotong_prefix: "改",
 		xinxhjqinzheng: "勤政",
-		xinxhjqinzheng_info: "锁定技，当你使用或打出牌时，若你本局游戏内使用或打出过的牌数和达到以下数值，你从牌堆或弃牌堆中获得如下牌：为2的倍数，获得一张【杀】/【闪】/ 普通锦囊牌；为5的倍数，获得一张【桃】/【酒】/ 装备牌；为8的倍数，获得一张【决斗】/【无中生有】（可获得对应的衍生替换牌）。",
+		xinxhjqinzheng_info: "锁定技，当你使用或打出牌时，若你本局游戏内使用或打出过的牌数和达到以下数值，你从牌堆或弃牌堆中获得如下牌：为3的倍数，获得一张【杀】/【闪】/ 普通锦囊牌；为5的倍数，获得一张【桃】/【酒】/ 装备牌；为8的倍数，获得一张【决斗】/【无中生有】（可获得对应的衍生替换牌）。",
 		xinxhj_dc_sb_zhouyu: "改新杀谋周瑜",
 		xinxhj_dc_sb_zhouyu_prefix: "改新杀谋",
 		xinxhjsbronghuo: "融火",
@@ -718,7 +724,7 @@ export let info = {
 		xinxhj_sb_zhangliao: "改谋张辽",
 		xinxhj_sb_zhangliao_prefix: "改谋",
 		xinxhjtuxi: "突袭",
-		xinxhjtuxi_info: "当你不因此技能获得牌后，你可以移出你的等量张牌，然后获得至多X名其他角色各一张牌（X为你以此法移出牌数）。",
+		xinxhjtuxi_info: "每回合限两次，当你不因此技能获得牌后，你可以移出你的等量张牌，然后获得至多X名其他角色各一张牌（X为你以此法移出牌数）。",
 		xinxhjdengfeng: "登锋",
 		xinxhjdengfeng_info: `准备阶段，你可以选择一名其他角色并选择一项：①获得其装备区的至多两张牌。②获得牌堆中的一张【杀】。③获得一张移出牌。④${get.poptip("rule_beishui")}：失去1点体力。`,
 		xinxhj_jsrg_zhangliao: "改闪张辽",
@@ -1090,6 +1096,11 @@ export let info = {
 			}
 			return "你可以将两张牌当做任意基本牌使用或打出。";
 		},
+		xinxhjdcsbxieshu(player, skill) {
+			const usable = player.storage[skill] ? "" : "每回合限一次，";
+			let num = player.storage[skill] ? 2 : 1;
+			return `${usable}你使用牌指定其他角色为目标后，你可令此牌对其中一个目标无效并获得其${get.cnNumber(num)}张牌。`;
+		},
 
 	},
 	//武将介绍
@@ -1137,10 +1148,10 @@ export let info = {
 				'die:v_guanyinping_shadow'
 			]],
 		],
-		xinxhj_dc_sb_zhouyu: [["dc_sb_zhouyu_shadow", ["tempname:dc_sb_zhouyu_shadow",'die:dc_sb_zhouyu_shadow']]],
-		xinxhj_sb_pangtong: [["dc_sb_pangtong_shadow", ["tempname:dc_sb_pangtong_shadow",'die:dc_sb_pangtong_shadow']]],
-		xinxhj_ndc_sb_luxun: [["dc_sb_luxun_shadow", ["tempname:dc_sb_luxun_shadow",'die:dc_sb_luxun_shadow']]],
-		xinxhj_dc_sb_luxun: [["dc_sb_luxun_shadow", ["tempname:dc_sb_luxun_shadow",'die:dc_sb_luxun_shadow']]],
+		xinxhj_dc_sb_zhouyu: [["dc_sb_zhouyu_shadow", ["tempname:dc_sb_zhouyu_shadow", 'die:dc_sb_zhouyu_shadow']]],
+		xinxhj_sb_pangtong: [["dc_sb_pangtong_shadow", ["tempname:dc_sb_pangtong_shadow", 'die:dc_sb_pangtong_shadow']]],
+		xinxhj_ndc_sb_luxun: [["dc_sb_luxun_shadow", ["tempname:dc_sb_luxun_shadow", 'die:dc_sb_luxun_shadow']]],
+		xinxhj_dc_sb_luxun: [["dc_sb_luxun_shadow", ["tempname:dc_sb_luxun_shadow", 'die:dc_sb_luxun_shadow']]],
 		xinxhj_pot_zhouyu: [["pot_zhouyu_shadow", ["tempname:pot_zhouyu_shadow"]]],
 		xinxhj_pot_taishici: [["pot_taishici_shadow1", ["die:pot_taishici"]],
 		["pot_taishici_shadow2", ["die:pot_taishici"]],
@@ -1166,6 +1177,90 @@ export let info = {
 	},
 	//技能
 	skill: {
+		//谋钟会
+		xinxhjdcsbxieshu: {
+			audio: 'dcsbxieshu',
+			trigger: { player: "useCardToPlayered" },
+			usable(skill, player) {
+				return player.storage[skill] ? Infinity : 1;
+			},
+			filter(event, player) {
+				return event.targets?.some(target => target !== player && target.hasGainableCards(player, "he")) && event.isFirstTarget;
+			},
+			async cost(event, trigger, player) {
+				const skill = 'xinxhjdcsbxieshu';
+				let num = player.storage[skill] ? 2 : 1; 
+				const targets = trigger.targets.filter(target => target !== player && target.hasGainableCards(player, "he"));
+				event.result = await player
+					.chooseTarget({
+						prompt: get.prompt(event.skill),
+						prompt2: `令此牌对其中一个目标无效并获得其${get.cnNumber(num)}张牌`,
+						filterTarget(card, player, target) {
+							return get.event().targets.includes(target);
+						},
+						ai(target) {
+							const player = get.player();
+							const trigger = get.event().getTrigger();
+							return -get.effect(target, trigger.card, player, player) + get.effect(target, { name: "shunshou_copy2" }, player, player);
+						},
+					})
+					.set("targets", targets)
+					.forResult();
+			},
+			async content(event, trigger, player) {
+				const target = event.targets[0];
+				const skill = 'xinxhjdcsbxieshu';
+				trigger.getParent().excluded.push(target);
+				if (target.hasGainableCards(player, "he")) {
+					let num = player.storage[skill] ? 2 : 1;
+					await player.gainPlayerCard({ target, position: "he", forced: true, selectButton: num });
+				}
+			},
+		},
+		xinxhjdcsbzongzi: {
+			audio: 'dcsbzongzi',
+			juexingji: true,
+			forced: true,
+			skillAnimation: true,
+			animationColor: "wood",
+			derivation: "dcsbjinhuo",
+			trigger: { player: "phaseZhunbeiBegin" },
+			filter(event, player) {
+				return player.getAllHistory("damage").reduce((a, evt) => a + evt.num, 0) + player.getAllHistory("sourceDamage").reduce((a, evt) => a + evt.num, 0) >= 3;
+			},
+			async content(event, trigger, player) {
+				player.awakenSkill(event.name);
+				await player.gainMaxHp();
+				await player.recover();
+				const list = ["选项一"];
+				const choiceList = [`获得${get.poptip("dcsbjinhuo")}`, `令${get.poptip("xinxhjdcsbxieshu")}取消次数限制并将获得一张改为两张`];
+				if (player.hasSkill("xinxhjdcsbxieshu", null, null, false) && !player.storage.xinxhjdcsbxieshu) {
+					list.push("选项二");
+				}
+				const result =
+					list.length > 1
+						? await player
+							.chooseControl({
+								controls: list,
+								choiceList,
+								prompt: "纵恣：请选择一项",
+								ai() {
+									return get.event().controls.slice().randomGet();
+								},
+							})
+							.forResult()
+						: { control: list[0] };
+				if (typeof result?.control === "string") {
+					if (result.control === "选项一") {
+						await player.gainMaxHp();
+						await player.addSkills("dcsbjinhuo");
+					} else {
+						await player.gainMaxHp();
+						player.setStorage("xinxhjdcsbxieshu", true, true);
+					}
+				}
+			},
+		},
 		xinxhjfenyin: {
 			audio: "ext:永夜之境/audio:4",
 			locked: false,
@@ -1176,13 +1271,13 @@ export let info = {
 					if (typeof card == "object") {
 						const color1 = get.info("xinxhjfenyin").getLastUsed(player)?.color;
 						const color2 = get.color(card);
-						if (color1  && color1 != color2) {
+						if (color1 && color1 != color2) {
 							return num + 10;
 						}
 					}
 				},
 			},
-			trigger: { player: ["useCard", 'respond']},
+			trigger: { player: ["useCard", 'respond'] },
 			frequent: true,
 			filter(event, player) {
 				const color2 = get.color(event.card);
@@ -1191,7 +1286,7 @@ export let info = {
 				player.addTip("xinxhjfenyin", "奋音 " + get.translation(suit) + get.translation(color2));
 				//取上一张使用或打出的牌（含respond）
 				const color1 = get.info("xinxhjfenyin").getLastUsed(player)?.color;
-				return !!(color1 && color2  && color1 != color2);
+				return !!(color1 && color2 && color1 != color2);
 			},
 			async content(event, trigger, player) {
 				const used = trigger.cards || [];
@@ -1209,12 +1304,12 @@ export let info = {
 				const card = event?.card;
 				player.storage.xinxhjfenyin_last = card
 					? {
-							name: get.name(card),
-							suit: get.suit(card),
-							number: get.number(card),
-							nature: get.nature(card),
-							color: get.color(card),
-						}
+						name: get.name(card),
+						suit: get.suit(card),
+						number: get.number(card),
+						nature: get.nature(card),
+						color: get.color(card),
+					}
 					: null;
 			},
 			onremove(player) {
@@ -1239,7 +1334,7 @@ export let info = {
 				threaten: 3,
 			},
 		},
-		xinxhjliji:{
+		xinxhjliji: {
 			audio: "ext:永夜之境/audio:2",
 			// skipZhunbei	includes("phaseZhunbei")
 			// skipJudge	includes("phaseJudge")
@@ -1248,19 +1343,19 @@ export let info = {
 			// skipDiscard	includes("phaseDiscard")
 			// skipJieshu	includes("phaseJieshu")
 			trigger: {
-                player: "phaseChange",
-            },
-            forced: true,
-            /* filter(event, player) {
-                return (event.phaseList?.[event.num] || "").indexOf("phaseJudge") != -1;
-            }, */
+				player: "phaseChange",
+			},
+			forced: true,
+			/* filter(event, player) {
+				return (event.phaseList?.[event.num] || "").indexOf("phaseJudge") != -1;
+			}, */
 			filter(event, player) {
 				return (event.phaseList?.[event.num] || "").includes("phaseJudge");
 			},
-            async content(event, trigger, player) {
-                //把判定阶段替换成“跳过判定”（skip前缀由引擎处理：不会再结算判定区任何牌）
-                trigger.phaseList[trigger.num] = `skipJudge|${event.name}`;
-                game.log(player, "将判定阶段改为视为使用一张任意基本牌");
+			async content(event, trigger, player) {
+				//把判定阶段替换成“跳过判定”（skip前缀由引擎处理：不会再结算判定区任何牌）
+				trigger.phaseList[trigger.num] = `skipJudge|${event.name}`;
+				game.log(player, "将判定阶段改为视为使用一张任意基本牌");
 				const list = get.inpileVCardList((info) => {
 					return info[0] == "basic" && player.hasUseTarget(new lib.element.VCard({ name: info[2], nature: info[3], isCard: true }), null, true);
 				});
@@ -1274,19 +1369,19 @@ export let info = {
 					await player.chooseUseTarget(get.autoViewAs({ name: result.links[0][2], nature: result.links[0][3], isCard: true }), true);
 				}
 				/* const card = get.autoViewAs({ name: "sha", isCard: true }, []);
-                if (!player.hasUseTarget(card)) return;
-                const next = player.chooseUseTarget(card, true, false);
-                next.set("prompt", `###${get.translation(event.name)}###视为使用一张【杀】`);
-                next.logSkill = event.name;
-                await next; */
-            },
-            ai: {
-                effect: {
-                    target(card) {
-                        if (get.type(card) === 'delay') return 'zeroplayertarget';
-                    },
-                },
-            },
+				if (!player.hasUseTarget(card)) return;
+				const next = player.chooseUseTarget(card, true, false);
+				next.set("prompt", `###${get.translation(event.name)}###视为使用一张【杀】`);
+				next.logSkill = event.name;
+				await next; */
+			},
+			ai: {
+				effect: {
+					target(card) {
+						if (get.type(card) === 'delay') return 'zeroplayertarget';
+					},
+				},
+			},
 		},
 		xinxhjtuishi: {
 			audio: 'tuishi',
@@ -7580,7 +7675,7 @@ export let info = {
 			},
 			filter(event, player) {
 				const storage = player.getStorage("xinxhjrejinqu", [0, 0]);
-				return event.name == "useCard" ? storage[0] >= 2 && game.hasPlayer(target => target.countCharge(true)) && ["basic", "trick"].includes(get.type(event.card)) : storage[1] > 0;//&& player == _status.currentPhase
+				return event.name == "useCard" ? !get.is.virtualCard(event.card) && storage[0] >= 2 && game.hasPlayer(target => target.countCharge(true)) && ["basic", "trick"].includes(get.type(event.card)) : storage[1] > 0;//&& player == _status.currentPhase
 			},
 			init(player, skill) {
 				if (!player.storage[skill]) {
@@ -7866,7 +7961,7 @@ export let info = {
 					let num = get.cnNumber(Math.min(5, player.getExpansions("xinxhjxinquanji").length - 1)),
 						card = get.translation(links[1]);
 					if (links[0] == 0) {
-						return "对一名角色使用" + card + "并摸" + num + "张牌";
+						return "对一名角色使用" + card + "（目标须合法）并摸" + num + "张牌";
 					}
 					return "对一名角色造成1点伤害并使用" + card;
 				},
@@ -7885,7 +7980,10 @@ export let info = {
 					audio: "xinxhjxinpaiyi",
 					filterCard: () => false,
 					selectCard: -1,
-					filterTarget: true,
+					filterTarget(card, player, target) {
+						const cardx = lib.skill.xinxhjxinpaiyi_backup?.card;
+						return !!cardx && player.canUse(cardx, target);
+					},
 					delay: false,
 					async content(event, trigger, player) {
 						const target = event.target;
@@ -18891,7 +18989,7 @@ export let info = {
 			},
 			async cost(event, trigger, player) {
 				event.result = await player
-					.chooseCard(get.prompt2(event.skill), [1, 5], (card, player) => {
+					.chooseCard(get.prompt2(event.skill), [1, 2], (card, player) => {
 						return ["basic", "trick"].includes(get.type(card, player));
 					})
 					.set("ai", card => {
@@ -19000,7 +19098,7 @@ export let info = {
 					audio: "xinxhjzhendu",
 					forced: true,
 					charlotte: true,
-					trigger: { global: [ "damageEnd"] },//"recoverEnd",
+					trigger: { global: ["damageEnd"] },//"recoverEnd",
 					async content(event, trigger, player) {
 						const next = player.draw();
 						next.gaintag.add("xinxhjzhendu_handcard");
@@ -20669,8 +20767,6 @@ export let info = {
 				},
 			},
 		},
-		qc_weimu: { audio: true },
-		qc_mingzhe: { audio: true },
 		xinxhjshangjian: {
 			audio: 'xinfu_shangjian',
 			getNum(player) {
@@ -20705,12 +20801,12 @@ export let info = {
 			forced: true,
 			filter(event, player) {
 				var num = player.getAllHistory("useCard").length + player.getAllHistory("respond").length;
-				return num % 2 == 0 || num % 5 == 0 || num % 8 == 0;
+				return num % 3 == 0 || num % 5 == 0 || num % 8 == 0;
 			},
 			async content(event, trigger, player) {
 				var num = player.getAllHistory("useCard").length + player.getAllHistory("respond").length;
 				var cards = [];
-				if (num % 2 == 0) {
+				if (num % 3 == 0) {
 					let card = get.cardPile(function (card) {
 						return ["sha", "shan"].includes(card.name) || get.type(card) == "trick";
 					});
@@ -20744,8 +20840,8 @@ export let info = {
 					var str = "<li>总次数：";
 					str += num;
 					str += "<br><li>杀/闪/锦囊：";
-					str += num % 2;
-					str += "/2<br><li>桃/酒/装备：";
+					str += num % 3;
+					str += "/3<br><li>桃/酒/装备：";
 					str += num % 5;
 					str += "/5<br><li>决斗/无中生有：";
 					str += num % 8;
@@ -23198,9 +23294,9 @@ export let info = {
 				}
 				return event.getg(player).length;
 			},
-			/* get usable() {
+			get usable() {
 				return 2;
-			}, */
+			},
 			async cost(event, trigger, player) {
 				const cards = trigger.getg(player).filter(i => get.owner(i) == player);
 				const htargets = game.filterPlayer(current => {
@@ -24631,7 +24727,7 @@ export let info = {
 			multiline: true,
 			seatRelated: "changeSeat",
 			async cost(event, trigger, player) {
-				if (trigger.source?.isIn()) {
+				if (trigger.source?.isIn() && trigger.source.countCards('he')) {
 					await player.useSkill("xinxhjjinglve", null, [trigger.source]);
 				}
 				if (game.players.length > 2) {

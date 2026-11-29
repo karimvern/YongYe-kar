@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { playBleedEffect } from "./bleedfx.js";
 
 Object.assign(lib.skill, {
     //淬心
@@ -20,6 +21,230 @@ Object.assign(lib.skill, {
         forced: true,
         silent: true,
         popup: true,
+    },
+    //出血（全局状态技能，靠 storage 记录，不往角色身上加技能）
+    //规则：进入出血后，每受到1点伤害X+1（非施加者的伤害也计入，但不引爆）；
+    //重复被施加出血时X+1，并把施加者刷新为最近一次施加者；
+    //受到施加者造成的伤害结算后，施加者可以引爆：令其失去X点体力，然后摸X张牌并清除出血。
+    //注：“有出血的角色死亡时视为击杀者”属于施加者的技能（如【终曲】），不在此技能内实现。
+    _xinxchuxue: {
+        ruleSkill: true,
+        charlotte: true,
+        silent: true,
+        popup: false,
+        firstDo: true,
+        //dieAfter时机下角色已被标记为死亡，需要forceDie才能触发
+        forceDie: true,
+        priority: 1,
+        trigger: {
+            global: ["damageSource", "dieAfter"],
+        },
+        marktext:'🩸',
+        intro: {
+            name: "出血",
+            content(storage) {
+                const num = storage?.count || 0;
+                const source = storage?.source;
+                const sourceSkill = storage?.sourceSkill;
+                let str = `出血数（X）：${num}`;
+                if (sourceSkill) str += `<br>施加技能：${get.translation(sourceSkill)}`;
+                if (source) {
+                    str += `<br>施加者：${get.translation(source)}`;
+                    str += `<br>你受到${get.translation(source)}造成的伤害结算后，其可以令你失去${num}点体力并清除“出血”。`;//，然后其摸${num}张牌
+                }
+                return str;
+            },
+            markcount(storage) {
+                return storage?.count || 0;
+            },
+        },
+        //===== 对外接口：施加/查询/清除出血 =====
+        //施加出血：重复施加时X+1，并刷新施加者与施加技能
+        //source:施加者(source角色)  skill:施加出血的技能ID（不填则自动从当前事件推断）
+        apply(target, source, skill) {
+            if (!target || typeof target.isIn !== "function" || !target.isIn()) return;
+            const exists = !!target.storage._xinxchuxue;
+            let storage = target.storage._xinxchuxue;
+            if (!storage || typeof storage !== "object") {
+                storage = { source: undefined, sourceSkill: undefined, count: 0 };
+                target.storage._xinxchuxue = storage;
+            }
+            if (exists) storage.count = (storage.count || 0) + 1;
+            storage.source = source;
+            storage.sourceSkill = skill ?? lib.skill._xinxchuxue.getCurrentSkill();
+            target.markSkill("_xinxchuxue");
+            if (exists) {
+                game.log(target, `的“出血”层数+1（当前X为${storage.count}）`);
+            } else {
+                game.log(target, "进入了“出血”状态");
+            }
+            lib.skill._xinxchuxue.playEffect(target);
+        },
+        //出血特效：目标武将牌溅血（纯表现，不参与任何结算）
+        //实现见 ./bleedfx.js（Canvas 逐帧绘制：命中高光 → 血泊炸开 → 带拖尾的液滴飞溅 → 落地往下淌）
+        //power：强度；heavy=true 用强化喷溅（引爆出血时用）
+        playEffect(target, power = 1, heavy = false) {
+            playBleedEffect(target, power, heavy);
+        },
+        //未显式传入技能时，从当前事件推断施加出血的技能
+        getCurrentSkill() {
+            const evt = _status.event;
+            if (!evt) return;
+            if (evt.skill) return get.sourceSkillFor(evt.skill);
+            if (evt.name) return get.sourceSkillFor(evt.name);
+        },
+        //是否处于出血状态
+        has(target) {
+            return !!target?.storage?._xinxchuxue;
+        },
+        //读取出血信息 { source, sourceSkill, count }
+        get(target) {
+            return target?.storage?._xinxchuxue;
+        },
+        //读取施加者
+        getSource(target) {
+            return target?.storage?._xinxchuxue?.source;
+        },
+        //读取施加出血的技能ID
+        getSourceSkill(target) {
+            return target?.storage?._xinxchuxue?.sourceSkill;
+        },
+        //读取某个事件是否与出血有关，统一入口
+        //damageSource/damageEnd时机：{ type:"damage", source, sourceSkill, target, num, count, detonate, lethal? }
+        //loseHpBegin时机：{ type:"loseHp", source, sourceSkill, target, num, count }
+        //其中 source=施加者（引爆者），sourceSkill=施加出血的技能，target=出血者
+        //count：damage为本次伤害累计后的X；loseHp为引爆时的X（等于num）
+        //lethal=true：该伤害致死，出血已在dieAfter清除，信息由dieAfter补挂到伤害事件上
+        //兼容子事件：damageSource/damageEnd/loseHpBegin等事件自身没有信息，信息挂在父事件（damage/loseHp）上
+        getEventInfo(event) {
+            if (!event) return;
+            return event.xinxchuxue
+                || event.getParent?.("damage")?.xinxchuxue
+                || event.getParent?.("loseHp")?.xinxchuxue;
+        },
+        //兼容旧接口：读取“失去体力”事件中的出血引爆信息
+        getLoseHpInfo(event) {
+            return event?.xinxchuxue;
+        },
+        //兼容接口：读取“受到伤害”事件中的出血信息
+        getDamageInfo(event) {
+            return event?.xinxchuxue;
+        },
+        //清除出血状态
+        remove(target) {
+            if (!target?.storage?._xinxchuxue) return false;
+            delete target.storage._xinxchuxue;
+            target.unmarkSkill("_xinxchuxue");
+            return true;
+        },
+        //结算（引爆）出血：询问source是否令target失去X点体力并清除出血
+        //source：决定是否引爆的角色（正常为施加者；其它技能手动结算时可传任意角色）
+        //detonateSkill：主动调用引爆的技能ID（不填表示伤害引爆），会记录在loseHp事件的info.detonateSkill上
+        //返回引爆时的X（>0），未引爆/条件不满足返回false
+        async detonate(target, source, detonateSkill) {
+            const skill = lib.skill._xinxchuxue;
+            const storage = skill.get(target);
+            const num = storage?.count || 0;
+            if (!source || !target || num <= 0) return false;
+            if (typeof target.isIn === "function" && !target.isIn()) {
+                skill.remove(target);
+                return false;
+            }
+            const sourceSkill = storage.sourceSkill;
+            const cannum = get.attitude(source, target) < 0 && num >= target.getHp();
+            const result = await source
+                .chooseBool(`###出血###`, `<div class="text center">是否令${get.translation(target)}失去${get.cnNumber(num)}点体力并清除其“出血”状态</div>`)//，然后你摸${get.cnNumber(num)}张牌，
+                .set("choice", cannum)
+                .forResult();
+            if (!result.bool) return false;
+            if (!target.isIn()) {
+                skill.remove(target);
+                return false;
+            }
+            game.log(source, "清除了", target, "的出血");
+            //指示线走快一点，让"刀过 → 血炸开"的时序看得清（默认线要 1 秒才到头）
+            source.line(target, { duration: 200 });
+            //引爆：用“强化喷溅”——液滴沿命中方向锥形喷出 + 大血块 + 落地二次飞溅 + 武将牌轻微震动
+            //强度随 X 提高；压后 160ms 左右，等刀光过去再炸
+            const hitPower = Math.min(2, 1 + num * 0.2);
+            setTimeout(() => skill.playEffect(target, hitPower, true), 160);
+            const loseHp = target.loseHp(num);
+            //把引爆信息挂到“失去体力”事件上，供其它技能（如xinxzhongqu_audio）确认来源
+            loseHp.xinxchuxue = { type: "loseHp", source, sourceSkill, detonateSkill, target, num, count: num };
+            await loseHp;
+            //if (source.isIn()) await source.draw(num);
+            skill.remove(target);
+            //返回本次引爆的X，供调用方使用
+            return num;
+        },
+        //filter的第三个参数是具体时机名（damageSource/dieAfter）
+        filter(event, player, triggername) {
+            const storage = player.storage._xinxchuxue;
+            if (!storage || typeof storage !== "object") return false;
+            switch (triggername) {
+                //伤害结算后（含濒死结算），只统计真实伤害
+                case "damageSource":
+                    return event.player === player && player.isIn();
+                case "dieAfter":
+                    return event.player === player;
+                default:
+                    return false;
+            }
+        },
+        async content(event, trigger, player) {
+            switch (event.triggername) {
+                //死亡结算后：清除出血残留
+                case "dieAfter": {
+                    const storage = player.storage._xinxchuxue;
+                    if (storage) {
+                        //如果是被打死的，把出血信息补挂到致死的那次伤害事件上，
+                        //这样damageEnd时机（伤害事件彻底结束后）仍能读到施加者/施加技能
+                        const damage = trigger.getParent("damage");
+                        if (damage && !damage.xinxchuxue) {
+                            damage.xinxchuxue = {
+                                type: "damage",
+                                source: storage.source,
+                                sourceSkill: storage.sourceSkill,
+                                target: player,
+                                num: damage.num,
+                                count: (storage.count || 0) + (damage.num || 0),
+                                detonate: false,
+                                lethal: true,
+                            };
+                        }
+                    }
+                    delete player.storage._xinxchuxue;
+                    return;
+                }
+                //受到伤害结算后：累计X，若伤害来源是施加者则由其决定是否引爆
+                case "damageSource": {
+                    const storage = player.storage._xinxchuxue;
+                    storage.count = (storage.count || 0) + trigger.num;
+                    player.markSkill("_xinxchuxue");
+                    //层数因伤害而增加时也溅血（不想要这一步，删掉下面这行即可）
+                    //伤害越高溅得越狠：1点伤害=1.25，2点=1.5，封顶2
+                    if (trigger.num > 0) lib.skill._xinxchuxue.playEffect(player, Math.min(2, 1 + trigger.num * 0.25));
+                    const source = storage.source;
+                    //把本次“出血者受到伤害”的信息挂到伤害事件上，供其它技能（如xinxzhongqu_audio）读取
+                    //注意：即使这次伤害引爆并清除了出血，这个信息也保留在事件上
+                    const info = (trigger.xinxchuxue = {
+                        type: "damage",
+                        source,
+                        sourceSkill: storage.sourceSkill,
+                        target: player,
+                        num: trigger.num,
+                        count: storage.count,
+                        detonate: false,
+                    });
+                    //非施加者的伤害只累计，不引爆
+                    if (!source || source === player || !source.isIn() || trigger.source !== source) return;
+                    if (storage.count <= 0) return;
+                    //统一走 detonate：询问施加者是否引爆并结算失去体力/清除出血
+                    if (await lib.skill._xinxchuxue.detonate(player, source)) info.detonate = true;
+                    return;
+                }
+            }
+        },
     },
     //保留（全局存储版：所有玩家的保留数据统一存放在 _status.xinx_baoliu_dict，key 自带 playerid；其他技能统一通过 getDict/getCardAge 读写）
     _yyzjbaoliu: {
@@ -643,5 +868,9 @@ Object.assign(lib.skill, {
         },
     },
 });
+
+//出血状态技能的翻译（_ 开头的技能会被 finishSkill 自动注册为全局技能）
+/* lib.translate._xinxchuxue = "出血";
+lib.translate._xinxchuxue_info = "你受到施加者造成的伤害结算后，施加者可以令你失去X点体力并清除你的出血状态。（X为你进入出血时至本次伤害结算后，累计受到的伤害数。重复被施加出血时X+1）"; */
 
 

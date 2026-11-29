@@ -327,7 +327,8 @@
 }
 /* 给武将牌面板加上专属的特效类名 */
 .xinxxinshi-awaken-effect {
-	position: relative;
+	/* position: relative; */
+    /* position: absolute; */
 	overflow: hidden !important; /* 防止流光溢出牌面框 */
 	/* box-shadow: 0 0 15px 5px rgba(255, 165, 0, 0.8); */
 	 /* 外部金色呼吸边框 */
@@ -850,4 +851,78 @@
             /* 4. 向内的大范围红光 */
             inset 0 0 40px 8px rgba(220, 20, 0, 0.5);
     }
+}
+
+/* =========================================
+   出血特效：武将牌溅血（_xinxchuxue）
+   由 lib.skill._xinxchuxue.playEffect() 动态插入 .xinxchuxue-bleed-fx，播完自动移除
+   血泊/飞溅液滴/血痕全部由 Canvas 逐帧绘制，这里只负责容器与整体血光
+========================================= */
+.xinxchuxue-bleed-fx {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	pointer-events: none;
+	overflow: hidden; /* 血泊/血滴被裁剪在武将牌内 */
+	border-radius: inherit;
+}
+
+/* Canvas 画布：跟武将牌同尺寸（分辨率由 JS 按 devicePixelRatio 设置） */
+.xinxchuxue-bleed-fx .xinxchuxue-bleed-canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* 命中瞬间的整张牌血色闪光（Canvas 之外补一层内框血光，成本极低） */
+.xinxchuxue-bleed-fx .xinxchuxue-bleed-glow {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(circle at 50% 45%, rgba(210, 30, 30, 0.32), rgba(150, 0, 0, 0.1) 55%, rgba(120, 0, 0, 0) 80%);
+	box-shadow: inset 0 0 22px 6px rgba(190, 12, 12, 0.7);
+	animation: xinxchuxue-flash 0.9s ease-out forwards;
+}
+
+@keyframes xinxchuxue-flash {
+	0% {
+		opacity: 0;
+	}
+	12% {
+		opacity: 1;
+		box-shadow: inset 0 0 26px 8px rgba(220, 20, 20, 0.9);
+	}
+	45% {
+		opacity: 0.55;
+	}
+	100% {
+		opacity: 0;
+		box-shadow: inset 0 0 10px 2px rgba(150, 0, 0, 0);
+	}
+}
+
+/* 强化喷溅（引爆出血）时武将牌的轻微震动，播完由 JS 摘掉 class */
+@keyframes xinxchuxue-hit-shake {
+	0%,
+	100% {
+		transform: translate(0, 0);
+	}
+	20% {
+		transform: translate(-2px, 1px);
+	}
+	40% {
+		transform: translate(2px, -1px);
+	}
+	60% {
+		transform: translate(-1px, 2px);
+	}
+	80% {
+		transform: translate(1px, -1px);
+	}
+}
+.xinxchuxue-bleed-hit {
+	animation: xinxchuxue-hit-shake 0.24s linear;
 }

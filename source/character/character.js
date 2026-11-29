@@ -1,6 +1,13 @@
 
 //杏雅三国
 export const xinx1Character = {
+    xinx_zuoci: {
+		sex: "male",
+		group: "qun",
+		hp: 3,
+		skills: ['xinxhuashen','xinxxinsheng'],
+        trashBin: ['legend'],
+	},
     xinxzhu_jiaxu: {
 		sex: "male",
 		group: "qun",
@@ -142,7 +149,7 @@ export const xinx1Character = {
     xinxying_jiangwei: ["male", "shu", 3, ['xinxhemou', 'xinxweixi'], ["border:wei", 'legend']],
     //xinx_yanghuiyu: ["female", "jin", 3, ['xinxshanjiao', 'xinxhuiyan'], ['epic']],
     xinx_sunshangxiang: ["female", "wu", 3, ['xinxqiansi', 'xinxxiaoling'], ["border:xing", 'legend']],
-    xinxying_zhonghui: ["male", "wei", 3, ['xinxquanpao', 'xinxqingqiang'], ["border:qun", 'legend']],
+    xinxying_zhonghui: ["male", "wei", 4, ['xinxquanpao', 'xinxqingqiang'], ["border:qun", 'legend']],
     xinx_lvbu: ["male", "qun", 4, ['xinxxuanxiao', 'xinxshiji'], ['epic']],
     xinx_dongxie: ["female", "qun", 3, ['xinxjiaojue', 'xinxfengyao'], ['legend']],
     xinx_zhangchunhua: ["female", "wei", '2/3', ['xinxzhenying', 'xinxzhebian'], ['hiddenSkill', 'epic']],
@@ -187,23 +194,76 @@ export const xinx1Character = {
     // xinx_bailingyun: ["female", "wei", 3, [], ['epic'],["forbidai"]],
 };
 
-//永夜之始 //isUnseen: true,
+//永夜之始 //isUnseen: true,groupBorder: "xinx",
 export const xinx2Character = {
+    xinx_busitu: {
+        sex: "male",
+        group: "xinx",
+        hp: 4,
+        trashBin: ['rare'],
+        skills: ['xinxxiangyan','xinxfenshi'],
+    },
+    xinx_jinxi: {
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: ['xinxchengsui','xinxxinian'],
+    },
+    xinxnew_xier:{
+        //isUnseen: true,
+        sex: "female",
+        group: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: ['xinxlueren','xinxlixi'],
+        dieAudios: ['xinx_xier'],
+    },
+    xinx_younuo: {
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['rare'],
+        skills: ['xinxyuezhuan'],
+    },
+    xinx_fuluoluo: {
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['rare'],
+        skills: ['xinxjuequ','xinxzhongqu'],
+    },
+    xinx_zhigengniaoqg: {
+        sex: "female",
+        group: "xinx",
+        hp: 3,
+        trashBin: ['rare'],
+        skills: [],
+    },
+    xinx_aha:{
+        sex: "female",
+        group: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: ['xinxyuren','xinxgongyan'],
+    },
+    xinx_yangyangxl:{
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: ['xinxqingyu','xinxyuzhan'],
+    },
     xinx_shajinxl:{
         sex: "male",
         group: "xinx",
         hp: 4,
         trashBin: ['legend'],
         skills: ['xinxlingju','xinxzhilang'],
-    },
-    xinxnew_xier:{
-        isUnseen: true,
-        sex: "female",
-        group: "xinx",
-        hp: 4,
-        trashBin: ['legend'],
-        skills: ['xinxlueying'],
-        dieAudios: ['xinx_xier'],
     },
     xinxzhu_qianyeren:{
         sex: "male",
@@ -277,7 +337,6 @@ export const xinx2Character = {
         group: "qun",
         groupBorder: "xinx",
         hp: 4,
-        img: "extension/永夜之境/image/xinx_xinyanlvzhe.png",
         skinPath: "extension/永夜之境/skin/xinx_xinyanlvzhe/",
         trashBin: ['legend'],
         names: "琪亚娜",
@@ -1362,6 +1421,15 @@ export const xinxfengyuCharacter = {
 
 //武将修改
 export const xinxhuaijiuCharacter = {
+    xinxhj_dc_sb_zhonghui: {
+		sex: "male",
+		group: "wei",
+		hp: 4,
+        img: "extension/永夜之境/image/xinxhj_dc_sb_zhonghui.png",
+		skills: ["dcsbjinglian", "xinxhjdcsbxieshu", "xinxhjdcsbzongzi"],
+		clans: ["颍川钟氏"],
+        trashBin: ['legend'],
+	},
     xinxhj_liuzan: {
 		sex: "male",
 		group: "wu",
@@ -2071,7 +2139,7 @@ export const xinxhuaijiuCharacter = {
         hp: 3,
         img: "image/character/dc_xiahouxuan.jpg",
         trashBin: ['legend'],
-        skills: ["xinxhjboxuan", "xinxhjyizheng", "xinxhjguilin"],
+        skills: ["xinxhjboxuan", "xinxhjxinxhjyizheng", "xinxhjguilin"],
         names: "夏侯|玄",
         dieAudios: ["dc_xiahouxuan"],
     },
@@ -2124,7 +2192,7 @@ export const xinxhuaijiuCharacter = {
     xinxhj_simashi: {
         sex: "male",
         group: "wei",
-        hp: 3,
+        hp: 4,
         trashBin: ['legend'],
         img: "extension/永夜之境/image/xinxyin_simashi.png",
         skills: ["xinxhjbaiyi", "xinxhjjinglve", "xinxhjshanli"],

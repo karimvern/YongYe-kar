@@ -829,6 +829,102 @@ export let voices = {
     '#ext:永夜之境/audio/xinxzhilang4': '这一杯，敬你们。',
     '#ext:永夜之境/audio/xinxzhilang5': '这一杯，敬你们的溃败。',
 
+    '#ext:永夜之境/audio/xinxqingyu1': '簌簌凌霄！',
+    '#ext:永夜之境/audio/xinxqingyu2': '万音流转！',
+    '#ext:永夜之境/audio/xinxqingyu3': '湮象归虚！',
+    '#ext:永夜之境/audio/xinxqingyu4': '于此响彻！',
+    '#ext:永夜之境/audio/xinxqingyu5': '长铗歌鞘！',
+    '#ext:永夜之境/audio/xinxqingyu6': '苍翎振翼……寂灭争鸣！',
+
+    '#ext:永夜之境/audio/xinxyuzhan1': '万率……归初！',
+    '#ext:永夜之境/audio/xinxyuzhan2': '千籁俱静！',
+
+    '#ext:永夜之境/audio/xinxyuren1': '银河狂欢，就此揭幕！',
+    '#ext:永夜之境/audio/xinxyuren2': '各位，请支持欢愉星神！',
+    '#ext:永夜之境/audio/xinxyuren3': '加把劲，好活当赏！',
+    '#ext:永夜之境/audio/xinxyuren4': '享受吧，阿哈时刻！',
+    '#ext:永夜之境/audio/xinxyuren5': '来吧，让奇迹展现在所有人面前。',
+    '#ext:永夜之境/audio/xinxyuren6': '一点新把戏，敬请期待！',
+    '#ext:永夜之境/audio/xinxyuren7': '敬群星，敬永恒的诡计。',
+    '#ext:永夜之境/audio/xinxyuren8': '由我压轴，愚人的欢唱！',
+
+    '#ext:永夜之境/audio/xinxgongyan1': '别慌，我来瞥视~',
+    '#ext:永夜之境/audio/xinxgongyan2': '铛铛，天降令使！',
+    '#ext:永夜之境/audio/xinxgongyan3': '众生欢笑不已，我先笑为敬！',
+    '#ext:永夜之境/audio/xinxgongyan4': '享受此刻的欢愉吧！然后，继续开拓。',
+    '#ext:永夜之境/audio/xinxgongyan5': '相信我，会赢的。',
+    '#ext:永夜之境/audio/xinxgongyan6': '跨越时光的同谋，真令人怀念呐。',
+
+    '#ext:永夜之境/audio/xinxjuequ1': '咏叹，往日余音。',
+    '#ext:永夜之境/audio/xinxjuequ2': '合拍，准备。',
+    '#ext:永夜之境/audio/xinxjuequ3': '为我伴奏吧。',
+    '#ext:永夜之境/audio/xinxjuequ4': '这是，枯萎中的绽放。',
+    '#ext:永夜之境/audio/xinxjuequ5': '哀嚎，欢唱！',
+
+    '#ext:永夜之境/audio/xinxzhongqu1': '聆听回响。',
+    '#ext:永夜之境/audio/xinxzhongqu2': '重奏。',
+    '#ext:永夜之境/audio/xinxzhongqu3': '生命的交响。',
+    '#ext:永夜之境/audio/xinxzhongqu4': '有趣的协奏曲。',
+    '#ext:永夜之境/audio/xinxzhongqu5': '抹除吧。',
+    '#ext:永夜之境/audio/xinxzhongqu6': '嘘……',
+    '#ext:永夜之境/audio/xinxzhongqu7': '湮没。',
+    '#ext:永夜之境/audio/xinxzhongqu8': '覆灭。',
+    '#ext:永夜之境/audio/xinxzhongqu9': '一同干枯……',
+    '#ext:永夜之境/audio/xinxzhongqu10': '就这样落下……',
+
+    '#ext:永夜之境/audio/xinxyuezhuan1': '陪你们玩玩吧~',
+    '#ext:永夜之境/audio/xinxyuezhuan2': '华丽地、优雅地……！',
+    '#ext:永夜之境/audio/xinxyuezhuan3': '命运，如我所示。',
+    '#ext:永夜之境/audio/xinxyuezhuan4': '取悦我吧。',
+    '#ext:永夜之境/audio/xinxyuezhuan5': '直视我吧。',
+    '#ext:永夜之境/audio/xinxyuezhuan6': '我来索求。',
+    '#ext:永夜之境/audio/xinxyuezhuan7': '我来夺取。',
+    '#ext:永夜之境/audio/xinxyuezhuan8': '瞧好了，别眨眼。',
+    '#ext:永夜之境/audio/xinxyuezhuan9': '来，朝我拜服。',
+    '#ext:永夜之境/audio/xinxyuezhuan10': '所向，皆中靶心。',
+    '#ext:永夜之境/audio/xinxyuezhuan11': '所及，皆为猎场。',
+    '#ext:永夜之境/audio/xinxyuezhuan12': '此为，我的决意！',
+    '#ext:永夜之境/audio/xinxyuezhuan13': '通通，回应于我！',
+    '#ext:永夜之境/audio/xinxyuezhuan14': '此即，月满之时！',
+
+    '#ext:永夜之境/audio/xinxchengsui1': '春芒懈寒。',
+    '#ext:永夜之境/audio/xinxchengsui2': '惊蛰一瞬。',
+    '#ext:永夜之境/audio/xinxchengsui3': '旋霓并影。',
+    '#ext:永夜之境/audio/xinxchengsui4': '翥光踏虹。',
+    '#ext:永夜之境/audio/xinxchengsui5': '御龙凌霄！',
+    '#ext:永夜之境/audio/xinxchengsui6': '时节有终！',
+    '#ext:永夜之境/audio/xinxchengsui7': '化煞无形！',
+    '#ext:永夜之境/audio/xinxchengsui8': '天宿庭光！',
+    '#ext:永夜之境/audio/xinxxinian1': '矆睒行令！',
+    '#ext:永夜之境/audio/xinxxinian2': '天怜苍生、诸邪皆除！',
+    '#ext:永夜之境/audio/xinxxinian3': '回应……清平之愿！',
+
+    '#ext:永夜之境/audio/xinxxiangyan1': '名侦探可不是白叫的。',
+    '#ext:永夜之境/audio/xinxxiangyan2': '我的职责就是——多管闲事。',
+    '#ext:永夜之境/audio/xinxxiangyan3': '小姑娘，你也深藏不露？',
+    '#ext:永夜之境/audio/xinxxiangyan4': '你，露馅了。',
+    '#ext:永夜之境/audio/xinxxiangyan5': '千疮百孔呐。',
+    '#ext:永夜之境/audio/xinxxiangyan6': '直觉告诉我，你很可疑。',
+    '#ext:永夜之境/audio/xinxxiangyan7': '狼来咯。',
+    '#ext:永夜之境/audio/xinxxiangyan8': '罪孽，必要以牙还牙。',
+    '#ext:永夜之境/audio/xinxxiangyan9': '去呀，争个你死我活。',
+    '#ext:永夜之境/audio/xinxxiangyan10': '恶兽们，来，开始自相残杀吧！',
+    '#ext:永夜之境/audio/xinxxiangyan11': '献出我血，吞没不义……',
+
+    '#ext:永夜之境/audio/xinxfenshi1': '群星间的狼嚎，何曾有一刻停下？',
+    '#ext:永夜之境/audio/xinxfenshi2': '该露出獠牙的时候，不要犹豫。',
+    '#ext:永夜之境/audio/xinxfenshi3': '保命绝招，想学吗？',
+    '#ext:永夜之境/audio/xinxfenshi4': '啊，久违的温暖。',
+
+    '#ext:永夜之境/audio/xinxhuashen1': '幻化之术谨之，为政者自当为国为民。',
+    '#ext:永夜之境/audio/xinxhuashen2': '天之政者，不可逆之，逆之，虽胜必衰矣。',
+    '#ext:永夜之境/audio/xinxxinsheng1': '吾多与天地精神之往来，生即死，死又复生。',
+    '#ext:永夜之境/audio/xinxxinsheng2': '傍日月，携宇宙，游乎尘垢之外。',
+  
+    
+  
+    
+
 
     
 

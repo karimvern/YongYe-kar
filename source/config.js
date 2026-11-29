@@ -61,8 +61,6 @@ export default {
 			game.saveConfig('extension_永夜之境_video_enable', item);
 		}
 	}, */
-
-
 	/* yeshunguang_end_video: {
         name: "开启叶瞬光退幻视频",
         init: true,

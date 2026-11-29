@@ -4,6 +4,8 @@ import { poptip } from './poptip.js';
 import { characterIntro } from './characterIntro.js';
 //import { } from "./js/correct.js";
 import { } from "./js/globalskill.js";
+//视觉特效集合（卡牌红白火星等）：副作用导入，本身注册样式与 lib.yeyeFx
+import "./js/effects.js";
 import {
     cardPileObsever,
     discardPileObsever,
@@ -40,7 +42,6 @@ for (let key in characterIntro) {
 
 
 export async function precontent(config, pack) {
-
 
     // 让开始界面也能应用扩展设置里选中的游戏背景
     installBackgroundWatcher();
@@ -934,9 +935,9 @@ export async function precontent(config, pack) {
             }
             return null;
         },
-        //玩家的手牌壳牌的剩余实体牌中，是否存在指定牌名（含关联nature）的牌（供hiddenCard/inpileVCardList过滤用）
+        //玩家的手牌/装备区壳牌的剩余实体牌中，是否存在指定牌名（含关联nature）的牌（供hiddenCard/inpileVCardList过滤用）
         hasStackName(player, name, nature) {
-            return player.getCards("h").some(shell =>
+            return player.getCards("he").some(shell =>
                 this.getStack(shell).some(card => get.name(card) == name && (get.nature(card) || "") == (nature || ""))
             );
         },
@@ -950,7 +951,7 @@ export async function precontent(config, pack) {
             if (options?.includeBase === false) return stack;
             return [base, ...stack];
         },
-        //互换壳牌与其叠置中的一张实体牌的位置：stackCard成为新底牌（进入手牌区原底牌位置），原底牌降为叠置牌（进入ui.special最下层）
+        //互换壳牌与其叠置中的一张实体牌的位置：stackCard成为新底牌（进入原底牌所在位置），原底牌降为叠置牌（进入ui.special最下层）
         //用于"将叠置牌当作其剩余实体牌使用/打出"类技能（如回廊）：互换后照常使用/打出新底牌即可，物理牌流与描述完全一致
         //成功返回true；shell非有效壳牌、stackCard不在其叠置中时返回false
         swapBase(player, shell, stackCard) {
@@ -962,16 +963,25 @@ export async function precontent(config, pack) {
             const rest = stack.slice();
             rest.splice(idx, 1);
             rest.unshift(shell);
+            //记录壳牌原位置：手牌区壳牌换到原槽位；装备区壳牌需按失去装备清理（否则装备技会残留在场）
+            const parentNode = shell.parentNode;
+            const nextNode = shell.nextSibling;
+            const isEquip = player.getCards("e").includes(shell);
+            const VEquip = isEquip ? shell[shell.cardSymbol] : null;
             //原底牌降级为叠置牌：清壳牌痕迹→移入暂存区→标归属
             this.clearShell(shell);
             shell.goto(ui.special);
             if (!game.online) shell.storage.xinxqp_master = player;
-            //新底牌入手牌区原位置并接管叠置
-            const handNode = player.node.handcards1;
-            if (shell.parentNode === handNode) {
-                handNode.insertBefore(stackCard, shell);
+            //装备区壳牌已移出，同步移除其虚拟装备并刷新装备技
+            if (VEquip) player.removeVirtualEquip(VEquip);
+            //新底牌接管叠置：手牌壳牌换回原槽位，装备区壳牌的新底牌先入手牌（随后由使用/打出结算失去）
+            stackCard.fix();
+            const handNode = [player.node.handcards1, player.node.handcards2].includes(parentNode) ? parentNode : player.node.handcards1;
+            if (nextNode && nextNode.parentNode === handNode) {
+                handNode.insertBefore(stackCard, nextNode);
+            } else if (!nextNode && parentNode === handNode) {
+                handNode.appendChild(stackCard);
             } else {
-                stackCard.fix();
                 handNode.insertBefore(stackCard, handNode.firstChild);
             }
             stackCard.storage.xinxqp_stack = rest;
@@ -1219,6 +1229,271 @@ export async function precontent(config, pack) {
 
 
 
+
+
+    //召唤物的身份翻译键（summonMinion用），在扩展加载时统一注册一次
+    lib.translate.xinx_mimi_identity ??= " ";
+    lib.translate.xinx_mimi_identity2 ??= "召唤物";
+    lib.translate.xinx_juequ_identity ??= " ";
+    lib.translate.xinx_juequ_identity2 ??= "幻影";
+
+    //公共召唤方法（迷迷/幻影等召唤物共用）：lib.element.player 即 Player.prototype
+    //这里不包装原方法、可重复赋值，所以不需要安装守卫
+    Object.assign(lib.element.player, {
+        summonMinion(target, character, config) {
+            return summonMinion(this, target, character, config);
+        },
+        //递归解析到第一个主人（没有主人时返回自己）
+        getMinionMaster() {
+            let current = this, guard = 0;
+            while (current.xinx_master && guard++ < 10) {
+                current = current.xinx_master;
+            }
+            return current;
+        },
+        //是否为随从（「唤灵」的迷迷、「攫取」的幻影等）
+        isMinion() {
+            return !!this.xinx_master;
+        },
+        //我名下的所有随从（含随从的随从，递归归到第一个主人）
+        //storage是主索引（直接召唤的随从）；xinx_master兜底用于读档/存储丢失的情况
+        //type可选：'mimi'（唤灵）、'juequ'（攫取幻影）；不传则返回全部
+        getMinions(type) {
+            const minions = [];
+            const stored = this.storage.xinxkaituo_minions;
+            if (Array.isArray(stored)) minions.addArray(stored);
+            minions.addArray(game.players.filter(target => target.xinx_master && target.getMinionMaster() === this));
+            const list = minions.filter(target => get.itemtype(target) == "player" && target.isIn()).unique();
+            if (!type) return list;
+            //老存档/未标记类型的随从按武将名兜底推断，避免升级后找不到自己的迷迷
+            return list.filter(target => (target.storage?.xinx_minion_type || (target.name === "xinx_mimi" ? "mimi" : "juequ")) === type);
+        },
+        //我的第一只随从（优先直接召唤的那只）；传type则只在该类型里找，没有则返回undefined
+        getMinion(type) {
+            return this.getMinions(type)[0];
+        },
+    });
+
+    //随从离场时使用的子技能（阵亡后移出游戏）与主人死亡清理子技能，均由xinxkaituo定义
+    const MINION_EXIT_SKILL = "xinxkaituo_dead";
+    const MINION_CLEAR_SKILL = "xinxkaituo_clear";
+
+    /**
+     * 公共召唤逻辑：在target的下家召唤一名character，并与player建立主从关系。
+     * 「唤灵」的迷迷、「攫取」的幻影等都走这里，保证关系/身份/清理/登场事件只有一份实现。
+     * 想让召唤物继承某名角色的武将，直接把character传成该角色的name即可。
+     * 用法：await player.summonMinion(target, "xinx_mimi", { identity: "xinx_mimi_identity", draw: 4, type: "mimi" });
+     * @param {Player} player 召唤者（主人）
+     * @param {Player} target 召唤位置：新角色出现在其下家
+     * @param {string} character 召唤物使用的武将名
+     * @param {{identity?: string, draw?: number, type?: 'mimi'|'juequ'}} [config]
+     *        identity为身份翻译键，draw为登场摸牌数，type为召唤物类型（缺省按武将名推断）
+     * @returns {Promise<Player|null>} 召唤出的角色；失败返回null
+     */
+    async function summonMinion(player, target, character, config = {}) {
+        const { identity = "xinx_mimi_identity", draw = 0, type } = config || {};
+        //召唤物类型：mimi=「唤灵」的迷迷，juequ=「攫取」的幻影；缺省按武将名推断。
+        //类型写进随从的storage，技能通过getMinion("mimi")/getMinions("juequ")精确取用，
+        //避免“幻影复制的迷迷”和真正的迷迷被混为一谈。
+        const minionType = type || (character === "xinx_mimi" ? "mimi" : "juequ");
+        //随从可以再召唤随从（支持嵌套），归属统一由getMinionMaster递归到第一个主人
+        //武将名与位置必须合法，否则会造出一个空武将/错位角色
+        if (typeof character != "string" || !lib.character[character]) return null;
+        if (get.itemtype(target) != "player" || !target.isIn()) return null;
+        const fellow = await game.addPlayerOL(target, character, null, true, { source: player });
+        if (get.itemtype(fellow) != "player") return null;
+        //登记到主人的storage，便于主人死亡/失去技能时精确清理（顺手丢掉已离场的）
+        const minions = (player.storage.xinxkaituo_minions || []).filter(current => get.itemtype(current) == "player" && current.isIn());
+        minions.push(fellow);
+        player.setStorage("xinxkaituo_minions", minions);
+        //主人死亡时带走随从；不依赖主人是否拥有xinxkaituo
+        player.addSkill(MINION_CLEAR_SKILL);
+        //主从关系、身份、AI态度等表现必须各端一致
+        game.broadcastAll(function (player, fellow, identity, minionType) {
+            //召唤物类型（mimi/juequ）各端一致，技能按类型取自己的迷迷
+            fellow.setStorage("xinx_minion_type", minionType);
+            //主从关系：xinx_master只记“直接召唤者”，支持多级嵌套；
+            //判定统一用getMaster递归解析到第一个主人
+            const getMaster = function (current) {
+                let guard = 0;
+                while (current && current.xinx_master && guard++ < 10) {
+                    current = current.xinx_master;
+                }
+                return current;
+            };
+            //判断当前是否正在结算“随从（迷迷/幻影等）的死亡”：
+            //随从阵亡不参与胜负判定，否则单挑等模式会在随从被击杀时直接判胜。
+            //注意不能只看_status.event.name——技能触发事件的name是"trigger"，
+            //死亡阶段在triggername里，且随从被移出游戏时还会走removePlayerOL里的dieAfter。
+            const isMinionDying = function () {
+                //xinx_minion_dying是计数，支持主人死亡带走随从这类嵌套清理
+                if (_status.xinx_minion_dying) return true;
+                const dieNames = ["die", "dieBegin", "dieBefore", "dieAfter"];
+                const isDieEvent = function (current) {
+                    return !!current && (dieNames.includes(current.name) || dieNames.includes(current.triggername));
+                };
+                let guard = 0;
+                //沿事件链向上找死亡事件，并检查死亡角色是否为随从
+                for (let current = _status.event; current && guard++ < 60; current = current.parent) {
+                    if (!isDieEvent(current)) continue;
+                    for (const target of [current.player, current._trigger?.player]) {
+                        if (target?.xinx_master) return true;
+                    }
+                }
+                return false;
+            };
+            //沿用核心既有的“主从”字段，兼容其它扩展的友方/胜负判定
+            fellow.xinx_master = player;
+            fellow.zombieshibian = player;
+            //身份跟随主人：各模式（身份局、无尽永夜的单挑等）是按identity统计敌人的，
+            //随从若用独立的“召唤物”身份，敌方随从就统计不到，可能提前判胜
+            fellow.identity = player.identity || identity;
+            fellow.setIdentity();
+            //用主人的头像填身份圈
+            const bgImage = player.node?.avatar?.style?.backgroundImage;
+            if (bgImage) {
+                const matches = bgImage.matchAll(/url\(["']?([^"')]+)["']?\)/g);
+                let onload = false;
+                for (const match of matches) {
+                    const src = match[1];
+                    if (src) {
+                        const testImg = new Image();
+                        testImg.onload = function () {
+                            if (onload) return;
+                            onload = true;
+                            const node = fellow.node.identity.firstChild;
+                            node.innerHTML = "";
+                            node.style.width = "30px";
+                            node.style.height = "30px";
+                            node.style.backgroundImage = `url('${src}')`;
+                            node.style.backgroundSize = "cover"; // 图片铺满圆圈
+                            node.style.backgroundPosition = "center"; // 居中显示
+                            node.style.borderRadius = "50%";// 裁剪成圆形
+                            node.style.boxShadow = "0 0 5px #000";
+                        };
+                        testImg.src = src;
+                        if (onload) break;
+                    }
+                }
+            }
+            // 同步阵营和 AI 明暗状态
+            if (fellow.ai) {
+                fellow.ai.identity_mark = "finished";
+                if (typeof player.ai?.shown === "number") {
+                    fellow.ai.shown = player.ai.shown;
+                }
+            }
+            if (typeof player.side == "boolean") {
+                fellow.side = player.side;
+            }
+            //态度修正走官方钩子，不要全局改写get.attitude
+            //递归到第一个主人后，同阵营一律视为友方
+            fellow.ai.modAttitudeFrom = function (from, to) {
+                const self = getMaster(from) || from;
+                const other = getMaster(to) || to;
+                if (other === self) return 114514;
+                return get.attitude(self, other);
+            };
+            fellow.ai.modAttitudeTo = function (from, to, att) {
+                const self = getMaster(from) || from;
+                const other = getMaster(to) || to;
+                if (other === self) return 7;
+                return get.attitude(self, other);
+            };
+            //胜负判定补丁：随从阵亡时跳过胜负判定。
+            //这里不能用_status里的“只装一次”标记——重开局会重置game.checkResult，
+            //而标记还在，补丁就会静默失效（正是“杀死迷迷后直接判胜”的原因），
+            //所以改用函数自身的标记判断，每次召唤时都确保补丁在位。
+            if (typeof game.checkResult === "function" && !game.checkResult.xinx_minion_patch) {
+                const origin_checkResult = game.checkResult;
+                const checkResult = function () {
+                    if (isMinionDying()) return;
+                    const me = game.me._trueMe || game.me;
+                    if (game.players.filter(i => i !== me).every(i => getMaster(i) === getMaster(me))) {
+                        game.over(true);
+                    }
+                    return origin_checkResult.apply(this, arguments);
+                };
+                checkResult.xinx_minion_patch = true;
+                game.checkResult = checkResult;
+            }
+            if (typeof game.checkOnlineResult === "function" && !game.checkOnlineResult.xinx_minion_patch) {
+                const origin_checkOnlineResult = game.checkOnlineResult;
+                const checkOnlineResult = function (targetPlayer) {
+                    if (isMinionDying()) return;
+                    if (game.players.filter(i => i !== targetPlayer).every(i => getMaster(i) === getMaster(targetPlayer))) {
+                        return true;
+                    }
+                    return origin_checkOnlineResult.apply(this, arguments);
+                };
+                checkOnlineResult.xinx_minion_patch = true;
+                game.checkOnlineResult = checkOnlineResult;
+            }
+            //敌友判定补丁：全局只能装一次
+            if (!_status.xinx_mimi_mechanic_installed) {
+                _status.xinx_mimi_mechanic_installed = true;
+                // “获取友军”逻辑：把同主人的角色视为友方
+                if (typeof lib.element.player.getFriends === "function") {
+                    const origin_getFriends = lib.element.player.getFriends;
+                    const getFriends = function (func, includeDie) {
+                        const current = this;
+                        return [...origin_getFriends.apply(this, arguments), ...game[includeDie ? "filterPlayer2" : "filterPlayer"](target => getMaster(target) === getMaster(current))]
+                            .filter(i => i !== current || func === true)
+                            .unique()
+                            .sortBySeat(current);
+                    };
+                    lib.element.player.getFriends = getFriends;
+                    [...game.players, ...game.dead].forEach(i => (i.getFriends = getFriends));
+                }
+                // “是否为友军”判断
+                if (typeof lib.element.player.isFriendOf === "function") {
+                    const origin_isFriendOf = lib.element.player.isFriendOf;
+                    const isFriendOf = function (target) {
+                        if (getMaster(this) === getMaster(target)) return true;
+                        return origin_isFriendOf.apply(this, arguments);
+                    };
+                    lib.element.player.isFriendOf = isFriendOf;
+                    [...game.players, ...game.dead].forEach(i => (i.isFriendOf = isFriendOf));
+                }
+                // “获取敌军”逻辑：傀儡的敌人就是主人的敌人
+                if (typeof lib.element.player.getEnemies === "function") {
+                    const origin_getEnemies = lib.element.player.getEnemies;
+                    const getEnemies = function (func, includeDie) {
+                        const master = getMaster(this);
+                        if (master !== this) {
+                            //随从的敌人就是（递归后的）主人的敌人
+                            return master.getEnemies(func, includeDie);
+                        } else {
+                            const current = this;
+                            return [
+                                ...origin_getEnemies.apply(this, arguments),
+                                ...game[includeDie ? "filterPlayer2" : "filterPlayer"](target => {
+                                    return origin_getEnemies.apply(this, arguments).includes(getMaster(target));
+                                }),
+                            ]
+                                .filter(i => current !== getMaster(i))
+                                .unique()
+                                .sortBySeat(current);
+                        }
+                    };
+                    lib.element.player.getEnemies = getEnemies;
+                    [...game.players, ...game.dead].forEach(i => (i.getEnemies = getEnemies));
+                }
+            }
+        }, player, fellow, identity, minionType);
+        if (draw > 0) await fellow.draw(draw);
+        fellow.addSkill(MINION_EXIT_SKILL);
+        //登场事件：game.addPlayerOL不会触发，需要手动补一次。
+        //必须走triggerEnter（内部会trigger("enterGame")）；createEvent同名事件不会触发任何登场技能
+        await game.triggerEnter(fellow);
+        for (let current of game.players) {
+            current.update();
+        }
+        game.updateRoundNumber();
+        return fellow;
+    }
+
+
     //皮肤多形态渲染兜底：凡是渲染"skin/武将/皮肤名/形态名.png"这类路径（预览按钮或头像数组），
     //缺文件时改为显示原皮形态图；存在性检查按路径缓存，首次检查后即为同步
     try {
@@ -1282,10 +1557,10 @@ export async function precontent(config, pack) {
 
 
     //来自《奇思妙想》，检测处理区
-    cardPileObsever();
+    /* cardPileObsever();
     discardPileObsever();
     orderingObsever();
-    specialObsever();
+    specialObsever(); */
 
     //牺牲随从，来自《拉拉》
     lib.element.player.xinx_removeSubPlayer = function (name) {

@@ -89,18 +89,12 @@ const mode = function () {
             } catch (e) {
                 console.warn('玉璧系统默认开启迁移失败:', e);
             }
-            const checkResult = game.checkResult;
-            //保存原有checkResult函数，防止长安神贾诩之类的覆盖
-            Object.defineProperty(game, 'checkResult', {
-                get() {
-                    return checkResult;
-                },
-                set(){
-
-                },
-                configurable: false,
-                enumerable: true
-            });
+            //保存本模式的结算函数，防止被其它扩展（长安神贾诩等）覆盖后关卡结算出错。
+            //不要用 Object.defineProperty 把 game.checkResult 锁成只读：
+            //1. game 是全局单例，configurable:false 会跨模式残留到刷新页面为止；
+            //2. set 为空函数会让其它扩展（例如随从/召唤物的胜负判定补丁）对 checkResult 的包装静默失效；
+            //3. 同一页面再次进入本模式时重复 defineProperty 会直接抛错，中断 start。
+            game.yeyeCheckResult = game.checkResult;
             //旧存档没有 runVersion：重置本局进度（updateWujinYongyeData 会保留玉璧与常用武将）
             if (lib.config.wujinYongyeData == undefined || lib.config.wujinYongyeData.runVersion !== 1) {
                 game.updateWujinYongyeData();
@@ -2134,6 +2128,8 @@ const mode = function () {
                     if (_status.mode !== 'wujin_yongye') return;
                     //关卡清理阶段（gameStart=false）不再触发结算，避免重复结算
                     if (_status.gameStart === false) return;
+                    //随从/幻影不是独立玩家：它们阵亡不参与本关胜负结算
+                    if (this.xinx_master) return;
                     if (game.me.isDead()) {
                         if (_status.auto) {
                             ui.click.auto();
@@ -2146,7 +2142,7 @@ const mode = function () {
                             if (result.bool) {
                                 if (config.jade < revivenum * 100) {
                                     game.messagePopup_yy('玉璧不足');
-                                    game.checkResult();
+                                    (game.yeyeCheckResult || game.checkResult)();
                                     return;
                                 }
                                 _status.revive++;
@@ -2157,11 +2153,11 @@ const mode = function () {
                                 game.messagePopup_yy('复活成功');
                                 return;
                             } else {
-                                game.checkResult();
+                                (game.yeyeCheckResult || game.checkResult)();
                                 return;
                             }
                         } else {
-                            game.checkResult();
+                            (game.yeyeCheckResult || game.checkResult)();
                             return;
                         }
                     }
@@ -2171,13 +2167,15 @@ const mode = function () {
                         if (_status.auto) {
                             ui.click.auto();
                         }
-                        game.checkResult();
+                        (game.yeyeCheckResult || game.checkResult)();
                     }
                 },
                 dieAfter2: function (source) {
                     if (_status.mode != 'wujin_yongye') return;
                     //关卡清理阶段（gameStart=false）跳过
                     if (_status.gameStart === false) return;
+                    //随从/幻影不是独立玩家：不参与击杀奖励等后续结算
+                    if (this.xinx_master) return;
                     //十常侍
                     if (this.isOut() && _status.mbmowang_return[this.playerid]) return;
                     if (source) {

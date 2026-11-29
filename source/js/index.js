@@ -491,6 +491,4 @@ export async function initExtraContent(config, pack) {
 
     
 
-    
-
 }

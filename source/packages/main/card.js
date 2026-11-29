@@ -1,12 +1,164 @@
 import { lib, game, ui, get, ai, _status } from '../../../../../noname.js';
 
 export default {
+    skill: {
+        //破军（卡牌xinxpojun的装备技能）
+        xinxpojun_skill: {
+            equipSkill: true,
+            //目标后移一个座次的落点（返回null表示无法后移：会绕回一号位）
+            getBackTarget(player, target) {
+                const back = target.next;
+                if (!back || back == target || back.getSeatNum() == 1) {
+                    return null;
+                }
+                return back;
+            },
+            trigger: {
+                player: "useCard",
+            },
+            //usable:1,
+            filter(event, player) {
+                if (!event.targets || event.targets.length != 1) {
+                    return false;
+                }
+                const target = event.targets[0];
+                if (!target || target == player || !target.isIn()) {
+                    return false;
+                }
+                return get.is.damageCard(event.card);
+            },
+            //强化对敌方使用的伤害牌总是划算的
+            check(event, player) {
+                return get.attitude(player, event.targets[0]) < 0;
+            },
+            prompt(event, player) {
+                return get.prompt("xinxpojun_skill", event.targets[0], player);
+            },
+            prompt2(event, player) {
+                const target = event.targets[0];
+                const total = game.players.length + game.dead.length;
+                const adjacent = player.next == target || player.previous == target;
+                const str = [];
+                if (adjacent) {
+                    str.push("此牌额外结算一次，然后令目标后移一个座次（无法移至一号位）");
+                } else {
+                    str.push("朝其移动一个座次，若移动后与其相邻，则此牌额外结算一次，然后令其（目标）后移一个座次（无法移至一号位）");
+                }
+                const back = adjacent ? lib.skill.xinxpojun_skill.getBackTarget(player, target) : null;
+                const seatNum = back ? back.getSeatNum() : target.getSeatNum();
+                if (seatNum >= total) {
+                    str.push("其座次处于末尾，此牌无法被响应");
+                }
+                return str.join("；");
+            },
+            async content(event, trigger, player) {
+                const target = trigger.targets[0];
+                const total = game.players.length + game.dead.length;
+                const isAdjacent = () => player.next == target || player.previous == target;
+                //移动方向：true为顺时针（向上家方向），false为逆时针（向下家方向）
+                let clockwise = null;
+                //①朝目标移动一个座次，两人相邻则跳过
+                if (!isAdjacent()) {
+                    //沿某个方向走到目标所需的座次数，用于提示和AI
+                    const steps = (dir) => {
+                        let current = player, num = 0;
+                        do {
+                            current = current[dir];
+                            num++;
+                        } while (current && current != target && current != player && num <= total + 1);
+                        return current == target ? num : Infinity;
+                    };
+                    const clockwiseSteps = steps("previous"), counterSteps = steps("next");
+                    const { control } = await player
+                        .chooseControl({
+                            controls: ["顺时针", "逆时针"],
+                            prompt: "破军：选择朝目标移动的方向",
+                            prompt2: `顺时针：移向${get.translation(player.previous)}的座次；逆时针：移向${get.translation(player.next)}的座次`,
+                            ai() {
+                                const { clockwiseSteps, counterSteps } = get.event();
+                                if (clockwiseSteps != counterSteps) {
+                                    return clockwiseSteps < counterSteps ? "顺时针" : "逆时针";
+                                }
+                                return Math.random() < 0.5 ? "顺时针" : "逆时针";
+                            },
+                        })
+                        .set("clockwiseSteps", clockwiseSteps)
+                        .set("counterSteps", counterSteps)
+                        .forResult();
+                    clockwise = control == "顺时针";
+                    game.broadcastAll(
+                        (player, target, clockwise) => {
+                            const other = clockwise ? player.previous : player.next;
+                            game.swapSeat(player, other, false, false, true);
+                            //十周年UI等界面用player.seat与node.seat显示座位号，需一并同步
+                            for (const current of [player, other]) {
+                                const num = current.getSeatNum();
+                                if (typeof current.seat == "number") {
+                                    current.seat = num;
+                                }
+                                if (current.node?.seat) {
+                                    current.node.seat.innerHTML = get.cnNumber(num, true);
+                                }
+                            }
+                            game.log(player, "朝", target, "移动了一个座次");
+                        },
+                        player,
+                        target,
+                        clockwise
+                    );
+                }
+                //②移动后与你相邻：此牌额外结算一次，然后令目标后移一个座次
+                let back = null;
+                if (isAdjacent()) {
+                    trigger.effectCount += 1;
+                    game.log(trigger.card, "额外结算一次");
+                    back = lib.skill.xinxpojun_skill.getBackTarget(player, target);
+                }
+                //③后移后的座次处于末尾：此牌无法被响应（须在结算前确定）
+                const seatNum = back ? back.getSeatNum() : target.getSeatNum();
+                if (seatNum >= total) {
+                    trigger.directHit.add(target);
+                    game.log(trigger.card, "无法被响应");
+                }
+                //此牌结算后，目标后移一个座次
+                if (back) {
+                    player
+                        .when({ global: "useCardAfter" })
+                        .filter((evt) => evt == trigger)
+                        .step(async (event, trigger, player) => {
+                            if (!target.isIn() || !back.isIn() || back.getSeatNum() == 1) {
+                                return;
+                            }
+                            game.broadcastAll(
+                                (target, back) => {
+                                    game.swapSeat(target, back, false, false, true);
+                                    //十周年UI等界面用player.seat与node.seat显示座位号，需一并同步
+                                    for (const current of [target, back]) {
+                                        const num = current.getSeatNum();
+                                        if (typeof current.seat == "number") {
+                                            current.seat = num;
+                                        }
+                                        if (current.node?.seat) {
+                                            current.node.seat.innerHTML = get.cnNumber(num, true);
+                                        }
+                                    }
+                                    game.log(target, "后移了一个座次");
+                                },
+                                target,
+                                back
+                            );
+                        });
+                }
+            },
+        },
+    },
     card: {
-        xinxcuixin_card:{
+        xinxcuixin_card: {
             derivation: 'xinx_qianyeren',
             type: "basic",
             fullimage: true,
-            image: 'ext:永夜之境/image/xinx_qianyeren.png',
+            fullface: true,
+            image: 'ext:永夜之境/image/card/xinxcuixin_card.png',
             enable: false,
             toself: false,
             filterTarget(card, player, target) {
@@ -25,9 +177,27 @@ export default {
                 result: { target: 1 },
             },
         },
+        xinxpojun: {
+            fullimage: true,
+            fullface: true,
+            type: "equip",
+            subtype: "equip1",
+            skills: ["xinxpojun_skill"],
+            image: 'ext:永夜之境/image/card/xinxpojun.png',
+            distance: {
+                attackFrom: -2,
+            },
+            ai: {
+                equipValue: 6,
+                basic: {
+                    equipValue: 3.5,
+                },
+            },
+        },
         jinhuanren: {
             derivation: 'xinx_jiangzhuo',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "equip",
             subtype: "equip1",
             skills: ["jinhuanren"],
@@ -66,7 +236,6 @@ export default {
                     target: (player, target, card) => get.equipResult(player, target, card),
                 },
             },
-
             enable: true,
             selectTarget: -1,
             filterTarget: (card, player, target) => player == target && target.canEquip(card, true),
@@ -146,7 +315,8 @@ export default {
         xinxnilin: {
             image: 'ext:永夜之境/image/card/xinxnilin.png',
             audio: true,
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             derivation: "xinx_yinyuejun",
@@ -206,7 +376,8 @@ export default {
         xinxguiji: {
             image: 'ext:永夜之境/image/card/xinxguiji.png',
             audio: true,
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             selectTarget: 1,
@@ -336,7 +507,8 @@ export default {
         xinxjiyibiaoben: {
             image: 'ext:永夜之境/image/card/xinxjiyibiaoben.png',
             audio: true,
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             toself: true,
@@ -411,7 +583,8 @@ export default {
         xinxmingxinzhiyue: {
             image: 'ext:永夜之境/image/card/xinxmingxinzhiyue.png',
             audio: true,
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             filterTarget(card, player, target) {
@@ -453,8 +626,9 @@ export default {
         xinxkanpo: {
             image: 'ext:永夜之境/image/card/xinxkanpo.png',
             audio: true,
-            fullskin: true,
-            type: "basic",
+            fullimage: true,
+            fullface: true,
+            type: "trick",
             enable: false,
             notarget: true,
             nodelay: true,
@@ -475,7 +649,8 @@ export default {
         xinxyishenweiju: {
             image: 'ext:永夜之境/image/card/xinxyishenweiju.png',
             audio: true,
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             filterTarget(card, player, target) {
@@ -566,7 +741,8 @@ export default {
 
         xinxqinchen: {
             image: 'ext:永夜之境/image/card/xinxqinchen.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "equip",
             subtype: "equip1",
             distance: {
@@ -633,7 +809,8 @@ export default {
         },
         xinxxuanshi: {
             image: 'ext:永夜之境/image/card/xinxxuanshi.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             ai: {
                 basic: {
@@ -645,7 +822,8 @@ export default {
         },
         xinxjinshouzhi: {
             image: 'ext:永夜之境/image/card/xinxjinshouzhi.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             selectTarget: -1,
@@ -677,7 +855,7 @@ export default {
                         const potentialVictim = others.randomGet();
                         const vSkills = potentialVictim.getSkills(null, false, false).filter(s => {
                             if (target.getSkills().includes(s)) return false;
-                            if (s === "olfeiyang"){
+                            if (s === "olfeiyang") {
                                 return false;
                             }
                             const info = lib.skill[s];
@@ -931,7 +1109,8 @@ export default {
         },
         xinxruwosuoshu: {
             image: 'ext:永夜之境/image/card/xinxruwosuoshu.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             selectTarget: -1,
@@ -1042,7 +1221,8 @@ export default {
         },
         xinxnalaibani: {
             image: 'ext:永夜之境/image/card/xinxnalaibani.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             filterTarget(card, player, target) {
@@ -1153,7 +1333,8 @@ export default {
 
         xinxchenghuihupo: {
             image: 'ext:永夜之境/image/card/xinxchenghuihupo.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             selectTarget: -1,
@@ -1166,14 +1347,14 @@ export default {
                 const target = event.target;
                 game.playAudio("../extension/永夜之境/audio/", 'xinxhongzhu' + [3, 4].randomGet() + '.mp3');
                 const result = await target
-                    .chooseToDiscard(get.prompt2('xinxchenghuihupo'), [1, 3], "he")
+                    .chooseToDiscard(get.prompt2('xinxchenghuihupo'), [1, 2], "he")
                     .set("allowChooseAll", true)
                     .set("ai", card => {
                         if (ui.selected.cards.length >= _status.event.max) {
                             return 0;
                         }
                         const name = get.name(card);
-                        if (name === 'xinxruwosuoshu' || name === 'xinxwangshizhiyue') {
+                        if (get.info(card)?.xinx_jiyi) {
                             return 20;
                         }
                         if (_status.event.goon) {
@@ -1188,8 +1369,6 @@ export default {
                     }
                     await target.draw(result.cards.length);
                 }
-
-
             },
             ai: {
                 wuxie(target, card, player, viewer) {
@@ -1230,7 +1409,8 @@ export default {
         },
         xinxyuheiyongwen: {
             image: 'ext:永夜之境/image/card/xinxyuheiyongwen.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             selectTarget: -1,
@@ -1283,8 +1463,9 @@ export default {
         },
         xinxwangshizhiyue: {
             image: 'ext:永夜之境/image/card/xinxwangshizhiyue.png',
-            fullskin: true,
-            type: "basic",
+            fullimage: true,
+            fullface: true,
+            type: "trick",
             enable: true,
             xinx_jiyi: true,
             selectTarget: -1,
@@ -1316,7 +1497,8 @@ export default {
         },
         xinxyuejianbiyou: {
             image: 'ext:永夜之境/image/card/xinxyuejianbiyou.png',
-            fullskin: true,
+            fullimage: true,
+            fullface: true,
             type: "trick",
             enable: true,
             xinx_xiaohao: true,
@@ -1350,20 +1532,95 @@ export default {
                 target: 1,
             }
         },
-
-
-
-
+        dabaozha: {
+            derivation: 'xinx_aha',
+            type: "trick",
+            fullimage: true,
+            fullface: true,
+            image: 'ext:永夜之境/image/card/dabaozha.png',
+            enable: true,
+            selectTarget: 1,
+            filterTarget(card, player, target) {
+                return player != target;
+            },
+            async content(event, trigger, player) {
+                if (!event.card.storage?.xinxyuren) {
+                    game.playAudio("../extension/永夜之境/audio/card", 'xinxyuren' + [get.rand(7, 8)] + '.mp3');
+                }
+                const num = player.getAllHistory("useCard", evt => {
+                    return evt.card.name == "dabaozha";
+                }).length || 1;
+                const target = event.target;
+                //player.line(target, "green");
+                switch (num) {
+                    case 1: {
+                        if (!player.storage?.dabaozhas) {
+                            ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/HOYO-MiX-无中生有 Ex Nihilo (和声伴奏).mp3`;
+                            player.storage.dabaozhas = true;
+                        }
+                        if (!target.isTurnedOver()) {
+                            await target.turnOver();
+                        }
+                        break;
+                    }
+                    case 2: {
+                        const control = await player.chooseControl("手牌区", "装备区", "判定区", true).set("ai", function () {
+                            const target2 = get.event().target;
+                            if (target2.countCards("h") > target2.countCards("e")) {
+                                return 0;
+                            }
+                            return 1;
+                        }).set("target", target).set("prompt", `获得${get.translation(target)}一个区域的所有牌`).forResult();
+                        const choice = {
+                            手牌区: "h",
+                            装备区: "e",
+                            判定区: "j"
+                        }[control.control];
+                        if (target.countCards(choice)) {
+                            await player.gain(target.getGainableCards(player, choice), target, "giveAuto");
+                        }
+                        break;
+                    }
+                    default: {
+                        target.die().source = player;
+                        break;
+                    }
+                }
+            },
+            ai: {
+                wuxie(target, card, player, viewer) {
+                    if (get.attitude(viewer, player._trueMe || player) > 0) {
+                        return 0;
+                    }
+                },
+                basic: {
+                    order: 8,
+                    value: 8,
+                    useful: 8,
+                },
+                result: {
+                    target: -3,
+                },
+                tag: {
+                    multitarget: 1,
+                }
+            }
+        },
     },
     translate: {
-        xinxcuixin_card:'刃',
+        xinxpojun: '破军',
+        xinxpojun_skill: "破军",
+        xinxpojun_info: `你使用伤害牌指定唯一目标时，可以朝目标移动一个座次（相邻则不移动），然后若你与其相邻，此牌额外结算一次，其后移一个座次（无法移至一号位）。然后若其座次处于末尾，此牌无法被响应。`,
+        dabaozha: '大爆炸',
+        dabaozha_info: `出牌阶段，对一名其他角色使用。根据你本局游戏使用此牌的次数：①其将武将牌翻至背面；②你获得其一个区域的所有牌；③及以上，你杀死其。`,
+        xinxcuixin_card: '刃',
         xinxcuixin_card_info: `无效果，不计入手牌上限。`,
         xinxyuejianbiyou: '月茧庇佑',
         xinxyuejianbiyou_info: `${get.poptip('xinx_consume')}。出牌阶段，对自己使用。你使用的下五张非${get.poptip('xinx_jiyi')}标签的${get.poptip('xinx_jishipai')}结算后，为此实体牌附加可主动使用的记忆效果。`,
         jinhuanren: '金焕刃',
         jinhuanren_info: "①每轮开始时，你视为使用一张无距离限制的【杀】。②当此牌离开你的装备区时，销毁之。",
-        qianjungongjin: '千军共进',
-        qianjungongjin_info: "出牌阶段，对一名其他角色使用。你亮出牌堆顶的五张牌，依次对其使用其中的牌，然后将剩余的牌置于武将牌上，称为“军”。此牌结算后，你本回合无法使用伤害牌。",
+        //qianjungongjin: '千军共进',
+        //qianjungongjin_info: "出牌阶段，对一名其他角色使用。你亮出牌堆顶的五张牌，依次对其使用其中的牌，然后将剩余的牌置于武将牌上，称为“军”。此牌结算后，你本回合无法使用伤害牌。",
         xinxnilin: '逆鳞',
         xinxnilin_info: `${get.poptip('xinx_consume')}。出牌阶段，对自己使用，摸X+2张牌（X为此牌对应的实体牌数），且本回合造成的伤害均视为${get.poptip('xinx_xushu')}属性。`,
         xinx_xushu: '虚数',
@@ -1399,7 +1656,7 @@ export default {
         xinxwangshizhiyue: '往世之约',
         xinxwangshizhiyue_info: `${get.poptip('xinx_jiyi')}。若为你本局游戏首次使用，你获得${get.poptip('xinxchuangshi')}，否则获得2点蓄力点。`,
         xinxchenghuihupo: '橙晖琥珀',
-        xinxchenghuihupo_info: `出牌阶段，对自己使用。弃置至多三张牌，将专属弃牌堆洗入专属牌堆，然后你摸等量的牌。`,
+        xinxchenghuihupo_info: `出牌阶段，对自己使用。弃置至多两张牌，将专属弃牌堆洗入专属牌堆，然后你摸等量张牌。`,
         xinxyuheiyongwen: '与黑拥吻',
         xinxyuheiyongwen_info: `${get.poptip('xinx_consume')}。出牌阶段，对自己使用。此后你的回合开始前，你摸两张牌并弃置一张牌。`,
 

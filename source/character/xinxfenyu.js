@@ -405,7 +405,7 @@ export let info = {
         fyrhtuanliu: "湍流",
         fyrhtuanliu_info: `蓄力技(0/5)，你每回合首次造成或受到伤害后，获得2点蓄力点；你使用非虚拟的${get.poptip('xinx_jishipai')}结算后，可以消耗1点蓄力点并视为使用一张同名牌。`,
         fyrhliejie: '裂解',
-        fyrhliejie_info: `你的蓄力点变化时摸1张牌；出牌阶段限一次，你可以弃置任意张牌，然后获得等量蓄力点。`,
+        fyrhliejie_info: `你的蓄力点变化时，你摸1张牌；你每轮首次溢出蓄力点时，失去1点蓄力点并获得1点护甲。出牌阶段限一次，你可以弃置任意张牌，然后获得等量蓄力点。`,
         fyrhjiamian: '加冕',
         fyrhjiamian_info: `仅你使用过牌的阶段内，你的摸牌数，出杀次数，造成伤害值均翻倍，此阶段结束时，你可以固定一项为额定值。`,
         fyrhguoke: '过客',
@@ -434,7 +434,7 @@ export let info = {
         fyrhjingtingquan_juesi: "决死",
         fyrhjingtingquan_juesi_info: "出牌阶段，你可以弃置一张【闪】并选择攻击范围内的一名有牌的其他角色，该角色弃置一张牌，然后若弃置的牌不是【闪】，你视为对其使用【决斗】。",
         fyrhjingtingquan_leiji: `雷击`,
-        fyrhjingtingquan_leiji_info: "当你使用或打出一张【杀】时，你可令一名其他角色进行一次判定并获得判定牌：若结果为梅花，你回复1点体力，并对其造成1点雷电伤害；若结果为黑桃，你对其造成2点雷电伤害。",
+        fyrhjingtingquan_leiji_info: "当你使用或打出一张【杀】时，你可令一名其他角色进行一次判定，然后你获得判定牌：若结果为梅花，你回复1点体力，并对其造成1点雷电伤害；若结果为黑桃，你对其造成2点雷电伤害。",
         fyrhxuanhuo: '眩惑',
         fyrhxuanhuo_info: `摸牌阶段，你可以改为令一名角色获得一个每回合限一次，视为使用【无中生有】的技能（可独立存在）。`,
         fyrhnewxuanhuo: '眩惑',
@@ -2625,7 +2625,7 @@ export let info = {
                             await player.chooseUseTarget(vcard, true, false, targets, 1);
                         } */
                     if (player.hasUseTarget(vcard, void 0, false)) {
-                        const result = await player.chooseBool(get.prompt('fyrhtuanliu'), `消耗1点蓄力点，视为使用一张${get.translation(vcard)}`,).forResult();
+                        const result = await player.chooseBool(get.prompt('fyrhtuanliu'), `<div class="text center">消耗1点蓄力点，视为使用一张${get.translation(vcard)}</div>`,).forResult();
                         if (result?.bool) {
                             player.logSkill(event.name);
                             player.removeCharge();
@@ -2640,6 +2640,29 @@ export let info = {
         },
         fyrhliejie: {
             enable: 'phaseUse',
+            //蓄力点溢出转护甲：addCharge 会先把 num 截断到上限，addMark 里拿不到溢出量，
+            //所以在这里包一层，先算溢出再走原 addCharge
+            init(player) {
+                if (player._fyrhAddCharge) return;
+                const original = player.addCharge;
+                player._fyrhAddCharge = original;
+                player.addCharge = function (num, log) {
+                    const max = this.getMaxCharge();
+                    const add = typeof num == "number" && num ? num : 1;
+                    let overflow = 0;
+                    if (max !== Infinity) {
+                        const space = Math.max(0, max - this.countMark("charge"));
+                        overflow = Math.max(0, add - space);
+                    }
+                    const result = original.call(this, num, log);
+                    if (overflow > 0 && this.hasSkill("fyrhliejie") && !this.hasSkill("fyrhliejie_used")) {
+                        this.addTempSkill("fyrhliejie_used", "roundEnd");
+                        this.removeCharge(1, null, true);
+                        this.changeHujia(1, null, true);
+                    }
+                    return result;
+                };
+            },
             check(card) {
                 const player = get.player();
                 if (ui.selected.cards.length >= 4 - player.countCharge()) {
@@ -2680,6 +2703,15 @@ export let info = {
                     async content(event, trigger, player) {
                         await player.draw();
                     },
+                },
+                used: {
+                    mark:true,
+                    marktext:`裂`,
+                    intro:{
+                        content:`本轮已获得护甲`,
+                    },
+                    charlotte: true,
+                    onremove: true,
                 }
             }
         },
@@ -3023,7 +3055,7 @@ export let info = {
                 if (result2.bool && result2.targets?.length) {
                     const target2 = result2.targets[0];
                     target.line(target2);
-                    await target2.damage();
+                    await target2.damage({ source: target });
                     target2.addTempSkill('fyrhtuda_effect', 'roundEnd');
                     target2.setStorage('fyrhtuda_effect', target);
                     target2.markSkillCharacter("fyrhtuda_effect", target, "图大", `本轮失去装备牌后，将之当做【出其不意】对${get.translation(target)}使用`);
@@ -9480,6 +9512,7 @@ export let info = {
                         if (button.link == "弃牌阶段") {
                             return -att * target.countCards("h") * 2;
                         }
+                        return 1;
                     }).forResult();
                 if (result.bool && result.links?.length) {
                     const selectedItem = result.links[0];
@@ -13068,8 +13101,6 @@ export let info = {
             trigger: {
                 global: "phaseEnd",
             },
-            direct: true,
-            lastDo: true,
             filter(event, player) {
                 return game.hasPlayer(current => current.hasHistory("lose", (evt) => {
                     if (evt.type != "discard") return false;
@@ -20298,7 +20329,7 @@ export let info = {
                     async content(event, trigger, player) {
                         await player.removeMark("xinxyuwei_lose", 1, false);
                         if (player.storage[`temp_ban_xinxyuwei`] && player.countMark("xinxyuwei_lose") == 0) {
-                            player.removeSkill("xinxyuwei");
+                            player.removeSkills("xinxyuwei");
                             player.removeSkill("xinxyuwei_gain");
                         }
                         if (player.countMark("xinxyuwei_lose") == 0) {
@@ -21553,8 +21584,6 @@ export let info = {
                             }
                         });
                 }
-
-
             },
             marktext: "花",
             onremove: true,
@@ -21621,7 +21650,7 @@ export let info = {
                     if (checkHasValidCombo()) {
                         return 10;
                     }
-                    return 0;
+                    return 1;
                 },
                 result: {
                     player(player, target) {

@@ -1,7 +1,12 @@
+
+/* 整卡面自建卡的 top-name/花色样式由 extension.js 按 fullface 标记注入（yongye-fullface-style） */
+/* 愚人是多段循环，隐藏十周年UI为转换技生成的阴阳标记，保留技能自己的花色标记 */
+.skillMarkItem.zhuanhuanji[data-id="xinxyuren"] {
+    display: none !important;
+}
 /* =========================================
    卡牌边缘流动特效库 (蓝 / 紫 / 红)
 ========================================= */
-
 /* --- 1. 深海蓝 (Blue) --- */
 .blue-flowing-card {
     /* 透明度0.4 -> 0.9，扩散2px -> 3px，光晕亮眼 */
