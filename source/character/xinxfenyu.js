@@ -1435,7 +1435,7 @@ export let info = {
         },
         //曹淑
         fyrhduren: {
-            audio: "ext:永夜之境/audio:4",
+            audio: "dcjuanji",
             createCard(type) {
                 if (!_status.postReconnect.fyrhduren) {
                     _status.postReconnect.fyrhduren = [
@@ -1692,6 +1692,7 @@ export let info = {
             },
         },
         fyrhqudu: {
+            audio: "dcrenshuang",
             trigger: {
                 global: "damageBegin4",
             },
@@ -4130,6 +4131,7 @@ export let info = {
                     locked: false,
                     charlotte: true,
                     filter(event, player) {
+                        if (player !== _status.currentPhase) return false;
                         return event.getParent("chooseToUse").fyrhshenhuix !== true;
                     },
                     onremove(player, skill) {
@@ -12841,6 +12843,7 @@ export let info = {
             },
             subSkill: {
                 mark: {
+                    forceDie:true,
                     onremove(player, skill) {
                         const gaintag = game.countPlayer(current => {
                             current.getCards("h")

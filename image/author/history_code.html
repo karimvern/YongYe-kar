@@ -192,6 +192,108 @@
             font-style: italic;
             color: #e0e0e0;
         }
+
+        /* --- 本次更新武将牌 --- */
+        /* 方正行楷（游戏自带的 xingkai 字体） */
+        @font-face {
+            font-family: "FZXingKai";
+            src: url("../../../../font/xingkai.woff2") format("woff2");
+            font-display: swap;
+        }
+
+        .version-chars {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.18);
+        }
+
+        /* 单张牌：图片 + 名字叠层 */
+        .version-chars .char-item {
+            position: relative;
+            width: 104px;
+            cursor: zoom-in;
+            transition: transform 0.15s;
+        }
+
+        .version-chars .char-item:hover {
+            transform: translateY(-4px) scale(1.04);
+        }
+
+        .version-chars .char-item:hover img {
+            border-color: #ffd700;
+            box-shadow: 0 8px 18px rgba(255, 215, 0, 0.35);
+        }
+
+        .version-chars img {
+            display: block;
+            width: 104px;
+            aspect-ratio: 350 / 464;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+            transition: box-shadow 0.15s, border-color 0.15s;
+        }
+
+        /* 名字：左上角竖排，方正行楷 + #54BCD9 外描边 */
+        .version-chars .char-name {
+            position: absolute;
+            left: 8px;
+            top: 9px;
+            writing-mode: vertical-rl;
+            -webkit-writing-mode: vertical-rl;
+            max-height: 128px;
+            overflow: hidden;
+            white-space: nowrap;
+            font-family: "FZXingKai", "方正行楷_GBK", "方正行楷", "STXingkai", "华文行楷", "xinwei", "KaiTi", "楷体", serif;
+            font-size: 20px;
+            line-height: 1;
+            letter-spacing: 1px;
+            color: #fff;
+            text-shadow:
+                0.5px 0 0 rgba(84, 188, 217, 0.7), -0.5px 0 0 rgba(84, 188, 217, 0.7),
+                0 0.5px 0 rgba(84, 188, 217, 0.7), 0 -0.5px 0 rgba(84, 188, 217, 0.7);
+            pointer-events: none;
+        }
+
+        /* 点击放大预览 */
+        #char-lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            cursor: zoom-out;
+        }
+
+        #char-lightbox.show {
+            display: flex;
+        }
+
+        #char-lightbox img {
+            max-width: 92vw;
+            max-height: 92vh;
+            border-radius: 10px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+            animation: lightbox-in 0.18s ease-out;
+        }
+
+        @keyframes lightbox-in {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
     </style>
 
     <script type="text/javascript">
@@ -275,7 +377,7 @@
         <div class="version-card">
             <div class="version-header">
                 <span class="version-num">v1.42</span>
-                <span class="version-date">2026-12-09</span>
+                <span class="version-date">2026-11-30</span>
             </div>
 
             <div class="log-content">
@@ -283,7 +385,7 @@
                 <ul>
                     <li><span class="tag tag-new">新增</span> <b>永夜之始</b>：秧秧·玄翎、阿哈、弗洛洛、尤诺、希儿（重做）、今汐、不死途。</li>
                     <li><span class="tag tag-new">新增</span> <b>杏雅三国</b>：左慈。</li>
-                    <li><span class="tag tag-fix">修复</span>真珠【绘浪】、貂蝉【绝舞】。</li>
+                    <li><span class="tag tag-fix">修复</span>真珠【绘浪】、貂蝉【绝舞】等。</li>
                     <li><span class="tag tag-opt">修改</span>花火、逐千冶·刃【誓偿】AI（对方保底弃置两张不同花色）、艾希、符玄、王允。</li>
                     <li><span class="tag tag-opt">优化</span>砂金·戏浪【凌飓】显示、专属卡牌美化。</li>
                 </ul>
@@ -646,6 +748,100 @@
         <!-- === 版本块结束 === -->
 
     </div>
+
+    <!-- 点击武将牌放大预览 -->
+    <div id="char-lightbox"><img src="" alt=""></div>
+
+    <script>
+        /* ============================================================
+         *  每个版本要展示的武将牌：版本号 -> [武将id, 显示名字]
+         *  图片文件放在扩展的 image 目录下，命名为 <武将id>.png
+         *  只写 '武将id' 也可以，那样只显示卡面不带名字
+         * ============================================================ */
+        const VERSION_CHARACTERS = {
+            'v1.42': [
+                ['xinx_yangyangxl', '秧秧·玄翎'],
+                ['xinx_aha', '阿哈'],
+                ['xinx_fuluoluo', '弗洛洛'],
+                ['xinx_younuo', '尤诺'],
+                ['xinxnew_xier', '希儿'],
+                ['xinx_jinxi', '今汐'],
+                ['xinx_busitu', '不死途'],
+                ['xinx_zuoci', '左慈'],
+            ],
+            // 'v1.41': [['xinx_zhenzhu', '真珠'], 'xinx_shajinxl'],
+        };
+
+        // 武将牌图片所在目录（本页面在 image/author/ 下，武将牌在 image/ 下）
+        const CHAR_IMAGE_DIR = '../';
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const lightbox = document.getElementById('char-lightbox');
+            const lightboxImg = lightbox.querySelector('img');
+
+            function openLightbox(src) {
+                lightboxImg.src = src;
+                lightbox.classList.add('show');
+            }
+
+            lightbox.addEventListener('click', function () {
+                lightbox.classList.remove('show');
+                lightboxImg.src = '';
+            });
+
+            document.querySelectorAll('.version-card').forEach(card => {
+                const versionEl = card.querySelector('.version-num');
+                if (!versionEl) return;
+
+                // 版本号形如 "v1.42"
+                const version = versionEl.textContent.trim();
+                const list = VERSION_CHARACTERS[version];
+                if (!list || !list.length) return;
+
+                const box = document.createElement('div');
+                box.className = 'version-chars';
+
+                list.forEach(item => {
+                    const id = Array.isArray(item) ? item[0] : item;
+                    const name = Array.isArray(item) ? item[1] : '';
+
+                    const wrap = document.createElement('div');
+                    wrap.className = 'char-item';
+
+                    const img = document.createElement('img');
+                    img.src = CHAR_IMAGE_DIR + id + '.png';
+                    img.alt = name || id;
+                    img.title = name || id;
+                    img.loading = 'lazy';
+                    img.draggable = false; // 禁止浏览器原生图片拖拽
+                    // 图片缺失时整张牌移除，避免出现裂图
+                    img.onerror = function () {
+                        console.warn('[更新日志] 找不到武将牌图片：' + img.src);
+                        wrap.remove();
+                    };
+                    // 阻止触发卡片的拖拽逻辑
+                    img.addEventListener('mousedown', e => e.stopPropagation());
+                    img.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openLightbox(this.src);
+                    });
+                    wrap.appendChild(img);
+
+                    // 名字：左上角竖排
+                    if (name) {
+                        const nameEl = document.createElement('div');
+                        nameEl.className = 'char-name';
+                        nameEl.textContent = name;
+                        wrap.appendChild(nameEl);
+                    }
+
+                    box.appendChild(wrap);
+                });
+
+                card.appendChild(box);
+            });
+        });
+    </script>
 
 </body>
 

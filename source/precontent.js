@@ -4,7 +4,6 @@ import { poptip } from './poptip.js';
 import { characterIntro } from './characterIntro.js';
 //import { } from "./js/correct.js";
 import { } from "./js/globalskill.js";
-//视觉特效集合（卡牌红白火星等）：副作用导入，本身注册样式与 lib.yeyeFx
 import "./js/effects.js";
 import {
     cardPileObsever,

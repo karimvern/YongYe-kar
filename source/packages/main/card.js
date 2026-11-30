@@ -1606,6 +1606,12 @@ export default {
                 }
             }
         },
+        xinxfireshan:{
+            type: "basic",
+            fullimage: true,
+            fullface: true,
+
+        },
     },
     translate: {
         xinxpojun: '破军',

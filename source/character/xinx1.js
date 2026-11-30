@@ -1271,19 +1271,23 @@ export let info = {
                     if (!huashen.length) {
                         return "当前没有“化身”";
                     }
-                    if (!player.isUnderControl(true)) {
-                        dialog.addText("共有" + get.cnNumber(huashen.length) + "张“化身”");
-                        return;
-                    }
+                    const mine = player.isUnderControl(true);
                     const shown = huashen.filter(name => (storage.shown || []).includes(name));
                     const unshown = huashen.filter(name => !shown.includes(name));
+                    //已展示的化身对所有角色可见，未展示的化身只显示数量
                     if (shown.length) {
-                        dialog.addText("<div class='text center'>展示的“化身”</div>");
+                        if (mine) {
+                            dialog.addText("<div class='text center'>展示的“化身”</div>");
+                        }
                         dialog.addSmall([shown, lib.skill.xinxhuashen.$createButton]);
                     }
                     if (unshown.length) {
-                        dialog.addText("<div class='text center'>未展示的“化身”</div>");
-                        dialog.addSmall([unshown, lib.skill.xinxhuashen.$createButton]);
+                        if (mine) {
+                            dialog.addText("<div class='text center'>未展示的“化身”</div>");
+                            dialog.addSmall([unshown, lib.skill.xinxhuashen.$createButton]);
+                        } else {
+                            dialog.addText("共有" + get.cnNumber(huashen.length) + "张“化身”");
+                        }
                     }
                 },
                 markcount(storage) {
@@ -1344,7 +1348,7 @@ export let info = {
                     event.result = { bool: true, cost_data: { type: "gain" } };
                     return;
                 }
-                //造成伤害：可以重铸一张未展示的化身
+                
                 const result = await player
                     .chooseButton([
                         get.prompt(skill),
@@ -3240,7 +3244,7 @@ export let info = {
                 return event.player.getHistory("useCard").indexOf(event) === 0;
             },
             check(event, player) {
-                if (event.name == 'shan' || event.name == 'wuxie') {
+                if (get.name(event.card) == 'shan' || get.name(event.card) == 'wuxie') {
                     return false;
                 }
                 return !get.is.damageCard(event.card) || event.targets?.length > 2;
@@ -5909,7 +5913,7 @@ export let info = {
                                 const target = get.event().target;
                                 let card = get.event().card;
                                 let eff = get.effect(target, card, event.player, target);
-                                if (get.attitude(player, target) < 0 && eff > 0 && button.link === "gain") {
+                                if (get.attitude(player, target) < 0 && eff < 0 && button.link === "gain") {
                                     return 10;
                                 }
                                 if (get.attitude(player, target) > 0 && get.is.damageCard(trigger.card) && button.link === "use") {
@@ -15723,7 +15727,7 @@ export let info = {
                             const result = await player
                                 .chooseToUse({
                                     filterCard(card) {
-                                        if (!card?.hasGaintag("xinxchengshu")) {
+                                        if (!card.hasGaintag("xinxchengshu")) {
                                             return false;
                                         }
                                         const info = get.info(card);

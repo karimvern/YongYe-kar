@@ -196,6 +196,34 @@ export const xinx1Character = {
 
 //永夜之始 //isUnseen: true,groupBorder: "xinx",
 export const xinx2Character = {
+    xinxzhu_yeshunguang: {
+        isUnseen: true,
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: [],
+        dieAudios: ['xinx_xinyanlvzhe'],
+    },
+    xinx_xin: {
+        isUnseen: true,
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: [],
+    },
+    xinx_laiwanting: {
+        isUnseen: true,
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: ['xinxchizhan'],
+    },
     xinx_busitu: {
         sex: "male",
         group: "xinx",
@@ -237,6 +265,7 @@ export const xinx2Character = {
         skills: ['xinxjuequ','xinxzhongqu'],
     },
     xinx_zhigengniaoqg: {
+        isUnseen: true,
         sex: "female",
         group: "xinx",
         hp: 3,
@@ -341,6 +370,15 @@ export const xinx2Character = {
         trashBin: ['legend'],
         names: "琪亚娜",
         skills: ['xinxnewzhuoshuo','xinxnewpoxiao'],
+        dieAudios: ['xinx_xinyanlvzhe'],
+    },
+    xinx_yeshunguang:{
+        sex: "female",
+        group: "qun",
+        groupBorder: "xinx",
+        hp: 4,
+        trashBin: ['legend'],
+        skills: ['xinxmingxin', 'xinxguichen', 'xinxlingxiao'],
         dieAudios: ['xinx_xinyanlvzhe'],
     },
     xinx_xinyanlvzhe:{
@@ -481,7 +519,6 @@ export const xinx2Character = {
     //xinx_tuopa: ["female", "xinx", 3, [], ['epic']],
     //xinx_hanya: ["female", "xinx", 3, [], ['rare']],
     xinx_sikeke: ["female", "qun", 4, ['xinxzhuiyuan', 'xinxliuduan'], ["border:xinx", 'legend']],
-    xinx_yeshunguang: ["female", "qun", 4, ['xinxmingxin', 'xinxguichen', 'xinxlingxiao'], ["border:xinx", 'legend']],
     xinxnew_liuying: ["female", "xinx", 3, ['xinxnewxinzhui', 'xinxnewyingshi'], ['legend']],
     xinx_tenghuang: ["male", "xinx", "4/6", ['xinxzhengrong', 'xinxbahuang'], ['epic']],
     xinx_xiao: ["female", "xing", 4, ['xinxxuanren', 'xinxcuiren'], ['legend']],
