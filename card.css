@@ -1,7 +1,8 @@
 
 /* 整卡面自建卡的 top-name/花色样式由 extension.js 按 fullface 标记注入（yongye-fullface-style） */
-/* 愚人是多段循环，隐藏十周年UI为转换技生成的阴阳标记，保留技能自己的花色标记 */
-.skillMarkItem.zhuanhuanji[data-id="xinxyuren"] {
+/* 愚人、欲烈是多段循环，隐藏十周年UI为转换技生成的阴阳标记，保留技能自己的标记 */
+.skillMarkItem.zhuanhuanji[data-id="xinxyuren"],
+.skillMarkItem.zhuanhuanji[data-id="fyrhyulie"] {
     display: none !important;
 }
 /* =========================================

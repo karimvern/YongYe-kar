@@ -1,0 +1,1048 @@
+/**
+ * 《永夜将临》第五批重构生产样式表：爬塔路线地图界面（暗黑星图 / 回廊脉络）
+ *
+ * 严格复用 tokens.css 设计变量与第三批通用顶部状态栏（.yyjl-topbar）：
+ * - 16:9 固定全屏舞台（承接 48px 通用顶栏）、零整页滚动、零居中外框裁切
+ * - 零新增独立色值、零发光阴影（box-shadow）、零 Emoji
+ * - 完全隔离无名杀本体全局样式（:where 低权重重置）与旧版 yyjl.css 地图规则
+ */
+
+/* ==========================================================================
+   全屏舞台壳层（无缝承接 48px 通用顶部状态栏）
+   ========================================================================== */
+.yyjl-overlay.yyjl-map-viewport {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	padding: 48px 0 0 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	background: var(--yyjl-bg-base);
+	background-color: var(--yyjl-bg-base);
+	color: var(--yyjl-text-primary);
+	font-family: var(--yyjl-font-body);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	user-select: none;
+	box-sizing: border-box;
+}
+
+/* 隔离无名杀本体全局 div/button/svg 默认样式（权重严格维持在 (0,1,0)） */
+.yyjl-map-viewport :where(div, section, aside, main, h1, p, span, strong, button, svg) {
+	position: static;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	box-shadow: none;
+	text-shadow: none;
+	transition: none;
+}
+
+.yyjl-map-viewport :where(button) {
+	appearance: none;
+	background: none;
+	border: none;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.yyjl-map-viewport :where(button):focus-visible {
+	outline: var(--yyjl-border-accent);
+	outline-offset: 2px;
+}
+
+.yyjl-map-viewport .is-hidden {
+	display: none !important;
+}
+
+/* ==========================================================================
+   三栏全高主舞台（22% / 56% / 22%，顶栏以下通高）
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-stage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	display: grid;
+	grid-template-columns: minmax(220px, 22%) minmax(0, 1fr) minmax(220px, 22%);
+	overflow: hidden;
+	background-color: var(--yyjl-bg-base);
+}
+
+/* ==========================================================================
+   左栏（22%）：极简章节信息区 + 回到当前层轻量定位按钮
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-info-col {
+	position: relative;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: 0 var(--yyjl-space-4) 8vh var(--yyjl-safe-x);
+	min-width: 0;
+}
+
+.yyjl-map-viewport .yyjl-chapter-block {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.yyjl-map-viewport .yyjl-chapter-eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	margin-bottom: var(--yyjl-space-3);
+}
+
+.yyjl-map-viewport .yyjl-chapter-eyebrow-tick {
+	width: 12px;
+	height: 1px;
+	background-color: var(--yyjl-text-muted);
+	opacity: 0.55;
+}
+
+.yyjl-map-viewport .yyjl-chapter-title {
+	font-family: var(--yyjl-font-display);
+	font-size: clamp(20px, 1.78vw, 29px);
+	font-weight: 400;
+	line-height: 1.3;
+	letter-spacing: 0.06em;
+	color: var(--yyjl-text-primary);
+	white-space: nowrap;
+}
+
+.yyjl-map-viewport .yyjl-chapter-rule {
+	width: 28px;
+	height: 1px;
+	margin: var(--yyjl-space-4) 0;
+	background-color: var(--yyjl-accent);
+	opacity: 0.55;
+}
+
+.yyjl-map-viewport .yyjl-chapter-desc {
+	font-size: var(--yyjl-fs-sm);
+	line-height: 1.75;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+	max-width: 22ch;
+}
+
+/* 当前层数进度显示 */
+.yyjl-map-viewport .yyjl-chapter-progress {
+	margin-top: var(--yyjl-space-6);
+	width: min(100%, 196px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--yyjl-space-2);
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--yyjl-space-2);
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-label {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.14em;
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-num {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-num strong {
+	font-size: var(--yyjl-fs-xl);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	margin: 0 2px;
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-num.is-boss strong {
+	color: var(--yyjl-danger);
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-track {
+	width: 100%;
+	height: 1px;
+	background-color: rgba(255, 255, 255, 0.08);
+	position: relative;
+	overflow: hidden;
+}
+
+.yyjl-map-viewport .yyjl-chapter-progress-fill {
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 0%;
+	background-color: var(--yyjl-accent);
+	opacity: 0.78;
+	transition: width var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-chapter-status-note {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.06em;
+	min-height: 16px;
+}
+
+/* 轻量「回到当前层」定位按钮 */
+.yyjl-map-viewport .yyjl-chapter-actions {
+	margin-top: var(--yyjl-space-7);
+}
+
+.yyjl-map-viewport .yyjl-locate-btn {
+	height: 32px;
+	padding: 0 13px;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.06em;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-locate-btn svg {
+	width: 13px;
+	height: 13px;
+	flex-shrink: 0;
+	color: var(--yyjl-text-muted);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-locate-btn:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-map-viewport .yyjl-locate-btn:hover svg {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-map-viewport .yyjl-locate-btn:active {
+	background-color: var(--yyjl-surface-active);
+}
+
+/* ==========================================================================
+   中栏（56%）：无边框全高暗黑星图路线画布（唯一纵向平滑滚动区）
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-canvas-col {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	height: 100%;
+	overflow: hidden;
+}
+
+/* 极微弱暗黑星图坐标暗纹背景（2.8% 透明度，不抢前景路径） */
+.yyjl-map-viewport .yyjl-map-backdrop {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+	z-index: 0;
+}
+
+.yyjl-map-viewport .yyjl-map-star-svg {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(88%, 680px);
+	height: auto;
+	transform: translate(-50%, -50%);
+	color: var(--yyjl-text-primary);
+	opacity: 0.028;
+}
+
+/* 纵向平滑滚动视口 + 上下 7% mask-image 柔和羽化（覆盖旧版 yyjl.css 样式） */
+.yyjl-map-viewport .yyjl-map-scroll {
+	position: relative;
+	z-index: 1;
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scroll-behavior: smooth;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		black 7%,
+		black 93%,
+		transparent 100%
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		black 7%,
+		black 93%,
+		transparent 100%
+	);
+}
+
+.yyjl-map-viewport .yyjl-map-scroll::-webkit-scrollbar {
+	width: 3px;
+}
+
+.yyjl-map-viewport .yyjl-map-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.yyjl-map-viewport .yyjl-map-scroll::-webkit-scrollbar-thumb {
+	background-color: rgba(255, 255, 255, 0.08);
+	border-radius: 2px;
+}
+
+.yyjl-map-viewport .yyjl-map-scroll:hover::-webkit-scrollbar-thumb {
+	background-color: rgba(255, 255, 255, 0.16);
+}
+
+/* 内部坐标画布（彻底清除旧版紫底方框、圆角与内阴影） */
+.yyjl-map-viewport .yyjl-map-canvas {
+	position: relative;
+	width: min(100%, 640px);
+	max-width: 100%;
+	margin: 0 auto;
+	background: none;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* 底层 SVG：列参考细线、层位刻度线与节点连线 */
+.yyjl-map-viewport .yyjl-map-svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+	z-index: 1;
+}
+
+.yyjl-map-viewport .yyjl-map-guide-line {
+	stroke: var(--yyjl-text-primary);
+	stroke-width: 1;
+	opacity: 0.026;
+}
+
+.yyjl-map-viewport .yyjl-map-axis-line {
+	stroke: var(--yyjl-text-primary);
+	stroke-width: 1;
+	stroke-dasharray: 2 6;
+	opacity: 0.07;
+}
+
+/* 画布边缘极弱层数刻度（与节点分离，仅作星图纵轴标尺） */
+.yyjl-map-viewport .yyjl-map-floor-tick {
+	position: absolute;
+	right: 6px;
+	transform: translateY(-50%);
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	letter-spacing: 0.1em;
+	color: var(--yyjl-text-muted);
+	opacity: 0.36;
+	pointer-events: none;
+	z-index: 1;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-map-floor-tick.is-active-floor {
+	color: var(--yyjl-accent);
+	opacity: 0.85;
+}
+
+.yyjl-map-viewport .yyjl-map-floor-tick.is-boss-tick {
+	color: var(--yyjl-danger);
+	opacity: 0.52;
+}
+
+/* 底部入口微弱标记（第 0 层出发参照） */
+.yyjl-map-viewport .yyjl-map-entry-mark {
+	position: absolute;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	letter-spacing: 0.22em;
+	color: var(--yyjl-text-muted);
+	opacity: 0.42;
+	pointer-events: none;
+	z-index: 1;
+	white-space: nowrap;
+}
+
+.yyjl-map-viewport .yyjl-map-entry-diamond {
+	width: 5px;
+	height: 5px;
+	border: 1px solid currentColor;
+	transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   路径连线五态（SVG 平滑贝塞尔曲线）
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-edge {
+	fill: none;
+	stroke-linecap: round;
+	transition:
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		stroke-width var(--yyjl-dur-fast) var(--yyjl-ease),
+		stroke var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+/* 1. 可选下一步路径：强调色清晰虚线 */
+.yyjl-map-viewport .yyjl-map-edge.is-edge-available {
+	stroke: var(--yyjl-accent);
+	stroke-width: 1.65;
+	stroke-dasharray: 4 4;
+	opacity: 0.88;
+}
+
+.yyjl-map-viewport .yyjl-map-edge.is-edge-available.is-edge-hover {
+	stroke: var(--yyjl-accent-hover);
+	stroke-width: 2.1;
+	opacity: 1;
+}
+
+/* 2. 已走过轨迹：清晰连续实线 */
+.yyjl-map-viewport .yyjl-map-edge.is-edge-visited {
+	stroke: var(--yyjl-accent);
+	stroke-width: 1.85;
+	opacity: 0.68;
+}
+
+/* 4. 未来可达路径：清晰低对比度细虚线（与 0.22 不可达分支拉开层次） */
+.yyjl-map-viewport .yyjl-map-edge.is-edge-future {
+	stroke: var(--yyjl-text-secondary);
+	stroke-width: 1.25;
+	stroke-dasharray: 3 5;
+	opacity: 0.44;
+}
+
+/* 5. 已错过 / 不可达路径：显著压低至 0.22 */
+.yyjl-map-viewport .yyjl-map-edge.is-edge-unreachable {
+	stroke: var(--yyjl-text-muted);
+	stroke-width: 1;
+	stroke-dasharray: 2 5;
+	opacity: 0.22;
+}
+
+/* 右侧图例筛选激活时，路径整体轻度退后让位于对应节点 */
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-edge {
+	opacity: 0.14;
+}
+
+/* ==========================================================================
+   节点本体（纯单色线性 SVG，节点下方零文字，圆/菱形几何区分，零 box-shadow）
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-node {
+	position: absolute;
+	z-index: 2;
+	width: 40px;
+	height: 40px;
+	margin: 0;
+	padding: 0;
+	font-size: 0;
+	transform: translate(-50%, -50%);
+	border-radius: 50%;
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	background: var(--yyjl-bg-elevated);
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-subtle);
+	color: var(--yyjl-text-secondary);
+	box-shadow: none;
+	cursor: default;
+	transition:
+		transform var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-map-node-icon {
+	position: relative;
+	z-index: 2;
+	width: 18px;
+	height: 18px;
+	display: block;
+	flex-shrink: 0;
+	pointer-events: none;
+}
+
+.yyjl-map-viewport .yyjl-map-node-icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+/* 精英节点与幕末首领节点采用菱形几何轮廓（外框旋转 45°，内部图标保持正向） */
+.yyjl-map-viewport .yyjl-map-node.is-shape-diamond {
+	border-radius: var(--yyjl-radius-xs);
+	border: none;
+	background: transparent;
+	background-color: transparent;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-shape-diamond::before {
+	content: "";
+	position: absolute;
+	inset: 4px;
+	transform: rotate(45deg);
+	border-radius: 2px;
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-danger);
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-fast) var(--yyjl-ease);
+	z-index: 0;
+}
+
+/* 顶部幕末首领节点：更大尺度双层菱形星图冠徽 */
+.yyjl-map-viewport .yyjl-map-node.is-type-boss {
+	width: 58px;
+	height: 58px;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-type-boss::before {
+	inset: 6px;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-type-boss .yyjl-map-node-icon {
+	width: 24px;
+	height: 24px;
+}
+
+/* 精英与首领默认低饱和暗绯红区分（--yyjl-danger） */
+.yyjl-map-viewport .yyjl-map-node.is-danger-node {
+	color: var(--yyjl-danger);
+}
+
+/* ---------- 状态 4：未来可达节点（is-future） ---------- */
+.yyjl-map-viewport .yyjl-map-node.is-future {
+	opacity: 0.94;
+	border: var(--yyjl-border-default);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-future.is-shape-diamond {
+	border: none;
+	opacity: 0.95;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-future:hover {
+	opacity: 1;
+	z-index: 5;
+	border: var(--yyjl-border-strong);
+	color: var(--yyjl-text-primary);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-future.is-shape-diamond:hover {
+	border: none;
+	background-color: transparent;
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-future.is-shape-diamond:hover::before {
+	border: var(--yyjl-border-danger-strong);
+	background-color: var(--yyjl-surface-hover);
+}
+
+/* ---------- 状态 1：可选下一步节点（is-available） ---------- */
+.yyjl-map-viewport .yyjl-map-node.is-available {
+	z-index: 4;
+	opacity: 1;
+	cursor: pointer;
+	border: 1px solid var(--yyjl-accent);
+	background-color: var(--yyjl-bg-elevated);
+	color: var(--yyjl-accent);
+}
+
+/* 外圈极细双环 + 克制慢速呼吸扩缩与透明度起伏（绝无模糊发光阴影） */
+.yyjl-map-viewport .yyjl-map-node.is-available::after {
+	content: "";
+	position: absolute;
+	inset: -6px;
+	border-radius: 50%;
+	border: 1px solid var(--yyjl-accent);
+	pointer-events: none;
+	animation: yyjl-map-ring-breathe 2.8s var(--yyjl-ease) infinite;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available.is-shape-diamond {
+	border: none;
+	background-color: transparent;
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available.is-shape-diamond::before {
+	border: 1px solid var(--yyjl-accent);
+	background-color: var(--yyjl-bg-elevated);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available.is-shape-diamond::after {
+	inset: -1px;
+	border-radius: 2px;
+	transform: rotate(45deg);
+	animation: yyjl-map-diamond-breathe 2.8s var(--yyjl-ease) infinite;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available:hover {
+	z-index: 6;
+	transform: translate(-50%, -50%) scale(1.08);
+	background-color: var(--yyjl-surface-active);
+	color: var(--yyjl-accent-hover);
+	border-color: var(--yyjl-accent-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available.is-shape-diamond:hover {
+	background-color: transparent;
+	border: none;
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available.is-shape-diamond:hover::before {
+	background-color: var(--yyjl-surface-active);
+	border-color: var(--yyjl-accent-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-available:hover::after {
+	animation-play-state: paused;
+	opacity: 0.78;
+}
+
+@keyframes yyjl-map-ring-breathe {
+	0%, 100% {
+		transform: scale(0.95);
+		opacity: 0.56;
+	}
+	50% {
+		transform: scale(1.1);
+		opacity: 0.14;
+	}
+}
+
+@keyframes yyjl-map-diamond-breathe {
+	0%, 100% {
+		transform: rotate(45deg) scale(0.96);
+		opacity: 0.58;
+	}
+	50% {
+		transform: rotate(45deg) scale(1.1);
+		opacity: 0.16;
+	}
+}
+
+/* ---------- 状态 2：已走过节点（is-visited） ---------- */
+.yyjl-map-viewport .yyjl-map-node.is-visited {
+	z-index: 3;
+	opacity: 0.76;
+	background-color: var(--yyjl-surface-active);
+	border: var(--yyjl-border-subtle);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-visited.is-shape-diamond {
+	border: none;
+	background-color: transparent;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-visited.is-shape-diamond::before {
+	background-color: var(--yyjl-surface-active);
+	border: var(--yyjl-border-subtle);
+}
+
+/* 右下角极简完成小标记 */
+.yyjl-map-viewport .yyjl-node-check {
+	position: absolute;
+	right: -3px;
+	bottom: -3px;
+	z-index: 4;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-accent);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--yyjl-accent);
+	pointer-events: none;
+}
+
+.yyjl-map-viewport .yyjl-node-check svg {
+	width: 8px;
+	height: 8px;
+	display: block;
+}
+
+/* ---------- 状态 3：当前所在节点（is-current） ---------- */
+.yyjl-map-viewport .yyjl-map-node.is-current {
+	z-index: 5;
+	opacity: 1;
+	background-color: var(--yyjl-accent);
+	border: 1px solid var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-current::after {
+	content: "";
+	position: absolute;
+	inset: -6px;
+	border: 1px solid var(--yyjl-accent);
+	border-radius: 2px;
+	transform: rotate(45deg);
+	opacity: 0.74;
+	pointer-events: none;
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-current.is-shape-diamond {
+	border: none;
+	background-color: transparent;
+	color: var(--yyjl-accent-ink);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-current.is-shape-diamond::before {
+	background-color: var(--yyjl-accent);
+	border: 1px solid var(--yyjl-accent);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-current.is-shape-diamond::after {
+	inset: -1px;
+	border-radius: 2px;
+	transform: rotate(45deg);
+	opacity: 0.78;
+}
+
+/* ---------- 状态 5：已错过 / 不可达分支（is-unreachable） ---------- */
+.yyjl-map-viewport .yyjl-map-node.is-unreachable {
+	opacity: 0.22;
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-hairline);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-unreachable.is-shape-diamond {
+	border: none;
+	background-color: transparent;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-unreachable.is-shape-diamond::before {
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-hairline);
+}
+
+.yyjl-map-viewport .yyjl-map-node.is-unreachable:hover {
+	opacity: 0.36;
+	z-index: 4;
+}
+
+/* ---------- 右侧图例联动高亮态 ---------- */
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-node:not(.is-legend-match) {
+	opacity: 0.16;
+}
+
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-node.is-legend-match {
+	opacity: 1;
+	z-index: 6;
+	transform: translate(-50%, -50%) scale(1.09);
+	border-color: var(--yyjl-accent);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-node.is-legend-match.is-current {
+	color: var(--yyjl-accent-ink);
+}
+
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-node.is-legend-match.is-danger-node:not(.is-current) {
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-node.is-legend-match.is-shape-diamond::before {
+	border-color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-canvas.has-legend-filter .yyjl-map-node.is-legend-match.is-unreachable {
+	opacity: 0.56;
+}
+
+/* ==========================================================================
+   右栏（22%）：垂直居中单层极简图例卡片（1px hairline，无嵌套卡片）
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-legend-col {
+	position: relative;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: 0 var(--yyjl-safe-x) 0 var(--yyjl-space-4);
+	min-width: 0;
+}
+
+.yyjl-map-viewport .yyjl-legend-panel {
+	width: 100%;
+	max-width: 248px;
+	margin-left: auto;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-sm);
+	padding: 16px 14px 14px;
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-map-viewport .yyjl-legend-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--yyjl-space-2);
+	padding: 0 4px 10px;
+	margin-bottom: 6px;
+	border-bottom: var(--yyjl-border-hairline);
+}
+
+.yyjl-map-viewport .yyjl-legend-title {
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.14em;
+}
+
+.yyjl-map-viewport .yyjl-legend-en {
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.16em;
+}
+
+.yyjl-map-viewport .yyjl-legend-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.yyjl-map-viewport .yyjl-legend-item {
+	width: 100%;
+	height: 34px;
+	padding: 0 8px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	border: 1px solid transparent;
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-secondary);
+	text-align: left;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-legend-item-main {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.yyjl-map-viewport .yyjl-legend-icon {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--yyjl-text-secondary);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-legend-icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.yyjl-map-viewport .yyjl-legend-item.is-danger .yyjl-legend-icon {
+	color: var(--yyjl-danger);
+}
+
+.yyjl-map-viewport .yyjl-legend-name {
+	font-size: var(--yyjl-fs-xs);
+	letter-spacing: 0.05em;
+	white-space: nowrap;
+}
+
+.yyjl-map-viewport .yyjl-legend-count {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-legend-item:hover {
+	color: var(--yyjl-text-primary);
+	background-color: var(--yyjl-surface-hover);
+	border: var(--yyjl-border-subtle);
+}
+
+.yyjl-map-viewport .yyjl-legend-item:hover .yyjl-legend-icon {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-map-viewport .yyjl-legend-item.is-danger:hover .yyjl-legend-icon {
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-legend-item.is-locked {
+	color: var(--yyjl-text-primary);
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-map-viewport .yyjl-legend-item.is-locked .yyjl-legend-icon,
+.yyjl-map-viewport .yyjl-legend-item.is-locked .yyjl-legend-count {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-map-viewport .yyjl-legend-item.is-danger.is-locked {
+	background-color: var(--yyjl-danger-subtle);
+	border: var(--yyjl-border-danger-strong);
+}
+
+.yyjl-map-viewport .yyjl-legend-item.is-danger.is-locked .yyjl-legend-icon,
+.yyjl-map-viewport .yyjl-legend-item.is-danger.is-locked .yyjl-legend-count {
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-legend-foot {
+	margin-top: 8px;
+	padding: 9px 4px 0;
+	border-top: var(--yyjl-border-hairline);
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	line-height: 1.45;
+}
+
+/* ==========================================================================
+   独立悬浮节点 Tooltip（挂载于画布外层，视口边界避让，绝不被裁切/羽化压暗）
+   ========================================================================== */
+.yyjl-map-viewport .yyjl-map-tooltip {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 80;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 12px;
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-default);
+	border-radius: var(--yyjl-radius-xs);
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(3px);
+	transition:
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip.is-visible {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip.is-danger {
+	border: var(--yyjl-border-danger);
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip.is-available {
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip-floor {
+	font-family: var(--yyjl-font-num);
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.06em;
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip-name {
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip.is-danger .yyjl-map-tooltip-name {
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip-dot {
+	color: var(--yyjl-text-muted);
+	font-size: var(--yyjl-fs-xs);
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip-desc {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip-state {
+	padding-left: 8px;
+	margin-left: 2px;
+	border-left: var(--yyjl-border-hairline);
+	font-size: 11px;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-map-viewport .yyjl-map-tooltip-state.is-muted {
+	color: var(--yyjl-text-muted);
+}

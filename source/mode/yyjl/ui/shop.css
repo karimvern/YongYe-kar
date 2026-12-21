@@ -1,0 +1,826 @@
+/**
+ * 《永夜将临》UI 重构生产样式表：永夜商铺界面
+ *
+ * 严格复用 tokens.css 设计变量、第三批通用顶部状态栏（.yyjl-topbar）与第四批圆形来源头像徽章：
+ * - 16:9 固定全屏无外框布局，零整页上下滚动，零居中紫底大框，零卡片套卡片
+ * - 三层横向逐行陈列（技能与强化秘卷 3 列 / 随身战备道具 3 列 / 奇珍遗物与商铺服务 4 列），
+ *   居中紧凑测度，按内容自然高度排布，同排等高对齐
+ * - 完全隔离无名杀本体全局样式（:where 低权重重置 + .yyjl-shop-viewport 作用域隔离）
+ * - 零新增独立色值、零发光阴影、零渐变按钮、零 Emoji、零彩虹字
+ */
+
+/* ==========================================================================
+   全屏舞台壳层（无缝承接 48px 通用顶部状态栏）
+   ========================================================================== */
+.yyjl-overlay.yyjl-shop-viewport {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	padding-top: 48px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	background: var(--yyjl-bg-base);
+	background-color: var(--yyjl-bg-base);
+	color: var(--yyjl-text-primary);
+	font-family: var(--yyjl-font-body);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	user-select: none;
+	box-sizing: border-box;
+}
+
+/* 隔离无名杀本体全局 div/button/img 默认样式（权重严格维持在 (0,1,0)） */
+.yyjl-shop-viewport :where(div, section, article, aside, main, header, footer, nav, h1, h2, h3, p, span, strong, button, svg, img) {
+	position: static;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	box-shadow: none;
+	transition: none;
+}
+
+.yyjl-shop-viewport :where(button) {
+	appearance: none;
+	background: none;
+	border: none;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.yyjl-shop-viewport :where(button):focus-visible {
+	outline: var(--yyjl-border-accent);
+	outline-offset: 2px;
+}
+
+.yyjl-shop-viewport .is-hidden {
+	display: none !important;
+}
+
+/* ==========================================================================
+   永夜商铺全屏主舞台（无外框，居中紧凑测度，零拉伸空洞）
+   ========================================================================== */
+.yyjl-shop-viewport .yyjl-shop-stage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	padding: clamp(12px, 2vh, 24px) var(--yyjl-safe-x) clamp(16px, 2.6vh, 30px);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: clamp(12px, 1.8vh, 20px);
+	overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   1. 顶栏下方单行极简页头（与三层货架同宽对齐，无外框）
+   -------------------------------------------------------------------------- */
+.yyjl-shop-viewport .yyjl-shop-header {
+	flex-shrink: 0;
+	width: min(1080px, 100%);
+	padding-bottom: clamp(8px, 1.2vh, 13px);
+	border-bottom: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--yyjl-space-5);
+}
+
+.yyjl-shop-viewport .yyjl-shop-header-left {
+	display: flex;
+	align-items: baseline;
+	gap: clamp(16px, 2vw, 24px);
+	min-width: 0;
+}
+
+.yyjl-shop-viewport .yyjl-shop-title {
+	font-family: var(--yyjl-font-display);
+	font-size: clamp(24px, 2.3vw, 32px);
+	font-weight: 500;
+	line-height: 1.1;
+	letter-spacing: 0.12em;
+	color: var(--yyjl-text-primary);
+	white-space: nowrap;
+}
+
+.yyjl-shop-viewport .yyjl-shop-gold-sync {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.yyjl-shop-viewport .yyjl-shop-gold-icon {
+	width: 13px;
+	height: 13px;
+	flex-shrink: 0;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-shop-viewport .yyjl-shop-gold-val {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.02em;
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-shop-gold-sync.is-low .yyjl-shop-gold-val {
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-shop-viewport .yyjl-shop-gold-note {
+	margin-left: 4px;
+	padding-left: 10px;
+	border-left: var(--yyjl-border-hairline);
+	color: var(--yyjl-text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yyjl-shop-viewport .yyjl-shop-discount-tag {
+	margin-left: 4px;
+	padding-left: 10px;
+	border-left: var(--yyjl-border-hairline);
+	color: var(--yyjl-accent);
+	letter-spacing: 0.04em;
+}
+
+/* 右侧低调 1px 描边次级按钮：离开商铺 → */
+.yyjl-shop-viewport .yyjl-leave-btn {
+	flex-shrink: 0;
+	height: 34px;
+	padding: 0 15px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	border: var(--yyjl-border-default);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-leave-btn svg {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	color: var(--yyjl-text-muted);
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-leave-btn:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-strong);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-shop-viewport .yyjl-leave-btn:hover svg {
+	color: var(--yyjl-text-primary);
+	transform: translateX(3px);
+}
+
+.yyjl-shop-viewport .yyjl-leave-btn:active {
+	background-color: var(--yyjl-surface-active);
+}
+
+/* --------------------------------------------------------------------------
+   2. 主体三层横向货架容器（居中紧凑测度，按内容自然高度陈列）
+   -------------------------------------------------------------------------- */
+.yyjl-shop-viewport .yyjl-shop-tiers {
+	flex: 0 1 auto;
+	min-height: 0;
+	width: min(1080px, 100%);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.yyjl-shop-viewport .yyjl-shop-section-head {
+	flex-shrink: 0;
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--yyjl-space-3);
+	margin-bottom: clamp(7px, 1vh, 10px);
+}
+
+.yyjl-shop-viewport .yyjl-shop-section-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 600;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.1em;
+	white-space: nowrap;
+}
+
+.yyjl-shop-viewport .yyjl-shop-section-title::before {
+	content: "";
+	width: 4px;
+	height: 4px;
+	flex-shrink: 0;
+	transform: rotate(45deg);
+	background-color: var(--yyjl-text-muted);
+}
+
+.yyjl-shop-viewport .yyjl-shop-section-meta {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-shop-viewport .yyjl-shop-section-meta-num {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	color: var(--yyjl-text-secondary);
+	margin-left: 2px;
+}
+
+.yyjl-shop-viewport .yyjl-shop-section-meta-num.is-full {
+	color: var(--yyjl-accent);
+}
+
+/* 三层之间的 1px hairline 分割线 */
+.yyjl-shop-viewport .yyjl-shelf-divider {
+	flex-shrink: 0;
+	height: 0;
+	margin: clamp(11px, 1.6vh, 18px) 0;
+	border-top: var(--yyjl-border-hairline);
+}
+
+/* 卡片内细窄滚动条（仅极端长文触发） */
+.yyjl-shop-viewport .yyjl-desc-scroll {
+	flex: 1;
+	min-height: 0;
+	max-height: 72px;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-right: 4px;
+	margin-right: -4px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--yyjl-text-muted) transparent;
+}
+
+.yyjl-shop-viewport .yyjl-desc-scroll::-webkit-scrollbar {
+	width: 3px;
+}
+
+.yyjl-shop-viewport .yyjl-desc-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.yyjl-shop-viewport .yyjl-desc-scroll::-webkit-scrollbar-thumb {
+	background-color: var(--yyjl-text-muted);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+/* ==========================================================================
+   第一层：技能与强化秘卷（3 列等宽等高，紧凑自然高度）
+   ========================================================================== */
+.yyjl-shop-viewport .yyjl-tier-offers {
+	flex: 0 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-shop-viewport .yyjl-offers-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(12px, 1.3vw, 16px);
+	align-items: stretch;
+}
+
+.yyjl-shop-viewport .yyjl-offer-card {
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover {
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-shop-viewport .yyjl-offer-card.is-sold {
+	opacity: 0.48;
+	background-color: var(--yyjl-surface-subtle);
+	border: var(--yyjl-border-hairline);
+}
+
+/* 头部：第四批圆形来源头像徽章 + 名称 + 单色菱形稀有度/类型 */
+.yyjl-shop-viewport .yyjl-offer-head {
+	flex-shrink: 0;
+	padding: 10px 14px;
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	background-color: var(--yyjl-surface-subtle);
+	border-radius: calc(var(--yyjl-radius-sm) - 1px) calc(var(--yyjl-radius-sm) - 1px) 0 0;
+}
+
+/* 复用第四批「圆形来源头像徽章」规范（紧凑版：外 46px） */
+.yyjl-shop-viewport .yyjl-source-badge {
+	position: relative;
+	width: 46px;
+	height: 46px;
+	padding: 3px;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	border: var(--yyjl-border-hairline);
+	transition: border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge {
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-shop-viewport .yyjl-source-badge-core {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-subtle);
+	transition: border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge-core {
+	border: var(--yyjl-border-default);
+}
+
+.yyjl-shop-viewport .yyjl-source-badge-img {
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	object-position: 50% 20%;
+	filter: saturate(0.82) brightness(0.9);
+	transition:
+		filter var(--yyjl-dur-base) var(--yyjl-ease),
+		transform var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-source-badge-img.is-card {
+	object-position: 50% 72%;
+	transform: scale(1.18);
+}
+
+.yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge-img {
+	filter: none;
+}
+
+.yyjl-shop-viewport .yyjl-offer-card.is-sold .yyjl-source-badge-img,
+.yyjl-shop-viewport .yyjl-offer-card.is-unaffordable .yyjl-source-badge-img {
+	filter: saturate(0.35) brightness(0.74);
+}
+
+.yyjl-shop-viewport .yyjl-source-badge-fallback {
+	display: none;
+	width: 20px;
+	height: 20px;
+	color: var(--yyjl-text-secondary);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-source-badge-fallback svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.yyjl-shop-viewport .yyjl-source-badge.is-fallback .yyjl-source-badge-img {
+	display: none;
+}
+
+.yyjl-shop-viewport .yyjl-source-badge.is-fallback .yyjl-source-badge-fallback {
+	display: block;
+}
+
+.yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge.is-fallback .yyjl-source-badge-fallback {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-shop-viewport .yyjl-offer-title-group {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.yyjl-shop-viewport .yyjl-offer-name {
+	font-family: var(--yyjl-font-display);
+	font-size: clamp(16px, 1.3vw, 19px);
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: 0.06em;
+	color: var(--yyjl-text-primary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yyjl-shop-viewport .yyjl-offer-card.is-sold .yyjl-offer-name {
+	color: var(--yyjl-text-secondary);
+}
+
+/* 克制的单色菱形稀有度 + 类型标注 */
+.yyjl-shop-viewport .yyjl-meta-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	font-size: var(--yyjl-fs-2xs);
+	line-height: 1.2;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-shop-viewport .yyjl-rarity-marks {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+.yyjl-shop-viewport .yyjl-rarity-diamond {
+	width: 4px;
+	height: 4px;
+	transform: rotate(45deg);
+	background-color: var(--yyjl-text-muted);
+}
+
+.yyjl-shop-viewport .yyjl-rarity-marks.is-uncommon .yyjl-rarity-diamond {
+	background-color: var(--yyjl-text-secondary);
+}
+
+.yyjl-shop-viewport .yyjl-rarity-marks.is-rare .yyjl-rarity-diamond {
+	background-color: var(--yyjl-accent);
+}
+
+.yyjl-shop-viewport .yyjl-rarity-label.is-rare {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-shop-viewport .yyjl-rarity-label.is-uncommon {
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-shop-viewport .yyjl-meta-dot {
+	opacity: 0.55;
+}
+
+.yyjl-shop-viewport .yyjl-meta-type {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* 效果正文 + 附加小字（与同排卡片严格等高对齐） */
+.yyjl-shop-viewport .yyjl-offer-body {
+	flex: 1;
+	min-height: 0;
+	padding: 9px 14px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.yyjl-shop-viewport .yyjl-offer-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.6;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+}
+
+.yyjl-shop-viewport .yyjl-offer-note {
+	flex-shrink: 0;
+	padding-top: 5px;
+	border-top: var(--yyjl-border-hairline);
+	font-size: var(--yyjl-fs-2xs);
+	line-height: 1.4;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* 卡片底栏：左弱灰注记 + 右 1px 价格按钮 */
+.yyjl-shop-viewport .yyjl-card-foot {
+	flex-shrink: 0;
+	padding: 7px 14px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.yyjl-shop-viewport .yyjl-foot-caption {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   第二层：随身战备道具（3 列等宽等高，紧凑自然高度）
+   ========================================================================== */
+.yyjl-shop-viewport .yyjl-tier-supplies {
+	flex: 0 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-shop-viewport .yyjl-supplies-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(12px, 1.3vw, 16px);
+	align-items: stretch;
+}
+
+/* ==========================================================================
+   第三层：奇珍遗物与商铺服务（4 列等宽等高，紧凑自然高度）
+   ========================================================================== */
+.yyjl-shop-viewport .yyjl-tier-bottom {
+	flex: 0 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-shop-viewport .yyjl-bottom-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: clamp(10px, 1.1vw, 14px);
+	align-items: stretch;
+}
+
+/* 第二层与第三层通用紧凑商品/服务卡片（零卡片套卡片） */
+.yyjl-shop-viewport .yyjl-item-card {
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-item-card:not(.is-sold):not(.is-unaffordable):not(.is-disabled):not(.is-danger):hover {
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+/* 风险服务「遗忘一项技能」：低饱和暗绯红 1px 细描边克制区分 */
+.yyjl-shop-viewport .yyjl-item-card.is-danger {
+	border: var(--yyjl-border-danger);
+	background-color: var(--yyjl-surface);
+}
+
+.yyjl-shop-viewport .yyjl-item-card.is-danger:not(.is-sold):not(.is-unaffordable):not(.is-disabled):hover {
+	border: var(--yyjl-border-danger-strong);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-shop-viewport .yyjl-item-card.is-danger .yyjl-line-icon,
+.yyjl-shop-viewport .yyjl-item-card.is-danger .yyjl-item-tag {
+	color: var(--yyjl-danger);
+}
+
+.yyjl-shop-viewport .yyjl-item-card.is-sold {
+	opacity: 0.48;
+	background-color: var(--yyjl-surface-subtle);
+	border: var(--yyjl-border-hairline);
+}
+
+.yyjl-shop-viewport .yyjl-item-card.is-sold .yyjl-line-icon,
+.yyjl-shop-viewport .yyjl-item-card.is-sold .yyjl-item-tag {
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-shop-viewport .yyjl-item-head {
+	flex-shrink: 0;
+	padding: 10px 14px 5px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-width: 0;
+}
+
+.yyjl-shop-viewport .yyjl-item-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.yyjl-shop-viewport .yyjl-line-icon {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+	color: var(--yyjl-text-secondary);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-line-icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.yyjl-shop-viewport .yyjl-item-card:not(.is-sold):not(.is-unaffordable):not(.is-disabled):not(.is-danger):hover .yyjl-line-icon {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-shop-viewport .yyjl-item-name {
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: 0.03em;
+	color: var(--yyjl-text-primary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yyjl-shop-viewport .yyjl-item-tag {
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-shop-viewport .yyjl-item-body {
+	flex: 1;
+	min-height: 0;
+	padding: 0 14px 9px;
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-shop-viewport .yyjl-item-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.55;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.015em;
+}
+
+.yyjl-shop-viewport .yyjl-hp-inline {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	color: var(--yyjl-text-primary);
+}
+
+/* 空槽兜底提示 */
+.yyjl-shop-viewport .yyjl-shop-empty-cell {
+	grid-column: 1 / -1;
+	padding: 18px 16px;
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-sm);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	text-align: center;
+}
+
+/* ==========================================================================
+   克制的 1px 细描边价格按钮（零渐变、零亮黄/大红实心块）
+   ========================================================================== */
+.yyjl-shop-viewport .yyjl-price-btn {
+	flex-shrink: 0;
+	height: 28px;
+	min-width: 70px;
+	padding: 0 11px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 500;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.03em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-price-btn svg {
+	width: 13px;
+	height: 13px;
+	flex-shrink: 0;
+}
+
+.yyjl-shop-viewport .yyjl-price-btn:hover:not(:disabled) {
+	color: var(--yyjl-accent-hover);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-shop-viewport .yyjl-price-btn:active:not(:disabled) {
+	color: var(--yyjl-accent-active);
+	background-color: var(--yyjl-surface-active);
+}
+
+/* 风险服务价格按钮：暗绯红 1px 细描边，悬停低饱和暗绯红微底 */
+.yyjl-shop-viewport .yyjl-price-btn.is-danger {
+	border: var(--yyjl-border-danger);
+	color: var(--yyjl-danger);
+	background-color: transparent;
+}
+
+.yyjl-shop-viewport .yyjl-price-btn.is-danger:hover:not(:disabled) {
+	border: var(--yyjl-border-danger-strong);
+	color: var(--yyjl-danger-hover);
+	background-color: var(--yyjl-danger-hover-subtle);
+}
+
+.yyjl-shop-viewport .yyjl-price-btn.is-danger:active:not(:disabled) {
+	background-color: var(--yyjl-danger-subtle);
+}
+
+/* 禁用态：金币不足 / 已满血 / 道具栏已满 / 无额外技能 / 已售罄 */
+.yyjl-shop-viewport .yyjl-price-btn:disabled {
+	border: var(--yyjl-border-subtle);
+	background-color: var(--yyjl-surface-subtle);
+	color: var(--yyjl-text-muted);
+	cursor: not-allowed;
+	opacity: 0.78;
+}
+
+.yyjl-shop-viewport .yyjl-price-btn.is-status-text {
+	font-family: var(--yyjl-font-body);
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 400;
+	letter-spacing: 0.05em;
+}
+
+.yyjl-shop-viewport .yyjl-price-btn.is-sold-stamp:disabled {
+	border: var(--yyjl-border-hairline);
+	background-color: transparent;
+	color: var(--yyjl-text-muted);
+	opacity: 0.9;
+}

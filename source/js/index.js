@@ -1,6 +1,8 @@
 import { lib, game, ui, get, ai, _status } from '../../../../noname.js';
+import { initCustomCardVoices } from './cardVoice.js';
 
 export async function initExtraContent(config, pack) {
+    initCustomCardVoices();
 
     //视频播放，参考《无名美化》
     Object.assign(lib.element.content, {

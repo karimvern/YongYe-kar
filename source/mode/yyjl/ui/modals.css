@@ -1,0 +1,1408 @@
+/**
+ * 《永夜将临》全局通用浮层弹窗生产样式表
+ * 覆盖：永夜图鉴与规则手册 / 当前远征构筑总览 / 技能槽替换 / 永夜秘宝宝箱 / 远征终局结算
+ *
+ * 严格复用 tokens.css 设计变量（支持默认暗金与 [data-accent="silver"] 冷月银）：
+ * - 零紫黑底色、零 Emoji、零发光阴影（box-shadow）、零彩虹胶囊、零卡片套卡片
+ * - 统一深暗背板遮罩 rgba(10, 11, 13, 0.78) + 单层 --yyjl-bg-elevated 弹窗壳
+ * - 作用域隔离于 .yyjl-v3-modal-backdrop，彻底屏蔽无名杀全局样式与旧版 yyjl.css 弹窗样式
+ */
+
+/* ==========================================================================
+   一、全局通用浮层背板与单层弹窗壳层（四件套共用）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 560;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--yyjl-space-5);
+	background: rgba(10, 11, 13, 0.78);
+	background-color: rgba(10, 11, 13, 0.78);
+	backdrop-filter: none;
+	color: var(--yyjl-text-primary);
+	font-family: var(--yyjl-font-body);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	user-select: none;
+	box-sizing: border-box;
+	transition: none;
+}
+
+/* 宝箱房间作为全屏舞台渲染时置于顶栏（z-index: 460）之下，确保顶栏图鉴/构筑/大厅可点击 */
+.yyjl-v3-modal-backdrop.yyjl-v3-treasure-screen {
+	z-index: 420;
+	padding-top: calc(48px + var(--yyjl-space-5));
+}
+
+/* 隔离无名杀本体 layout.css 的全局 div/button/input 样式（低权重 :where） */
+.yyjl-v3-modal-backdrop :where(div, section, article, aside, main, header, footer, nav, h1, h2, h3, p, span, strong, button, input, svg, img) {
+	position: static;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	box-shadow: none;
+	text-shadow: none;
+	transition: none;
+}
+
+.yyjl-v3-modal-backdrop :where(button, input) {
+	font: inherit;
+	color: inherit;
+}
+
+.yyjl-v3-modal-backdrop :where(button) {
+	appearance: none;
+	background: none;
+	border: none;
+	cursor: pointer;
+}
+
+.yyjl-v3-modal-backdrop :where(button, input, [tabindex]):focus-visible {
+	outline: var(--yyjl-border-accent);
+	outline-offset: 2px;
+}
+
+.yyjl-v3-modal-backdrop .is-hidden {
+	display: none !important;
+}
+
+/* 弹窗内部词条高亮收束为克制无色细虚线（清除旧版紫色虚线与彩虹色） */
+.yyjl-v3-modal-backdrop .yyjl-term {
+	color: var(--yyjl-text-primary);
+	border-bottom: 1px dotted rgba(255, 255, 255, 0.28);
+	text-decoration: none;
+	background: transparent;
+	padding-bottom: 1px;
+	cursor: help;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-term:hover {
+	color: var(--yyjl-accent-hover);
+	border-bottom-color: var(--yyjl-accent);
+}
+
+/* 单层弹窗壳：哑光深灰、1px 克制描边、克制圆角、零发光阴影 */
+.yyjl-v3-modal-backdrop .yyjl-modal-shell {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	max-width: calc(100vw - 48px);
+	max-height: min(84vh, 720px);
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-default);
+	border-radius: var(--yyjl-radius-md);
+	overflow: hidden;
+	box-shadow: none;
+}
+
+/* 四个弹窗各自克制的宽度层级 */
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--glossary {
+	width: 1020px;
+	height: min(82vh, 700px);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--build {
+	width: 960px;
+	height: min(82vh, 700px);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--replace {
+	width: 780px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--treasure {
+	width: 440px;
+	max-height: calc(100vh - 88px);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--settlement {
+	width: 660px;
+	max-height: calc(100vh - 64px);
+}
+
+/* 统一单行顶栏（底部 1px hairline 分割） */
+.yyjl-v3-modal-backdrop .yyjl-modal-header {
+	flex-shrink: 0;
+	padding: 18px 24px 16px;
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--yyjl-space-4);
+	background: transparent;
+	border-bottom: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-header-left {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-title-row {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-title {
+	font-family: var(--yyjl-font-display);
+	font-size: var(--yyjl-fs-xl);
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: 0.06em;
+	color: var(--yyjl-text-primary);
+	text-shadow: none;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-title-sub {
+	font-family: var(--yyjl-font-body);
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 500;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-subtitle {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.45;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.03em;
+	margin-top: 0;
+}
+
+/* 统一右侧极简 1px 描边关闭 / 取消按钮 */
+.yyjl-v3-modal-backdrop .yyjl-modal-close {
+	flex-shrink: 0;
+	height: 30px;
+	padding: 0 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-close svg {
+	width: 11px;
+	height: 11px;
+	color: var(--yyjl-text-muted);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-close:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-close:hover svg {
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-close:active {
+	background-color: var(--yyjl-surface-active);
+}
+
+/* 弹窗内部可滚动内容区（细窄低存在感纵向滚动） */
+.yyjl-v3-modal-backdrop .yyjl-modal-body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding: 20px 24px 24px;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(95, 102, 114, 0.55) transparent;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-body::-webkit-scrollbar {
+	width: 3px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-body::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-body::-webkit-scrollbar-thumb {
+	background-color: rgba(95, 102, 114, 0.55);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-body::-webkit-scrollbar-thumb:hover {
+	background-color: var(--yyjl-text-muted);
+}
+
+/* 极简弱灰度通用小签（严禁青/蓝/绿/黄彩虹胶囊） */
+.yyjl-v3-modal-backdrop .yyjl-tag {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 20px;
+	padding: 0 7px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface-subtle);
+	font-size: var(--yyjl-fs-2xs);
+	line-height: 1;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-tag--accent {
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-tag--danger {
+	border: var(--yyjl-border-danger);
+	background-color: var(--yyjl-danger-hover-subtle);
+	color: var(--yyjl-danger-hover);
+}
+
+/* 唯一强调色主按钮（复用第四批 .yyjl-primary-btn 规范） */
+.yyjl-v3-modal-backdrop .yyjl-primary-btn {
+	height: 40px;
+	padding: 0 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	border: 1px solid transparent;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-primary-btn svg {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	transition: transform var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-primary-btn:hover {
+	background-color: var(--yyjl-accent-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-primary-btn:hover svg {
+	transform: translateX(3px);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-primary-btn:active {
+	background-color: var(--yyjl-accent-active);
+}
+
+/* 次级 1px 细描边低调按钮（与 .yyjl-primary-btn 等高对齐） */
+.yyjl-v3-modal-backdrop .yyjl-secondary-btn {
+	height: 40px;
+	padding: 0 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background-color: transparent;
+	color: var(--yyjl-text-secondary);
+	border: var(--yyjl-border-default);
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-secondary-btn:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-strong);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-secondary-btn:active {
+	background-color: var(--yyjl-surface-active);
+}
+
+/* 单色线性卡片图标通用尺寸 */
+.yyjl-v3-modal-backdrop .yyjl-card-svg-icon {
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+	color: var(--yyjl-text-secondary);
+}
+
+/* ==========================================================================
+   二、弹窗一：永夜图鉴与规则手册
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-glossary-toolbar {
+	flex-shrink: 0;
+	padding: 12px 24px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	border-bottom: var(--yyjl-border-hairline);
+	background-color: var(--yyjl-surface-subtle);
+}
+
+/* 7 个分类标签严格紧凑单行排布，1020px 宽下零换行、零挤压 */
+.yyjl-v3-modal-backdrop .yyjl-glossary-tabs {
+	display: flex;
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 6px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-tab {
+	height: 28px;
+	padding: 0 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	flex-shrink: 0;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-tab:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-tab.is-active {
+	color: var(--yyjl-accent);
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+/* 右侧极简搜索输入框 */
+.yyjl-v3-modal-backdrop .yyjl-glossary-search {
+	position: relative;
+	width: 212px;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-icon {
+	position: absolute;
+	left: 10px;
+	width: 13px;
+	height: 13px;
+	color: var(--yyjl-text-muted);
+	pointer-events: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-input {
+	width: 100%;
+	height: 28px;
+	padding: 0 26px 0 30px;
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.02em;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-input::placeholder {
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-input:hover {
+	border: var(--yyjl-border-default);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-input:focus {
+	outline: none;
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-surface);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-clear {
+	position: absolute;
+	right: 6px;
+	width: 18px;
+	height: 18px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--yyjl-text-muted);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-clear:hover {
+	color: var(--yyjl-text-primary);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-search-clear svg {
+	width: 10px;
+	height: 10px;
+}
+
+/* 3 列规整信息卡网格 */
+.yyjl-v3-modal-backdrop .yyjl-glossary-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px 16px;
+	background: var(--yyjl-surface);
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	box-shadow: none;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card:hover {
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-tags {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-name {
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.03em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.72;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+	user-select: text;
+}
+
+/* 含 Lv1 / Lv2 精炼条目的克制分区（去荧光绿，正文统一二级灰度） */
+.yyjl-v3-modal-backdrop .yyjl-glossary-levels {
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-level {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-level + .yyjl-glossary-level {
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-level-label {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 5px;
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-2xs);
+	line-height: 1;
+	letter-spacing: 0.06em;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-level-label--refined {
+	padding: 2px 6px;
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-accent-subtle);
+	color: var(--yyjl-accent);
+	font-family: var(--yyjl-font-body);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-level-label--refined .yyjl-num {
+	font-family: var(--yyjl-font-num);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-empty {
+	grid-column: 1 / -1;
+	padding: 48px 16px;
+	text-align: center;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
+   三、弹窗二：当前远征构筑总览
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-build-metrics {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-metric {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-metric svg {
+	width: 13px;
+	height: 13px;
+	color: var(--yyjl-text-muted);
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-metric-val {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.02em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-metric-extra {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-metric-sep {
+	width: 0;
+	height: 11px;
+	border-left: var(--yyjl-border-subtle);
+}
+
+/* 构筑分组容器（去除旧版紫色竖条，改用弱灰度小标题 + 1px hairline 横线） */
+.yyjl-v3-modal-backdrop .yyjl-build-sections {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-section {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-section-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-section-title {
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 500;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.1em;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-section-rule {
+	flex: 1;
+	height: 1px;
+	background-color: rgba(255, 255, 255, 0.07);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-section-count {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	margin-top: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 13px 15px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card:hover {
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-name {
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.03em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.7;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+	user-select: text;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-empty-note {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.03em;
+	padding: 2px 2px 0;
+}
+
+/* ==========================================================================
+   四、弹窗三：技能槽替换（2 列自适应，支持 4~6+ 扩槽滚动）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-replace-incoming-wrap {
+	flex-shrink: 0;
+	padding: 16px 24px 0;
+}
+
+/* 待习得新技能单层对比横条（1px 强调色细边锚定） */
+.yyjl-v3-modal-backdrop .yyjl-replace-incoming {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 12px 16px;
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-sm);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-incoming-info {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-incoming-top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-incoming-name {
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-incoming-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.62;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+}
+
+/* 复用第四批圆形来源徽章（紧凑尺寸版，用于对比横条与已有技能卡） */
+.yyjl-v3-modal-backdrop .yyjl-skill-badge {
+	position: relative;
+	width: 46px;
+	height: 46px;
+	padding: 3px;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	border: var(--yyjl-border-hairline);
+	transition: border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge--accent {
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge-core {
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge-img {
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	object-position: 50% 20%;
+	filter: saturate(0.82) brightness(0.9);
+	transition: filter var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge-fallback {
+	display: none;
+	width: 18px;
+	height: 18px;
+	color: var(--yyjl-text-secondary);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge-fallback svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+	color: inherit;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge.is-fallback .yyjl-skill-badge-img {
+	display: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge.is-fallback .yyjl-skill-badge-fallback {
+	display: block;
+}
+
+/* 已有技能区头 */
+.yyjl-v3-modal-backdrop .yyjl-replace-grid-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+/* 2 列自适应网格：4 槽呈 2×2，5~6+ 槽自然向下延续并走弹窗内部滚动 */
+.yyjl-v3-modal-backdrop .yyjl-replace-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px 16px;
+	text-align: left;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	cursor: pointer;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card-head {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	padding-right: 68px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card-meta {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card-name {
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.7;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card-upgrade {
+	padding-top: 8px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+/* 右上角「点击替换」暗绯红微标（悬停/聚焦清晰浮现防误触） */
+.yyjl-v3-modal-backdrop .yyjl-replace-action-badge {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	height: 20px;
+	padding: 0 7px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: var(--yyjl-border-danger);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-danger-hover-subtle);
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-danger-hover);
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	opacity: 0;
+	transform: translateY(-2px);
+	pointer-events: none;
+	transition:
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+/* 悬停/聚焦高危替换态：低饱和暗绯红 1px 细描边 + 微弱绯红衬底 */
+.yyjl-v3-modal-backdrop .yyjl-replace-card:hover,
+.yyjl-v3-modal-backdrop .yyjl-replace-card:focus-visible {
+	border: var(--yyjl-border-danger-strong, var(--yyjl-border-danger));
+	background-color: var(--yyjl-danger-subtle);
+	outline: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card:active {
+	background-color: var(--yyjl-danger-hover-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card:hover .yyjl-replace-action-badge,
+.yyjl-v3-modal-backdrop .yyjl-replace-card:focus-visible .yyjl-replace-action-badge {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card:hover .yyjl-skill-badge,
+.yyjl-v3-modal-backdrop .yyjl-replace-card:focus-visible .yyjl-skill-badge {
+	border: var(--yyjl-border-danger);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card:hover .yyjl-skill-badge-img,
+.yyjl-v3-modal-backdrop .yyjl-replace-card:focus-visible .yyjl-skill-badge-img {
+	filter: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-replace-card:hover .yyjl-skill-badge-fallback,
+.yyjl-v3-modal-backdrop .yyjl-replace-card:focus-visible .yyjl-skill-badge-fallback {
+	color: var(--yyjl-danger-hover);
+}
+
+/* ==========================================================================
+   五、弹窗四：永夜秘宝宝箱（紧凑居中仪式卡片，无右上角关闭按钮）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-treasure-body {
+	padding: 32px 32px 28px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	overflow-y: auto;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-eyebrow {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-title {
+	margin-top: 8px;
+	font-family: var(--yyjl-font-display);
+	font-size: clamp(24px, 2.2vw, 28px);
+	font-weight: 500;
+	line-height: 1.2;
+	letter-spacing: 0.1em;
+	text-indent: 0.1em;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-short-rule {
+	width: 36px;
+	height: 1px;
+	margin: 18px 0 24px;
+	background-color: rgba(255, 255, 255, 0.16);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-relic {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+/* 复用第四批圆形徽章规范：64px 哑光圆形衬底 + 4px 间距 + 1px 强调色外细环 */
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge {
+	width: 74px;
+	height: 74px;
+	padding: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge-core {
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-subtle);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge-core svg {
+	width: 28px;
+	height: 28px;
+	display: block;
+}
+
+/* 遗物/战备名：保留可悬停查词条的克制细下划线（去紫色虚线） */
+.yyjl-v3-modal-backdrop .yyjl-treasure-relic-name {
+	margin-top: 16px;
+	padding-bottom: 2px;
+	font-family: var(--yyjl-font-display);
+	font-size: var(--yyjl-fs-xl);
+	font-weight: 500;
+	line-height: 1.25;
+	letter-spacing: 0.08em;
+	text-indent: 0.08em;
+	color: var(--yyjl-text-primary);
+	border-bottom: 1px dotted rgba(255, 255, 255, 0.28);
+	cursor: help;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-relic-name:hover {
+	color: var(--yyjl-accent-hover);
+	border-bottom-color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-relic-tag {
+	margin-top: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-relic-desc {
+	margin-top: 12px;
+	max-width: 340px;
+	font-size: var(--yyjl-fs-sm);
+	line-height: 1.75;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+}
+
+/* 1px hairline 分割线下紧凑单行金币收益 */
+.yyjl-v3-modal-backdrop .yyjl-treasure-gold-row {
+	width: 100%;
+	margin-top: 22px;
+	padding-top: 18px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-gold-row--solo {
+	margin-top: 4px;
+	padding-top: 0;
+	border-top: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-gold-icon {
+	width: 16px;
+	height: 16px;
+	color: var(--yyjl-accent);
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-gold-num {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-lg);
+	font-weight: 500;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-actions {
+	width: 100%;
+	margin-top: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+}
+
+/* ==========================================================================
+   六、弹窗五：远征终局结算（基于秘宝宝箱居中仪式卡骨架扩展，无右上角关闭按钮）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-treasure-body--settlement {
+	padding: 32px 36px 28px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge--settlement {
+	width: 64px;
+	height: 64px;
+	padding: 4px;
+	margin-top: 16px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge--settlement .yyjl-treasure-badge-core {
+	width: 54px;
+	height: 54px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge--settlement .yyjl-treasure-badge-core svg {
+	width: 24px;
+	height: 24px;
+}
+
+/* 失败态：低饱和暗绯红（--yyjl-danger）徽章与短分割线 */
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge--danger {
+	border: var(--yyjl-border-danger);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge--danger .yyjl-treasure-badge-core {
+	border: var(--yyjl-border-danger);
+	background-color: var(--yyjl-danger-subtle);
+	color: var(--yyjl-danger);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-title {
+	margin-top: 16px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-subtitle {
+	margin-top: 8px;
+	font-size: var(--yyjl-fs-sm);
+	line-height: 1.5;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-short-rule--settlement {
+	margin: 18px 0 22px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-short-rule--danger {
+	background-color: rgba(168, 92, 98, 0.48);
+}
+
+/* 抽卡奖励横条（仅通关 + 抽卡模式显示，1px 强调色细描边单层横条） */
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha {
+	width: 100%;
+	margin-bottom: 20px;
+	padding: 13px 18px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-sm);
+	text-align: left;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-main {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-icon {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-copy {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-kicker {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.06em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-reward {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.03em;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-num {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-lg);
+	font-weight: 500;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.02em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-draws {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-meta {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-sep {
+	width: 0;
+	height: 24px;
+	border-left: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 2px;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-stat-label {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.05em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-stat-val {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-md);
+	font-weight: 500;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.03em;
+}
+
+/* 6 项战绩网格：严格对称 3 列 × 2 行单层数据格（仅 1px hairline 内分割线，零卡片套卡片） */
+.yyjl-v3-modal-backdrop .yyjl-settlement-stats {
+	width: 100%;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	border-top: var(--yyjl-border-hairline);
+	border-bottom: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-stat {
+	padding: 16px 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-stat:not(:nth-child(3n)) {
+	border-right: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-stat:nth-child(-n + 3) {
+	border-bottom: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-stat-num {
+	font-family: var(--yyjl-font-num);
+	font-size: 26px;
+	font-weight: 500;
+	line-height: 1.1;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.02em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-stat-label {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.2;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.06em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-actions {
+	margin-top: 26px;
+}
+
+/* ==========================================================================
+   窄视口兜底（1020px 下图鉴工具条稳排单行，仅极端窄屏平滑折行）
+   ========================================================================== */
+@media (max-width: 960px) {
+	.yyjl-v3-modal-backdrop .yyjl-glossary-toolbar {
+		flex-wrap: wrap;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-glossary-tabs {
+		flex-wrap: wrap;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-glossary-search {
+		width: 100%;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-glossary-grid,
+	.yyjl-v3-modal-backdrop .yyjl-build-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.yyjl-v3-modal-backdrop .yyjl-glossary-grid,
+	.yyjl-v3-modal-backdrop .yyjl-build-grid,
+	.yyjl-v3-modal-backdrop .yyjl-replace-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-treasure-body--settlement {
+		padding: 24px 20px 22px;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-settlement-gacha {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-meta {
+		width: 100%;
+		padding-top: 10px;
+		border-top: var(--yyjl-border-hairline);
+		justify-content: space-between;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-settlement-gacha-stat {
+		align-items: flex-start;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-treasure-actions {
+		flex-wrap: wrap;
+	}
+}

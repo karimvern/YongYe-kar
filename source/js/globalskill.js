@@ -58,6 +58,68 @@ Object.assign(lib.skill, {
                 return storage?.count || 0;
             },
         },
+        //===== 统一出血语音配置表（按 技能ID 或 武将ID 登记，后续新增出血武将只需在此加一行） =====
+        //每项支持：
+        //  loseHp：引爆出血（失去体力）时播放
+        //  damage：出血者受到伤害时播放（可选）
+        //  apply ：施加出血时播放（可选）
+        //值支持：字符串("xxx.mp3") / 数组(随机抽一条) / 函数(info => "xxx.mp3")
+        //注：也可以直接在技能本体上写 chuxueAudio: { loseHp: ... }，同样会自动识别
+        audioDir: "../extension/永夜之境/audio/",
+        audioMap: {
+            xinxxiangyan: {
+                loseHp: "xinxxiangyan11.mp3",
+            },
+            xinxlueren: {
+                loseHp: ["xinxguiren1.mp3", "xinxguiren2.mp3"],
+            },
+            xinxlixi: {
+                loseHp: ["xinxguiren1.mp3", "xinxguiren2.mp3"],
+            },
+            xinxzhongqu: {
+                loseHp: ["xinxzhongqu9.mp3", "xinxzhongqu10.mp3"],
+                damage: ["xinxzhongqu5.mp3", "xinxzhongqu6.mp3", "xinxzhongqu7.mp3", "xinxzhongqu8.mp3"],
+            },
+        },
+        //统一播放出血相关语音（匹配优先级：detonateSkill > sourceSkill > 技能本体 chuxueAudio > 施加者武将ID）
+        playAudio(stage, info) {
+            if (!stage || !info) return;
+            const self = lib.skill._xinxchuxue;
+            const keys = [];
+            const pushSkill = s => {
+                if (!s) return;
+                if (!keys.includes(s)) keys.push(s);
+                const base = get.sourceSkillFor?.(s);
+                if (base && !keys.includes(base)) keys.push(base);
+            };
+            pushSkill(info.detonateSkill);
+            pushSkill(info.sourceSkill);
+
+            let entry;
+            for (const key of keys) {
+                entry = self.audioMap?.[key]?.[stage] ?? lib.skill[key]?.chuxueAudio?.[stage];
+                if (entry) break;
+            }
+            if (!entry && info.source) {
+                for (const name of [info.source.name, info.source.name2]) {
+                    if (name && self.audioMap?.[name]?.[stage]) {
+                        entry = self.audioMap[name][stage];
+                        break;
+                    }
+                }
+            }
+            if (!entry) return;
+            let file;
+            if (typeof entry === "function") {
+                file = entry(info);
+            } else if (Array.isArray(entry)) {
+                file = entry.randomGet();
+            } else if (typeof entry === "string") {
+                file = entry;
+            }
+            if (!file) return;
+            game.broadcastAll((dir, f) => game.playAudio(dir, f), self.audioDir, file);
+        },
         //===== 对外接口：施加/查询/清除出血 =====
         //施加出血：重复施加时X+1，并刷新施加者与施加技能
         //source:施加者(source角色)  skill:施加出血的技能ID（不填则自动从当前事件推断）
@@ -79,6 +141,13 @@ Object.assign(lib.skill, {
                 game.log(target, "进入了“出血”状态");
             }
             lib.skill._xinxchuxue.playEffect(target);
+            lib.skill._xinxchuxue.playAudio("apply", {
+                type: "apply",
+                source,
+                sourceSkill: storage.sourceSkill,
+                target,
+                count: storage.count,
+            });
         },
         //出血特效：目标武将牌溅血（纯表现，不参与任何结算）
         //实现见 ./bleedfx.js（Canvas 逐帧绘制：命中高光 → 血泊炸开 → 带拖尾的液滴飞溅 → 落地往下淌）
@@ -169,8 +238,9 @@ Object.assign(lib.skill, {
             const hitPower = Math.min(2, 1 + num * 0.2);
             setTimeout(() => skill.playEffect(target, hitPower, true), 160);
             const loseHp = target.loseHp(num);
-            //把引爆信息挂到“失去体力”事件上，供其它技能（如xinxzhongqu_audio）确认来源
+            //把引爆信息挂到“失去体力”事件上，供其它技能确认来源
             loseHp.xinxchuxue = { type: "loseHp", source, sourceSkill, detonateSkill, target, num, count: num };
+            skill.playAudio("loseHp", loseHp.xinxchuxue);
             await loseHp;
             //if (source.isIn()) await source.draw(num);
             skill.remove(target);
@@ -211,6 +281,7 @@ Object.assign(lib.skill, {
                                 detonate: false,
                                 lethal: true,
                             };
+                            lib.skill._xinxchuxue.playAudio("damage", damage.xinxchuxue);
                         }
                     }
                     delete player.storage._xinxchuxue;
@@ -225,7 +296,7 @@ Object.assign(lib.skill, {
                     //伤害越高溅得越狠：1点伤害=1.25，2点=1.5，封顶2
                     if (trigger.num > 0) lib.skill._xinxchuxue.playEffect(player, Math.min(2, 1 + trigger.num * 0.25));
                     const source = storage.source;
-                    //把本次“出血者受到伤害”的信息挂到伤害事件上，供其它技能（如xinxzhongqu_audio）读取
+                    //把本次“出血者受到伤害”的信息挂到伤害事件上，供其它技能读取
                     //注意：即使这次伤害引爆并清除了出血，这个信息也保留在事件上
                     const info = (trigger.xinxchuxue = {
                         type: "damage",
@@ -237,10 +308,14 @@ Object.assign(lib.skill, {
                         detonate: false,
                     });
                     //非施加者的伤害只累计，不引爆
-                    if (!source || source === player || !source.isIn() || trigger.source !== source) return;
-                    if (storage.count <= 0) return;
+                    if (!source || source === player || !source.isIn() || trigger.source !== source || storage.count <= 0) {
+                        lib.skill._xinxchuxue.playAudio("damage", info);
+                        return;
+                    }
                     //统一走 detonate：询问施加者是否引爆并结算失去体力/清除出血
                     if (await lib.skill._xinxchuxue.detonate(player, source)) info.detonate = true;
+                    //未引爆时再播受伤语音，避免与引爆语音重叠
+                    if (!info.detonate) lib.skill._xinxchuxue.playAudio("damage", info);
                     return;
                 }
             }
@@ -865,6 +940,107 @@ Object.assign(lib.skill, {
                     }
                 },
             },
+        },
+    },
+    //出牌阶段出杀次数耗尽时机派发器（自定义事件：shaUsableExhausted，含 Before/Begin/End/After）
+    _xinx_shaUsableExhausted: {
+        ruleSkill: true,
+        charlotte: true,
+        silent: true,
+        popup: false,
+        firstDo: true,
+        trigger: {
+            player: ["phaseUseBefore", "chooseToUseBegin", "chooseToUseAfter"],
+        },
+        filter(event, player, name) {
+            if (name === "phaseUseBefore") return true;
+            return event.type === "phase" && player.isIn();
+        },
+        async content(event, trigger, player) {
+            const triggerName = event.triggername;
+            if (triggerName === "phaseUseBefore") {
+                trigger._xinxPhaseStartShaUsable = player.getCardUsable("sha") > 0;
+                return;
+            }
+            let exhausted = false;
+            if (triggerName === "chooseToUseBegin") {
+                const phaseUse = trigger.getParent("phaseUse");
+                if (phaseUse && phaseUse.name === "phaseUse" && !phaseUse._xinxShaFirstChecked) {
+                    phaseUse._xinxShaFirstChecked = true;
+                    if (phaseUse._xinxPhaseStartShaUsable && player.getCardUsable("sha") <= 0) {
+                        exhausted = true;
+                    }
+                }
+                if (!exhausted) {
+                    trigger._xinxHadShaUsable = player.getCardUsable("sha") > 0;
+                    return;
+                }
+            } else if (triggerName === "chooseToUseAfter") {
+                exhausted = Boolean(trigger._xinxHadShaUsable) && player.getCardUsable("sha") <= 0;
+            }
+            if (!exhausted) return;
+            const next = game.createEvent("shaUsableExhausted");
+            next.player = player;
+            next.sourceEvent = trigger;
+            next.setContent(async evt => {
+                await evt.trigger("shaUsableExhausted");
+            });
+            await next;
+            if (triggerName === "chooseToUseBegin" && player.isIn()) {
+                trigger._xinxHadShaUsable = player.getCardUsable("sha") > 0;
+            }
+        },
+    },
+    //瞬逝技标签全局结算：带有 shunshiSkill: true 的技能在发动后自动失去本技能（同名技能可独立存在，见 precontent.js 的 game.xinxShunshi）
+    _xinx_shunshiSkill: {
+        ruleSkill: true,
+        charlotte: true,
+        silent: true,
+        popup: false,
+        forced: true,
+        forceDie: true,
+        firstDo: true,
+        priority: Infinity,
+        trigger: {
+            player: ["logSkill", "useSkillAfter"],
+        },
+        filter(event, player) {
+            if (event.skill && get.info(event.skill)?.charlotte) return false;
+            const skill = event.sourceSkill || get.sourceSkillFor(event);
+            if (!skill || !get.is.shunshiSkill?.(skill, player)) return false;
+            return player.getSkills(true, false, false).includes(skill);
+        },
+        async content(event, trigger, player) {
+            const skill = trigger.sourceSkill || get.sourceSkillFor(trigger);
+            if (skill && player.getSkills(true, false, false).includes(skill)) {
+                await player.removeSkills(skill);
+                if (player.isIn()) {
+                    const num = player.getSkills(null, false, false).filter(skill => {
+                        const info = get.info(skill);
+                        if (!info || info.charlotte || get.skillInfoTranslation(skill, player).length === 0) {
+                            return false;
+                        }
+                        return info.shunshiSkill;
+                    }).length;
+                    const next = player.draw(num);
+                    await next;
+                }
+                /* if (player.isIn()) {
+                    const stat = player.getStat("card");
+                    if (stat) {
+                        stat.sha = 0;
+                    }
+                    const useCardHistory = player.getHistory("useCard");
+                    if (Array.isArray(useCardHistory)) {
+                        for (let i = useCardHistory.length - 1; i >= 0; i--) {
+                            if (useCardHistory[i]?.card?.name === "sha") {
+                                useCardHistory.splice(i, 1);
+                            }
+                        }
+                    }
+                    game.log(player, "视为未使用过", "#y【杀】");
+                } */
+            }
         },
     },
 });

@@ -1,7 +1,7 @@
 # 叠置牌机制（xinxqp）维护文档
 
-> 最后更新：2026-10-14
-> 涉及文件：`source/precontent.js`（数据与API）、`source/js/globalskill.js`（结算触发）、`source/character/xinx1.js`（授予技能示例：`xinxnewquanpao`、`xinxlingyun_effect`）
+> 最后更新：2026-10-14（右键详情升级为实体小卡面展示）
+> 涉及文件：`source/precontent.js`（数据与API）、`source/js/globalskill.js`（结算触发）、`source/js/diezhi.css`（右键小卡面样式）、`source/character/xinx1.js`（授予技能示例：`xinxnewquanpao`、`xinxlingyun_effect`）
 
 ---
 
@@ -65,9 +65,9 @@ game.xinxqp.rebuildAll()                  // 断线重连后按壳牌载荷重�
 game.xinxqp.video(player, info)           // 录像回放恢复
 
 // ——显示层——
-game.xinxqp.refreshVisual(player)         // 刷新一名角色手牌/装备区的叠置显示（标签/阴影/右键简介，cardMod 两个容器都注册）
+game.xinxqp.refreshVisual(player)         // 刷新一名角色手牌/装备区的叠置显示（标签/阴影）
 game.xinxqp.refreshGaintag(card, num)     // 重写壳牌标签：隐藏"xinxqp:"载荷，显示"叠置×N"
-game.xinxqp.installUI()                   // 幂等包装 Card.prototype.addGaintag（显示层兜底，由 install() 调用）
+game.xinxqp.installUI()                   // 幂等包装 Card.prototype.addGaintag 与 get.nodeintro（右键保留底牌简介+实体小卡面展示）
 game.xinxqp.stackShadows                  // 叠置堆叠阴影样式（按叠置数取用）
 ```
 
@@ -77,7 +77,7 @@ game.xinxqp.stackShadows                  // 叠置堆叠阴影样式（按叠�
 
 | 子技能 | 触发 | 职责 |
 |---|---|---|
-| `install()` | 由授予技能 `init` 调用 | 调用 `installUI()` 包装 addGaintag + 注册 `_status.postReconnect` 重连重建 |
+| `install()` | 由授予技能 `init` 调用 | 调用 `installUI()` 包装 addGaintag / nodeintro + 注册 `_status.postReconnect` 重连重建 |
 | `_stash` | `useCardBegin`/`respondBegin` | 壳牌**作为本身牌**被使用/打出时，把叠置转移到事件的 `xinxqp_stash` 暂存并清空壳牌（先于 lose，杜绝 lose 分支误收回） |
 | `_loop` | `useCardAfter`/`respondAfter` | 依次让玩家选择使用剩余叠置牌；用被取消的重新挂回壳牌；死亡/结束则弃置 |
 | `_lose` | `loseAfter` | 壳牌（**手牌 hs / 装备区 es**）以非"使用/打出"方式离手时，收回叠置到手牌（死亡/游戏结束则弃置） |
@@ -143,7 +143,7 @@ _status.postReconnect._xinxqp_diezhi → ui.create.me 包装 → rebuildAll()
 6. **联机**：宿主维护壳牌 gaintag 载荷（`!game.online` 分支），客户端靠 `broadcastAll` 同步 storage 与显示；手牌 gaintag 随 getState 序列化，是重连唯一数据通道，**勿改载荷格式**（`rebuildAll` 按逗号 5 字段解析）。
 7. **录像**：叠置变动都调用 `game.addVideo("skill", player, ["_xinxqp_diezhi", [shell.cardid, get.cardsInfo(stack)]])`，回放由 `video()` 恢复。新增修改叠置数据的路径时记得补录像调用。
 8. **收回标记**：`_lose`/`_loop` 收回叠置实体牌时，会给收回的 **gain 事件**打 `xinxqp_recoup = true` 标记（不是给牌打标记，牌上的标记会随转移残留造成误触发）。技能可在 `player: "gainAfter"` 用 `event.xinxqp_recoup === true` 识别并结算（如重铸收回的牌）。注意：`clearAll` 收回不打此标记。
-9. **装备区壳牌**：底牌可以是装备区牌。显示（`refreshVisual` 对 `he` 区刷新 + 装备容器注册 cardMod）、失去收回（`_lose` 处理 `es`）、`getBase` 反查、`rebuildAll`/`clearAll` 扫描均已覆盖。**联机重连限制**：引擎 getState 只序列化手牌 gaintag，装备区牌的载荷不随状态同步，重连后装备区叠置可能无法恢复（离线/单机无影响）；如需支持，要给 `state.equips_map` 补 gaintag 通道。
+9. **装备区壳牌**：底牌可以是装备区牌。显示（`refreshVisual` 对 `he` 区刷新）、失去收回（`_lose` 处理 `es`）、`getBase` 反查、`rebuildAll`/`clearAll` 扫描均已覆盖。**联机重连限制**：引擎 getState 只序列化手牌 gaintag，装备区牌的载荷不随状态同步，重连后装备区叠置可能无法恢复（离线/单机无影响）；如需支持，要给 `state.equips_map` 补 gaintag 通道。
 10. **useCard 快照**：`_stash` 会在 useCard/respond 事件上存 `xinxqp_used_all = [底牌,...剩余实体牌]`（使用时刻快照，`_loop` 不删除），供 `useCardAfter` 等处读取完整牌组；`trigger.cards` 始终只含底牌，勿改动（见"使用/打出壳牌"链路说明）。
 11. **把叠置牌当其他牌名使用/打出的技能**（如 `xinxhuilang`）：这类牌走 `viewAs`，事件 `card` 是**没有 cardid** 的 VCard，`_stash` 的“壳牌本体”判定不会命中，叠置会被 `_lose` 当普通失去收回、loop 不触发；`precontent` 也不是可靠时机（引擎只在非联机且走 chooseToUse 收尾时创建它）。正确做法是给技能挂一个 `useCardBegin`/`respondBegin` 触发技：`swapBase` 互换底牌 → `trigger.cards = [新底牌]`（同步 `trigger.card.cards/suit/number`）→ 写 `trigger.xinxqp_stash` 与 `xinxqp_used_all` → `broadcastClear`，后续由 `_loop` 接管。
 

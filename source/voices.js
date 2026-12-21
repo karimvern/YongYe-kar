@@ -895,6 +895,8 @@ export let voices = {
     '#ext:永夜之境/audio/xinxchengsui6': '时节有终！',
     '#ext:永夜之境/audio/xinxchengsui7': '化煞无形！',
     '#ext:永夜之境/audio/xinxchengsui8': '天宿庭光！',
+    '#ext:永夜之境/audio/xinxchengsui9': '正如岁主所说，你我会在此相遇。',
+    '#ext:永夜之境/audio/xinxchengsui10': '我来开道。',
     '#ext:永夜之境/audio/xinxxinian1': '矆睒行令！',
     '#ext:永夜之境/audio/xinxxinian2': '天怜苍生、诸邪皆除！',
     '#ext:永夜之境/audio/xinxxinian3': '回应……清平之愿！',
@@ -920,6 +922,53 @@ export let voices = {
     '#ext:永夜之境/audio/xinxhuashen2': '天之政者，不可逆之，逆之，虽胜必衰矣。',
     '#ext:永夜之境/audio/xinxxinsheng1': '吾多与天地精神之往来，生即死，死又复生。',
     '#ext:永夜之境/audio/xinxxinsheng2': '傍日月，携宇宙，游乎尘垢之外。',
+
+
+    '#ext:永夜之境/audio/xinxnewchizhan1': '闇ごと、焚き尽くせ！',
+    '#ext:永夜之境/audio/xinxnewchizhan2': '炎よ、黄昏を照らせ！',
+    '#ext:永夜之境/audio/xinxnewchizhan3': '灼熱の炎！',
+    '#ext:永夜之境/audio/xinxnewchizhan4': '滅びろ！',
+    '#ext:永夜之境/audio/xinxnewchizhan5': '切り尽くせ！',
+    '#ext:永夜之境/audio/xinxnewchizhan6': '呑まれろ！',
+    '#ext:永夜之境/audio/xinxnewchizhan7': '焼き尽くせ！',
+
+    '#ext:永夜之境/audio/xinxzhuohen1': '灰燼に帰せ！',
+    '#ext:永夜之境/audio/xinxzhuohen2': '燃え尽きろ！',
+    '#ext:永夜之境/audio/xinxzhuohen3': '今日がお前の終末だ！',
+    '#ext:永夜之境/audio/xinxzhuohen4': 'ずいぶん待たされたよ。',
+    '#ext:永夜之境/audio/xinxzhuohen5': '勝利なんて、あったりまえだ。',
+    '#ext:永夜之境/audio/xinxzhuohen6': '肩慣らしにもならない。',
+
+
+    '#ext:永夜之境/audio/xinxzhaoyue1': '铜骨醒。',
+    '#ext:永夜之境/audio/xinxzhaoyue2': '落阵。',
+    '#ext:永夜之境/audio/xinxzhaoyue3': '飞梁，破阵。',
+    '#ext:永夜之境/audio/xinxzhaoyue4': '玉枢明。',
+    '#ext:永夜之境/audio/xinxzhaoyue5': '玉骨，穿云。',
+    '#ext:永夜之境/audio/xinxzhaoyue6': '一刹生灭。',
+    '#ext:永夜之境/audio/xinxzhaoyue7': '万华照夜。',
+    '#ext:永夜之境/audio/xinxzhaoyue8': '枢转星沉。',
+    '#ext:永夜之境/audio/xinxzhaoyue9': '破！',
+    '#ext:永夜之境/audio/xinxzhaoyue10': '尽灭。',
+    '#ext:永夜之境/audio/xinxzhaoyue11': '飞光。',
+    '#ext:永夜之境/audio/xinxzhaoyue12': '华绽。',
+    '#ext:永夜之境/audio/xinxzhaoyue13': '尽入彀中。',
+    '#ext:永夜之境/audio/xinxzhaoyue14': '这般盛情呀。',
+    '#ext:永夜之境/audio/xinxzhaoyue15': '看，藏不住了吧？',
+    '#ext:永夜之境/audio/xinxzhaoyue16': '合你心意吗？',
+    '#ext:永夜之境/audio/xinxzhaoyue17': '可见此地物产丰饶，甚好。',
+    '#ext:永夜之境/audio/xinxzhaoyue18': '嗯~好收藏。',
+
+    '#ext:永夜之境/audio/xinxxinding1': '诸方俯首……朝月凌空！',
+    '#ext:永夜之境/audio/xinxxinding2': '此身既现，万相为寰。',
+    '#ext:永夜之境/audio/xinxxinding3': '玄机奉敕……开阵。',
+    '#ext:永夜之境/audio/xinxxinding4': '此域之中，我即天则。',
+    '#ext:永夜之境/audio/xinxxinding5': '城寰尽起，天地无涯。',
+    '#ext:永夜之境/audio/xinxxinding6': '万相归墟！',
+    '#ext:永夜之境/audio/xinxxinding7': '玄方万象，皆由我执掌。',
+    '#ext:永夜之境/audio/xinxxinding8': '……祂说我没有辜负祂的期望，可道阻且长，梦州大局未定，我要做的事情还有很多，所以……我希望祂的期望不要就此终止，而是……一直一直继续下去。',
+    '#ext:永夜之境/audio/xinxxinding9': '观尘寰兮焜煌，如星落兮满江。望万家兮未央，心有眷兮一方。',
+    
   
     
   
@@ -1493,6 +1542,18 @@ export let voices = {
     '#ext:永夜之境/audio/fyrhtuda2': '蛰伏多载，今朝雄志可展！',
     '#ext:永夜之境/audio/fyrhtuda3': '率土之滨，尽归我司马一族！',
 
+
+    '#ext:永夜之境/audio/fyrhdangpo1': '复汉祚以彰王道，取天下而定苍生。',
+    '#ext:永夜之境/audio/fyrhdangpo2': '因一叶而知秋，遇一仁主则知三百年治世。',
+    '#ext:永夜之境/audio/fyrhdangpo3': '金戈铁马起征鼓，几度春秋，壮志仍峥嵘。',
+    '#ext:永夜之境/audio/fyrhruwo1': '乘此扁舟一叶，陶朱隐山水，吾赴此局中。',
+    '#ext:永夜之境/audio/fyrhruwo2': '鞭弭周旋，旌旗麾动，坐却汉贼风靡。',
+    '#ext:永夜之境/audio/fyrhruwo3': '独上城楼复鼓琴，振袖退虎狼。',
+    '#ext:永夜之境/audio/fyrhruwo4': '胸藏百万甲兵，足慑敌胆。',
+    '#ext:永夜之境/audio/fyrhweiwo1': '星汉长明，虽死犹有余晖。',
+    '#ext:永夜之境/audio/fyrhweiwo2': '诸天示兆，九死必有一生。',
+    
+
     
 
 
@@ -1829,12 +1890,12 @@ export let voices = {
     '#ext:永夜之境/audio/xinxxzhaohan2': '南征北伐，誓还旧都，二十四代王业不偏安一隅。',
     '#ext:永夜之境/audio/xinxxzhaohan3': '情寄三顾之恩，亮必继之以死。',
     '#ext:永夜之境/audio/xinxxzhaohan4': '身负六尺之孤，臣当鞠躬尽瘁。',
-    '#ext:永夜之境/audio/dz_xing_yinxi1': '知我者谓我心忧，所忧者君尔。',
-    '#ext:永夜之境/audio/dz_xing_yinxi2': '我本局中子，上接青云，下怀江河。',
-    '#ext:永夜之境/audio/dz_xing_yinxi3': '妾御春风细雨，可保君无虞。',
-    '#ext:永夜之境/audio/dz_xing_yinxi4': '纵天地将合，悦君之心不移。',
-    '#ext:永夜之境/audio/dz_xing_jiangchun1': '求死易，求生难，欲生则畏死。',
-    '#ext:永夜之境/audio/dz_xing_jiangchun2': '浊世汹汹，既得白首之人，怎可超然物外。',
+    '#ext:永夜之境/audio/xinxyinxi1': '知我者谓我心忧，所忧者君尔。',
+    '#ext:永夜之境/audio/xinxyinxi2': '我本局中子，上接青云，下怀江河。',
+    '#ext:永夜之境/audio/xinxyinxi3': '妾御春风细雨，可保君无虞。',
+    '#ext:永夜之境/audio/xinxyinxi4': '纵天地将合，悦君之心不移。',
+    '#ext:永夜之境/audio/xinxjiangchun1': '求死易，求生难，欲生则畏死。',
+    '#ext:永夜之境/audio/xinxjiangchun2': '浊世汹汹，既得白首之人，怎可超然物外。',
     '#ext:永夜之境/audio/xing_xingyu1': '逝者如斯，亘古长流，唯英烈之魂悬北斗而长存！',
     '#ext:永夜之境/audio/xing_xingyu2': '赵氏之女，跪祈诸公勿渡黄泉，暂留人间，佑大汉万年！',
     '#ext:永夜之境/audio/xing_ningshuang1': '当年明月凝霜刃，此日送尔渡黄泉！',

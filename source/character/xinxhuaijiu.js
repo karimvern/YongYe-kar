@@ -10,20 +10,20 @@ export let info = {
 	characterSort: {
 		'xinxhuaijiu': {
 			'huaijiu': ['xinxhj_dc_sb_luxun', 'xinxhj_zhanghuai', 'xinxhj_yuji', 'xinxhj_sb_lvbu', 'xinxhj_sb_caopi', 'xinxhj_sb_wuyi'],
-			'shizhounian': ['xinxhj_dc_sb_zhonghui','xinxhj_lvqian', 'xinxhj_v_guanyinping', 'xinxhj_dc_zhaotongzhaoguang', 'xinxhj_wu_huangfusong', 'xinxhj_shen_jiangwei', 'xinxhj_wu_zhugeliang', 'xinxhj_shen_ganning', 'xinxhj_xin_zhonghui', 'xinxhj_guozhao', 'xinxhj_dc_zhangyì', 'xinxhj_v_zhangliao', 'xinxhj_dc_simashi', 'xinxhj_dc_sb_lvmeng', 'xinxhj_dc_sb_jushou'
+			'shizhounian': ['xinxhj_dc_huangwudie', 'xinxhj_dc_sb_zhonghui', 'xinxhj_lvqian', 'xinxhj_v_guanyinping', 'xinxhj_dc_zhaotongzhaoguang', 'xinxhj_wu_huangfusong', 'xinxhj_shen_jiangwei', 'xinxhj_wu_zhugeliang', 'xinxhj_shen_ganning', 'xinxhj_xin_zhonghui', 'xinxhj_guozhao', 'xinxhj_dc_zhangyì', 'xinxhj_v_zhangliao', 'xinxhj_dc_simashi', 'xinxhj_dc_sb_lvmeng', 'xinxhj_dc_sb_jushou'
 				, 'xinxhj_yj_sb_guojia', 'xinxhj_dc_xiahouxuan', 'xinxhj_star_fazheng', 'xinxhj_xuwen', 'xinxhj_dc_zhushuo', 'xinxhj_liujinliupei',
 				'xinxhj_sunhuan', 'xinxhj_sb_zhangxiu', 'xinxhj_dc_wuzhi', 'xinxhj_dc_zhaoxiang', 'xinxhj_guānning', 'xinxhj_wupu', 'xinxhj_dc_sb_zhouyu',
 				'xinxhj_sunba', 'xinxhj_liubian', 'xinxhj_yue_caiyong', 'xinxhj_dongxu', 'xinxhj_dc_wuban', 'xinxhj_dc_caoshuang', 'xinxhj_zhenghun',
 				'xinxhj_sb_pangtong', 'xinxhj_star_zhanghe', 'xinxhj_xushao', 'xinxhj_star_sunshangxiang', 'xinxhj_ndc_sb_luxun', 'xinxhj_zhugejing', 'xinxhj_v_caopi',
 				'xinxhj_caobuxing', 'xinxhj_dc_sb_xusheng', 'xinxhj_xurong', 'xinxhj_dc_shen_caopi', 'xinxhj_xukun', 'xinxhj_v_dongzhuo'],
-			'shousha': ['xinxhj_liuzan', 'xinxhj_mb_sunjun', 'xinxhj_pot_taishici', 'xinxhj_zhangyì', 'xinxhj_lingcao', 'xinxhj_re_xusheng', 'xinxhj_shen_guojia', 'xinxhj_pot_zhaoyun', 'xinxhj_yangbiao', 'xinxhj_mb_zerong', 'xinxhj_pot_heqi', 'xinxhj_re_wangji', 'xinxhj_zhouchu', 'xinxhj_pot_sunchen', 'xinxhj_pot_xiaoqiao', 'xinxhj_new_simayi', 'xinxhj_mb_huangzu', 'xinxhj_simashi', 'xinxhj_hefei_zhangliao', 'xinxhj_sp_zhonghui', 'xinxhj_sb_zhangliao',
+			'shousha': ['xinxhj_mb_sp_guanqiujian', 'xinxhj_liuzan', 'xinxhj_mb_sunjun', 'xinxhj_pot_taishici', 'xinxhj_zhangyì', 'xinxhj_lingcao', 'xinxhj_re_xusheng', 'xinxhj_shen_guojia', 'xinxhj_pot_zhaoyun', 'xinxhj_yangbiao', 'xinxhj_mb_zerong', 'xinxhj_pot_heqi', 'xinxhj_re_wangji', 'xinxhj_zhouchu', 'xinxhj_pot_sunchen', 'xinxhj_pot_xiaoqiao', 'xinxhj_new_simayi', 'xinxhj_mb_huangzu', 'xinxhj_simashi', 'xinxhj_hefei_zhangliao', 'xinxhj_sp_zhonghui', 'xinxhj_sb_zhangliao',
 				'xinxhj_hefei_lidian', 'xinxhj_hefei_yuejin', 'xinxhj_luotong', 'xinxhj_wangyuanji', 'xinxhj_yanghuiyu', 'xinxhj_sp_duyu', 'xinxhj_mb_shen_machao'
 				, 'xinxhj_jushou', 'xinxhj_yj_ganning', 'xinxhj_friend_shitao', 'xinxhj_sb_zhuran', 'xinxhj_pot_xinxianying', 'xinxhj_pot_zhouyu'],
 			'xinxol': ['xinxhj_ol_sb_sunjian', 'xinxhj_jin_simazhao', 'xinxhj_ol_sb_taishici', 'xinxhj_jin_zhouchu', 'xinxhj_ol_lvlingqi', 'xinxhj_ol_jsrg_zhujun', 'xinxhj_ol_sb_huangyueying', 'xinxhj_clan_yangxiu', 'xinxhj_ol_liupi', 'xinxhj_caoxi', 'xinxhj_clan_zhugezhan', 'xinxhj_sp_zhaoyun', 'xinxhj_clan_luyusheng', 'xinxhj_ol_jsrg_caocao', 'xinxhj_jsrg_zhangliao', 'xinxhj_clan_zhonghui', 'xinxhj_wangkuang', 'xinxhj_jsrg_zhanghe', 'xinxhj_haopu',
 				'xinxhj_sb_jiangwei', 'xinxhj_ol_qinlang', 'xinxhj_clan_wuqiao', 'xinxhj_yangzhi', 'xinxhj_yangyan', 'xinxhj_ol_lingtong',
 				'xinxhj_caoying', 'xinxhj_duanjiong', 'xinxhj_clan_xunchen', 'xinxhj_clan_lujing', 'xinxhj_clan_wangshen', 'xinxhj_ol_qiaoxuan'],
 			'xinxhaiwai': ['xinxhj_daxiaoqiao', 'xinxhj_bingyuan', 'xinxhj_mazhong'],
-			'xinxxianxia': ['xinxhj_guigu', 'xinxhjylyg_xuhuang', 'xinxhj_sxrm_lusu', 'xinxhj_sxrm_sunshangxiang', 'xinxhj_sxrm_jiahua'],
+			'xinxxianxia': ['xinxhj_jsrg_simazhao','xinxhj_guigu', 'xinxhjylyg_xuhuang', 'xinxhj_sxrm_lusu', 'xinxhj_sxrm_sunshangxiang', 'xinxhj_sxrm_jiahua'],
 		}
 	},
 	//武将 'rare', 'epic', 'legend',['legend']
@@ -61,6 +61,28 @@ export let info = {
 
 
 		//技能翻译
+		xinxhj_jsrg_simazhao: "改梦司马昭",
+		xinxhj_jsrg_simazhao_prefix: "改梦",
+		xinxhjjsrgzhaoxiong: "昭凶",
+		xinxhjjsrgzhaoxiong_info: `限定技，准备阶段，若你已受伤且发动过${get.poptip("jsrgxiezheng")}，你可以变更势力为晋，获得${get.poptip("jsrgweisi")}和${get.poptip("xinxhjjsrgdangyi")}。`,
+		xinxhjjsrgdangyi: "荡异",
+		xinxhjjsrgdangyi_info: "你造成伤害时可以令此伤害+1。",
+		xinxhj_dc_huangwudie: "改黄舞蝶",
+		xinxhj_dc_huangwudie_prefix: "改",
+		xinxhjdcshuangrui: "双锐",
+		xinxhjdcshuangrui_info: `准备阶段，你可以选择一名其他角色，视为对其使用一张【杀】；若该角色不在你攻击范围内，你令此【杀】不可被响应且本回合获得${get.poptip("xinxhjdcshouxing")}，否则你令此【杀】伤害+1且本回合获得${get.poptip("xinxhjdcshaxue")}。`,
+		xinxhjdcfuxie: "伏械",
+		xinxhjdcfuxie_info: "出牌阶段，你可以弃置一张装备牌或失去一个技能，令一名其他角色弃置两张牌。",
+		xinxhjdcshouxing: "狩星",
+		xinxhjdcshouxing_info: "你可以将X张牌当作一张伤害值和抵消牌数为X的不计入次数限制的【杀】对一名攻击范围外的角色使用（X为你计算与其的距离）。",
+		xinxhjdcshaxue: "铩雪",
+		xinxhjdcshaxue_info: "你造成伤害后，可以摸两张牌并弃置X张牌，然后你可以使用弃置的牌（X为你计算与其的距离）。",
+		xinxhj_mb_sp_guanqiujian: "改玄毌丘俭",
+		xinxhj_mb_sp_guanqiujian_prefix: "改玄",
+		xinxhjmbcuizhen: "摧阵",
+		xinxhjmbcuizhen_info: "①游戏开始时，你可以废除至多三名其他角色的武器栏。②当你于出牌阶段使用伤害类牌指定其他角色为目标后，你可以废除其一个装备栏。③摸牌阶段，你令额定摸牌数+X（X为已废除的装备栏最多的角色的废除装备栏数+1）。",
+		xinxhjmbkuili: "溃离",
+		xinxhjmbkuili_info: "锁定技，当你受到伤害后，若来源有被废除的武器栏，你恢复其一个装备栏。",
 		xinxhj_dc_sb_zhonghui: "改新杀谋钟会",
 		xinxhj_dc_sb_zhonghui_prefix: "改新杀谋",
 		xinxhjdcsbxieshu: "挟术",
@@ -278,7 +300,7 @@ export let info = {
 		xinxhjxinzili_info: `觉醒技。每个准备阶段，若你的“权”数大于2，则你回复1点体力，获得${get.poptip("xinxhjxinpaiyi")}。`,
 		xinxhjxinpaiyi: "排异",
 		xinxhjxinpaiyi_backup: "排异",
-		xinxhjxinpaiyi_info: "出牌阶段每项各限一次，你可使用一张“权”并选择一项：①摸X张牌。②对一名角色造成1点伤害。（X为“权”数，至多为5）",
+		xinxhjxinpaiyi_info: "出牌阶段每项各限一次，你可使用一张“权”并选择一项：①摸X张牌。②对一名角色造成1点伤害。（X为“权”数，至多为3）",
 		xinxhj_zhouchu: '改手杀周处',
 		xinxhj_zhouchu_prefix: '改',
 		xinxhjxianghai: "乡害",
@@ -345,7 +367,7 @@ export let info = {
 		xinxhj_sxrm_lusu: "改嗔鲁肃",
 		xinxhj_sxrm_lusu_prefix: "改嗔",
 		xinxhjsxrmwanli: "万利",
-		xinxhjsxrmwanli_info: "①首轮开始时，你可以交给一名其他角色任意张牌并摸两张牌，若如此做，第四轮结束时，其交给你三倍数量的牌（不足则全给并失去所有技能）。②摸牌阶段，若你因〖万利①〗选择的角色已还牌或死亡，你多摸三张牌。",
+		xinxhjsxrmwanli_info: "①首轮开始时，你可以交给一名其他角色任意张牌并摸两张牌，若如此做，第五轮结束时，其交给你三倍数量的牌（不足则全给并失去所有技能）。②摸牌阶段，若你因〖万利①〗选择的角色已还牌或死亡，你多摸三张牌。",
 		xinxhjsxrmlishui: "理说",
 		xinxhjsxrmlishui_info: `当你成为黑色牌的目标后，你可以摸一张牌并与一名未还牌的因〖万利①〗选择的角色拼点：若你赢，其提前一轮还牌，若〖万利①〗轮数小于当前轮数，其执行〖万利①〗的还牌效果。`,
 		xinxhj_v_dongzhuo: "改威董卓",
@@ -383,7 +405,7 @@ export let info = {
 		xinxhj_xurong: '改徐荣',
 		xinxhj_xurong_prefix: '改',
 		xinxhjxionghuo: '凶镬',
-		xinxhjxionghuo_info: '游戏开始时，你获得3枚“暴戾”标记。出牌阶段，你可以交给一名其他角色至多3枚“暴戾”标记。当你对有“暴戾”标记的其他角色造成伤害时，你令此伤害+1。有“暴戾”标记的其他角色的出牌阶段开始时，你可以选择令其执行等量项，然后其移去等量“暴戾”标记：1.受到1点火焰伤害且本回合不能使用【杀】；2.失去1点体力且本回合手牌上限-1；3.你获得其区域内两张牌。',
+		xinxhjxionghuo_info: '游戏开始时，你获得3枚“暴戾”标记。出牌阶段，你可以交给一名其他角色至多3枚“暴戾”标记。当你对有“暴戾”标记的其他角色造成伤害时，你令此伤害+1。有“暴戾”标记的其他角色的出牌阶段开始时，你可以选择等量项令其执行，然后其移去等量“暴戾”标记：1.受到1点火焰伤害且本回合不能使用【杀】；2.失去1点体力且本回合手牌上限-1；3.你获得其区域内两张牌。',
 		xinxhjshajue: '杀绝',
 		xinxhjshajue_info: '锁定技，有角色进入濒死状态时，你获得1枚“暴戾”标记。然后若其体力值小于0，你再获得1枚“暴戾”标记并获得使其进入濒死状态的牌。',
 		xinxhj_dc_sb_xusheng_prefix: "改新杀谋",
@@ -639,7 +661,7 @@ export let info = {
 		xinxhj_sp_duyu: "改手杀杜预",
 		xinxhj_sp_duyu_prefix: "改",
 		xinxhjwuku: "武库",
-		xinxhjwuku_info: "锁定技，当有角色使用装备牌时，你获得一个“武库”。若为其本轮首次使用，你摸一张牌。",
+		xinxhjwuku_info: "锁定技，当有角色使用装备牌时，你获得一个“武库”。若为其本局首次使用，你摸一张牌。",
 		xinxhjsanchen: "三陈",
 		xinxhjsanchen_info: `觉醒技，每回合结束时，若你的“武库”数大于2，则你加1点体力上限并回复1点体力，然后获得${get.poptip("xinxhjmiewu")}。`,
 		xinxhjmiewu: "灭吴",
@@ -1127,13 +1149,6 @@ export let info = {
 				'die:dc_sb_lvmeng',
 			]],
 		],
-		xinxhj_yj_sb_guojia: [
-			['xinxhj_yj_sb_guojia_shadow', [((lib.device || lib.node) ? 'ext:' : 'db:extension-') +
-				'永夜之境/image/huaijiu/yj_sb_guojia_shadow.jpg',
-				'tempname:yj_sb_guojia_shadow',
-				'die:yj_sb_guojia_shadow'
-			]],
-		],
 		xinxhj_v_zhangliao: [
 			['xinxhj_v_zhangliao_shadow', [((lib.device || lib.node) ? 'ext:' : 'db:extension-') +
 				'永夜之境/image/huaijiu/xinxhj_v_zhangliao_shadow.png',
@@ -1148,11 +1163,13 @@ export let info = {
 				'die:v_guanyinping_shadow'
 			]],
 		],
+		xinxhj_yj_sb_guojia: [["yj_sb_guojia_shadow", ["tempname:yj_sb_guojia_shadow", "die:yj_sb_guojia_shadow"]]],
 		xinxhj_dc_sb_zhouyu: [["dc_sb_zhouyu_shadow", ["tempname:dc_sb_zhouyu_shadow", 'die:dc_sb_zhouyu_shadow']]],
 		xinxhj_sb_pangtong: [["dc_sb_pangtong_shadow", ["tempname:dc_sb_pangtong_shadow", 'die:dc_sb_pangtong_shadow']]],
 		xinxhj_ndc_sb_luxun: [["dc_sb_luxun_shadow", ["tempname:dc_sb_luxun_shadow", 'die:dc_sb_luxun_shadow']]],
 		xinxhj_dc_sb_luxun: [["dc_sb_luxun_shadow", ["tempname:dc_sb_luxun_shadow", 'die:dc_sb_luxun_shadow']]],
 		xinxhj_pot_zhouyu: [["pot_zhouyu_shadow", ["tempname:pot_zhouyu_shadow"]]],
+		xinxhj_jsrg_simazhao: [["jin_jsrg_simazhao", ["tempname:jin_jsrg_simazhao", "die:jin_jsrg_simazhao"]]],
 		xinxhj_pot_taishici: [["pot_taishici_shadow1", ["die:pot_taishici"]],
 		["pot_taishici_shadow2", ["die:pot_taishici"]],
 		["pot_taishici_shadow3", ["die:pot_taishici"]],
@@ -1177,6 +1194,421 @@ export let info = {
 	},
 	//技能
 	skill: {
+		xinxhjjsrgzhaoxiong: {
+			audio: 'jsrgzhaoxiong',
+			trigger: { player: "phaseZhunbeiBegin" },
+			limited: true,
+			skillAnimation: true,
+			animationColor: "thunder",
+			filter(event, player) {
+				return player.isDamaged() && player.hasAllHistory("useSkill", evt => evt.skill == "jsrgxiezheng");
+			},
+			async content(event, trigger, player) {
+				player.awakenSkill(event.name);
+				player.changeSkin({ characterName: "xinxhj_jsrg_simazhao" }, "jin_jsrg_simazhao");
+				await player.changeGroup("jin");
+				await player.addSkills(["jsrgweisi", "xinxhjjsrgdangyi"]);
+			},
+			derivation: ["jsrgweisi", "xinxhjjsrgdangyi"],
+			ai: {
+				combo: "jsrgxiezheng",
+			},
+		},
+		xinxhjjsrgdangyi: {
+			trigger: { source: "damageBegin1" },
+			check(event, player) {
+				return (
+					get.attitude(player, event.player) < 0 &&
+					!event.player.hasSkillTag("filterDamage", null, {
+						player: player,
+						card: event.card,
+					})
+				);
+			},
+			logTarget: "player",
+			filter(event, player) {
+				return true;
+			},
+			async content(event, trigger, player) {
+				trigger.num++;
+			},
+			audio: 2,
+		},
+		//黄舞蝶
+		xinxhjdcshuangrui: {
+			onChooseTarget(event, player) {
+				event.targetprompt2.add(target => {
+					if (event.getParent().skill !== "xinxhjdcshuangrui" || !target.classList.contains("selectable")) {
+						return;
+					}
+					if (player.inRange(target)) {
+						return "加伤";
+					} else {
+						return "不可响应";
+					}
+				});
+			},
+			audio: 'dcshuangrui',
+			trigger: { player: "phaseZhunbeiBegin" },
+			filter(event, player) {
+				return game.hasPlayer(current => {
+					return current != player && player.canUse({ name: "sha", isCard: true }, current, false);
+				});
+			},
+			async cost(event, trigger, player) {
+				event.result = await player
+					.chooseTarget(get.prompt2(event.skill), function (card, player, target) {
+						return target != player && player.canUse({ name: "sha", isCard: true }, target, false);
+					})
+					.set("ai", target => {
+						const player = get.player(),
+							card = { name: "sha", isCard: true };
+						return get.effect(target, card, player, player);
+					})
+					.set("_get_card", { name: "sha", isCard: true })
+					.forResult();
+			},
+			async content(event, trigger, player) {
+				const target = event.targets[0];
+				let directHit = [],
+					baseDamage = 1;
+				if (player.inRange(target)) {
+					baseDamage++;
+					await player.addTempSkills("xinxhjdcshaxue");
+				} else {
+					directHit.addArray(game.players);
+					await player.addTempSkills("xinxhjdcshouxing");
+				}
+				await player.useCard({ name: "sha", isCard: true }, target, false).set("directHit", directHit).set("baseDamage", baseDamage);
+			},
+			ai: {
+				skillTagFilter(player, tag, arg) {
+					if (!_status.event.getParent("xinxhjdcshuangrui_cost", true, true)) {
+						return false;
+					}
+					return !player.inRange(arg.target);
+				},
+				directHit_ai: true,
+			},
+			derivation: ["xinxhjdcshouxing", "xinxhjdcshaxue"],
+		},
+		xinxhjdcfuxie: {
+			audio: 'dcfuxie',
+			enable: "phaseUse",
+			filter(event, player) {
+				return game.hasPlayer(current => current != player && current.countCards("he"));
+			},
+			chooseButton: {
+				dialog(event, player) {
+					const skills = player.getSkills(null, false, false).filter(skill => {
+						let info = get.info(skill);
+						if (!info || info.charlotte || get.skillInfoTranslation(skill, player).length == 0) {
+							return false;
+						}
+						return true;
+					});
+					const dialog = ui.create.dialog("伏械：弃置一张装备牌或失去1个技能");
+					dialog.direct = true;
+					dialog.add([
+						[["discardEquip1", "弃置装备牌"]],
+						(item, type, position, noclick, node) => {
+							node = ui.create.buttonPresets.tdnodes(item, type, position, noclick);
+							node.link = ["discard", "equip"];
+							return node;
+						},
+					]);
+					dialog.add([skills, "skill"]);
+					return dialog;
+				},
+				filter(button, player) {
+					if (Array.isArray(button.link)) {
+						return player.countDiscardableCards(player, "he", card => get.type(card) == button.link[1]);
+					}
+					return true;
+				},
+				check(button) {
+					const player = get.player();
+					if (Array.isArray(button.link)) {
+						if (player.countDiscardableCards(player, "he", card => get.type(card) == button.link[1] && get.value(card) < 10)) {
+							return 3;
+						}
+						return 1;
+					}
+					if (["xinxhjdcshouxing", "xinxhjdcshaxue"].includes(button.link)) {
+						return 4;
+					}
+					return 2;
+				},
+				backup(links, player) {
+					return {
+						audio: "dcfuxie",
+						choice: links[0],
+						filterCard(card) {
+							const { choice } = get.info("xinxhjdcfuxie_backup");
+							if (Array.isArray(choice)) {
+								return get.type(card) == "equip" && lib.filter.cardDiscardable(card, player, "xinxhjdcfuxie");
+							}
+							return false;
+						},
+						position: "he",
+						selectCard() {
+							const { choice } = get.info("xinxhjdcfuxie_backup");
+							if (Array.isArray(choice)) {
+								return 1;
+							}
+							return -1;
+						},
+						filterTarget(card, player, target) {
+							return target != player && target.countCards("he");
+						},
+						async content(event, trigger, player) {
+							const { choice } = get.info("xinxhjdcfuxie_backup");
+							if (Array.isArray(choice)) {
+								await player.modedDiscard(event.cards);
+							} else {
+								await player.removeSkills(choice);
+							}
+							const target = event.target;
+							await target.chooseToDiscard(2, true, "he");
+						},
+						ai1(card) {
+							return 10 - get.value(card);
+						},
+						ai2(target) {
+							const player = get.player();
+							return get.effect(target, { name: "guohe_copy2" }, player, player);
+						},
+					};
+				},
+				prompt(links, player) {
+					let prompt = Array.isArray(links[0]) ? "弃置一张装备牌" : `失去【${get.translation(links[0])}】`;
+					return `${prompt}，令一名角色弃置两张牌`;
+				},
+			},
+			subSkill: {
+				backup: {},
+			},
+			ai: {
+				order: 3,
+				result: {
+					player(player, target) {
+						if (["xinxhjdcshouxing", "xinxhjdcshaxue"].some(skill => player.hasSkill(skill))) {
+							return 1;
+						}
+						if (player.countCards("he", card => get.subtype(card) == "equip1")) {
+							return 1;
+						}
+						return 0;
+					},
+				},
+			},
+		},
+		xinxhjdcshouxing: {
+			audio: 'dcshouxing',
+			enable: "chooseToUse",
+			filterCard: true,
+			selectCard: [1, Infinity],
+			position: "hse",
+			viewAs: { name: "sha" },
+			viewAsFilter(player) {
+				if (!player.countCards("hse")) {
+					return false;
+				}
+			},
+			filterTarget(card, player, target) {
+				const cards = ui.selected.cards;
+				if (!cards || !cards.length) {
+					return false;
+				}
+				if (player.inRange(target)) {
+					return false;
+				}
+				if (get.distance(player, target) != cards.length) {
+					return false;
+				}
+				return lib.filter.targetEnabled(card, player, target);
+			},
+			complexSelect: true,
+			prompt: "将X张牌当伤害值和抵消牌数为等量的【杀】对一名攻击范围外的角色使用（X为你计算与其的距离）",
+			check(card) {
+				return 4.5 - get.value(card);
+			},
+			async precontent(event) {
+				event.getParent().addCount = false;
+				let cards2 = event.result.cards;
+				event.result._apply_args = {
+					shanReq: cards2.length,
+					oncard: () => {
+						let evt2 = get.event();
+						evt2.baseDamage = cards2.length;
+						for (let target of game.filterPlayer(null, null, true)) {
+							let id = target.playerid;
+							let map = evt2.customArgs;
+							if (!map[id]) {
+								map[id] = {};
+							}
+							map[id].shanRequired = evt2.shanReq;
+						}
+					}
+				};
+			},
+			ai: {
+				skillTagFilter(player) {
+					if (!player.countCards("hes")) {
+						return false;
+					}
+				},
+				respondSha: true,
+			},
+		},
+		xinxhjdcshaxue: {
+			audio: 'dcshaxue',
+			trigger: {
+				source: "damageSource",
+			},
+			/* filter(event, player) {
+				return event.player != player;
+			}, */
+			/* check(event, player) {
+				return get.distance(player, event.player) <= 2;
+			}, */
+			logTarget: "player",
+			async content(event, trigger, player) {
+				await player.draw(2);
+				const num = get.distance(player, trigger.player);
+				if (num > 0 && trigger.player.isIn()) {
+					const result = await player.chooseToDiscard(num, "he", true).forResult();
+					if (result.bool && result.cards?.length) {
+						const cards = result.cards;
+						if (cards.length) {
+							while (cards.some(card => player.hasUseTarget(card))) {
+								const result = await player.chooseCardButton(`铩雪：是否使用其中一张牌`, cards)
+									.set('filterButton', button => {
+										return get.player().hasUseTarget(button.link);
+									}).set('ai', button => {
+										return get.player().getUseValue(button.link);
+									}).forResult();
+								if (result?.bool && result.links?.length > 0) {
+									const card = result.links[0];
+									cards.remove(card);
+									player.$gain2(card, false);
+									await game.delayx();
+									await player.chooseUseTarget(card, true, false);
+								} else {
+									break;
+								}
+							}
+						}
+					}
+				}
+			},
+		},
+		//SP母兵脸
+		xinxhjmbcuizhen: {
+			audio: 'mbcuizhen',
+			trigger: {
+				global: "phaseBefore",
+				player: "enterGame",
+			},
+			filter(event, player) {
+				return (
+					(event.name != "phase" || game.phaseNumber == 0) &&
+					game.hasPlayer(current => {
+						return current !== player && current.hasEnabledSlot(1);
+					})
+				);
+			},
+			async cost(event, trigger, player) {
+				const num = 3;
+				event.result = await player
+					.chooseTarget(get.prompt(event.skill), "废除至多" + get.cnNumber(num) + "名其他角色的武器栏", [1, num], (card, player, target) => {
+						return target !== player && target.hasEnabledSlot(1);
+					})
+					.set("ai", target => {
+						const player = get.event().player;
+						return (1 - get.attitude(player, target)) * Math.sqrt(get.distance(player, target));
+					})
+					.forResult();
+			},
+			group: ["xinxhjmbcuizhen_inphase", "xinxhjmbcuizhen_draw"],
+			async content(event, trigger, player) {
+				const targets = event.targets.slice().sortBySeat();
+				for (const target of targets) {
+					if (target.identityShown) {
+						if (get.mode() != "identity" || player.identity != "nei") {
+							player.addExpose(0.3);
+						}
+					}
+					await target.disableEquip(1);
+				}
+				await game.delay();
+			},
+			subSkill: {
+				inphase: {
+					audio: "mbcuizhen",
+					trigger: { player: "useCardToPlayered" },
+					filter(event, player) {
+						if (!player.isPhaseUsing()) {
+							return false;
+						}
+						if (!get.is.damageCard(event.card)) {
+							return false;
+						}
+						const target = event.target;
+						return target !== player && target.hasEnabledSlot();
+					},
+					prompt2: `废除其的一个装备栏`,
+					logTarget: "target",
+					check(event, player) {
+						return get.attitude(player, event.target) <= 0;
+					},
+					async content(event, trigger, player) {
+						const target = trigger.target;
+						const result = await target.chooseToDisable({ source: player }).forResult();
+					},
+				},
+				draw: {
+					audio: "mbcuizhen",
+					trigger: { player: "phaseDrawBegin2" },
+					forced: true,
+					locked: false,
+					filter(event, player) {
+						return !event.numFixed;
+					},
+					async content(event, trigger, player) {
+						trigger.num += Math.max(
+							0,
+							...game.filterPlayer().map(current => current.countDisabledSlot())
+						) + 1;
+					},
+				},
+			},
+		},
+		xinxhjmbkuili: {
+			audio: 'mbkuili',
+			trigger: {
+				player: "damageEnd",
+			},
+			filter(event, player) {
+				return event.source && event.source.isIn() && event.source.hasDisabledSlot();
+			},
+			forced: true,
+			async content(event, trigger, player) {
+				const source = trigger.source;
+				player.line(source, "green");
+				await source.chooseToEnable({ source: player });
+			},
+			ai: {
+				neg: true,
+				effect: {
+					target(card, player, target) {
+						if (player && player.isIn() && get.tag(card, "damage") && player.hasDisabledSlot()) {
+							return [1, 0, 1, 1.5];
+						}
+					},
+				},
+			},
+		},
 		//谋钟会
 		xinxhjdcsbxieshu: {
 			audio: 'dcsbxieshu',
@@ -1189,7 +1621,7 @@ export let info = {
 			},
 			async cost(event, trigger, player) {
 				const skill = 'xinxhjdcsbxieshu';
-				let num = player.storage[skill] ? 2 : 1; 
+				let num = player.storage[skill] ? 2 : 1;
 				const targets = trigger.targets.filter(target => target !== player && target.hasGainableCards(player, "he"));
 				event.result = await player
 					.chooseTarget({
@@ -8000,7 +8432,7 @@ export let info = {
 						} else {
 							player.loseToDiscardpile(card);
 						}
-						await player.draw(Math.min(5, player.getExpansions("xinxhjxinquanji").length)).forResult();
+						await player.draw(Math.min(3, player.getExpansions("xinxhjxinquanji").length)).forResult();
 					},
 					ai: {
 						result: {
@@ -9995,7 +10427,7 @@ export let info = {
 				} else {
 					map.set(target, {
 						giveNum: 3 * cards.length,
-						roundNumber: 4,
+						roundNumber: 5,
 						huanqian: false,
 					});
 				}
@@ -14409,7 +14841,7 @@ export let info = {
 		},
 		//许劭
 		xinxhjpingjian: {
-			audio: 'xinxshiren',
+			audio: "xinxshiren",
 			initList() {
 				game.initCharacterList();
 			},
@@ -14419,87 +14851,95 @@ export let info = {
 					player.storage.xinxhjpingjian_check = {};
 				}
 			},
-			/* trigger: {
-				player: ['phaseBegin', 'phaseZhunbeiBegin', "damageEnd", "phaseJieshuBegin", 'phaseEnd'],
-				source: ["damageEnd"],
-			},
-			frequent: true,
-			async content(event, trigger, player) {
-
-				if (Object.keys(player.storage.xinxhjpingjian_check)?.length) {
-					Object.keys(player.storage.xinxhjpingjian_check).forEach(skill => {
-						player.removeSkill(skill);
-						const names = player.tempname && player.tempname.filter(i => get.character(i, 3)?.includes(skill));
-						if (names) {
-							get.nameList(player).forEach(name => {
-								const { tempname } = get.character(name);
-								if (tempname && Array.isArray(tempname)) {
-									names.removeArray(tempname);
-								}
-							});
-							game.broadcastAll((player, names) => player.tempname.removeArray(names), player, names);
-						}
-						delete player.storage.xinxhjpingjian_check[skill];
-					});
-				}
-
-
+			getCharacterList() {
 				if (!_status.characterlist) {
 					game.initCharacterList();
 				}
 				const allList = _status.characterlist.slice(0);
-				game.countPlayer(function (current) {
-					if (current.name && lib.character[current.name] && current.name.indexOf("gz_shibing") != 0 && current.name.indexOf("gz_jun_") != 0) {
-						allList.add(current.name);
-					}
-					if (current.name1 && lib.character[current.name1] && current.name1.indexOf("gz_shibing") != 0 && current.name1.indexOf("gz_jun_") != 0) {
-						allList.add(current.name1);
-					}
-					if (current.name2 && lib.character[current.name2] && current.name2.indexOf("gz_shibing") != 0 && current.name2.indexOf("gz_jun_") != 0) {
-						allList.add(current.name2);
+				game.countPlayer(current => {
+					for (const name of [current.name, current.name1, current.name2]) {
+						if (name && lib.character[name] && name.indexOf("gz_shibing") !== 0 && name.indexOf("gz_jun_") !== 0) {
+							allList.add(name);
+						}
 					}
 				});
-
-
-				const list = [];
-				const skills = [];
-				const map = {};
 				allList.randomSort();
-				const name2 = event.triggername;
-
-				for (let i = 0; i < allList.length; i++) {
-					const name = allList[i];
-					if (name.indexOf("zuoci") != -1 || name.indexOf("xushao") != -1) {
+				return allList;
+			},
+			clearTempSkills(player, skills) {
+				const storage = player.storage.xinxhjpingjian_check;
+				if (!storage) {
+					return;
+				}
+				const list = Array.isArray(skills) ? skills : Object.keys(storage);
+				if (!list.length) {
+					return;
+				}
+				player.removeSkill(list);
+				const names = player.tempname && player.tempname.filter(i => list.some(skill => get.character(i, 3)?.includes(skill)));
+				if (names?.length) {
+					get.nameList(player).forEach(name2 => {
+						const { tempname } = get.character(name2);
+						if (tempname && Array.isArray(tempname)) {
+							names.removeArray(tempname);
+						}
+					});
+					game.broadcastAll((player2, names2) => player2.tempname.removeArray(names2), player, names);
+				}
+				for (const skill of list) {
+					delete storage[skill];
+				}
+			},
+			trigger: {
+				player: ["phaseZhunbeiBegin", "phaseJieshuBegin", "damageEnd"],
+				source: "damageSource",
+			},
+			frequent: true,
+			async content(event, trigger, player) {
+				if (!player.storage.xinxhjpingjian_check) {
+					player.storage.xinxhjpingjian_check = {};
+				}
+				lib.skill.xinxhjpingjian.clearTempSkills(player);
+				const allList = lib.skill.xinxhjpingjian.getCharacterList();
+				const list = [];
+				const skills2 = [];
+				const triggerName = event.triggername;
+				const isSource = triggerName === "damageSource";
+				for (const name2 of allList) {
+					if (name2.includes("zuoci") || name2.includes("xushao")) {
 						continue;
 					}
-					const skills2 = lib.character[name][3];
-					for (let j = 0; j < skills2.length; j++) {
-						// if (player.getStorage("xinxhjpingjian").includes(skills2[j])) {
-						// 	continue;
-						// }
-						if (player.hasSkill(skills2[j], null, null, false)) {
+					const characterSkills = get.character(name2, 3);
+					if (!Array.isArray(characterSkills)) {
+						continue;
+					}
+					for (const skill of characterSkills) {
+						if (skill === "xinxhjpingjian" || skill === "pingjian") {
 							continue;
 						}
-						if (skills.includes(skills2[j])) {
-							list.add(name);
-							if (!map[name]) {
-								map[name] = [];
-							}
-							map[name].push(skills2[j]);
-							skills.add(skills2[j]);
+						if (player.hasSkill(skill, null, null, false)) {
 							continue;
 						}
-						const list2 = [skills2[j]];
-						game.expandSkills(list2);
-						for (let k = 0; k < list2.length; k++) {
-							const info = lib.skill[list2[k]];
-							if (get.is.zhuanhuanji(list2[k], player)) {
+						if (skills2.includes(skill)) {
+							list.add(name2);
+							skills2.add(skill);
+							continue;
+						}
+						const expandedSkills = [skill];
+						game.expandSkills(expandedSkills);
+						for (const expandedSkill of expandedSkills) {
+							const info = lib.skill[expandedSkill];
+							if (get.is.zhuanhuanji(expandedSkill, player)) {
 								continue;
 							}
-							if (!info || !info.trigger || !info.trigger.player || info.silent || info.limited || info.juexingji || info.hiddenSkill || info.dutySkill || (info.zhuSkill && !player.isZhu2())) {
+							if (!info || !info.trigger || info.silent || info.charlotte || info.limited || info.juexingji || info.hiddenSkill || info.dutySkill || (info.zhuSkill && !player.isZhu2())) {
 								continue;
 							}
-							if (info.trigger.player == name2 || (Array.isArray(info.trigger.player) && info.trigger.player.includes(name2))) {
+							const triggerTarget = isSource ? info.trigger.source : info.trigger.player;
+							if (!triggerTarget) {
+								continue;
+							}
+							if (triggerTarget === triggerName || (Array.isArray(triggerTarget) && triggerTarget.includes(triggerName))) {
 								if (info.ai && (info.ai.combo || info.ai.notemp || info.ai.neg)) {
 									continue;
 								}
@@ -14508,7 +14948,7 @@ export let info = {
 								}
 								if (info.filter) {
 									try {
-										const bool = info.filter(trigger, player, name2);
+										const bool = info.filter(trigger, player, triggerName);
 										if (!bool) {
 											continue;
 										}
@@ -14516,12 +14956,8 @@ export let info = {
 										continue;
 									}
 								}
-								list.add(name);
-								if (!map[name]) {
-									map[name] = [];
-								}
-								map[name].push(skills2[j]);
-								skills.add(skills2[j]);
+								list.add(name2);
+								skills2.add(skill);
 								break;
 							}
 						}
@@ -14530,495 +14966,246 @@ export let info = {
 						break;
 					}
 				}
-				if (!skills.length) return;
+				if (!skills2.length) {
+					return;
+				}
 				event.list = list;
-				const result = await player.chooseControl(skills)
-					.set("dialog", ["评鉴：请选择尝试发动的技能", [list, "character"]])
+				const result = await player
+					.chooseControl({ controls: skills2 })
+					.set("dialog", ["评荐：请选择尝试发动的技能", [list, "character"]])
+					.set("ai", () => {
+						const { controls } = get.event();
+						return controls.reduce((a, b) => (get.skillRank(a, "inout") >= get.skillRank(b, "inout") ? a : b), controls[0]);
+					})
 					.forResult();
-				if (result.control) {
-					player.markAuto("xinxhjpingjian", [result.control]);
-					player.addTempSkill(result.control);
-					player.storage.xinxhjpingjian_check[result.control] = trigger.name === "damage" ? trigger : trigger.name;
-					const selectedName = event.list.find(name => lib.character[name][3].includes(result.control));
-
-					if (selectedName) {
-						game.broadcastAll((player, name) => player.tempname.add(name), player, selectedName);
-					}
+				if (!result?.control) {
+					return;
 				}
-			}, */
-			trigger: {
-				player: ["phaseZhunbeiBegin", "damageEnd", "phaseJieshuBegin"],
-				source: ["damageSource"],
-			},
-			frequent: true,
-			async content(event, trigger, player) {
-				if (!_status.characterlist) {
-					game.initCharacterList();
-				}
-				const allList = _status.characterlist.slice(0);
-				game.countPlayer(function (current) {
-					if (current.name && lib.character[current.name] && current.name.indexOf("gz_shibing") != 0 && current.name.indexOf("gz_jun_") != 0) {
-						allList.add(current.name);
-					}
-					if (current.name1 && lib.character[current.name1] && current.name1.indexOf("gz_shibing") != 0 && current.name1.indexOf("gz_jun_") != 0) {
-						allList.add(current.name1);
-					}
-					if (current.name2 && lib.character[current.name2] && current.name2.indexOf("gz_shibing") != 0 && current.name2.indexOf("gz_jun_") != 0) {
-						allList.add(current.name2);
-					}
-				});
-				const list = [];
-				const skills = [];
-				const map = {};
-				allList.randomSort();
-				const currentTriggerName = event.triggername;
-				//统一转化为数组比对
-				const checkT = (t) => Array.isArray(t) ? t : (t ? [t] : []);
-
-				for (let i = 0; i < allList.length; i++) {
-					const name = allList[i];
-					if (name.includes("zuoci") || name.includes("xushao")) continue;
-
-					const skills2 = lib.character[name][3];
-					for (let j = 0; j < skills2.length; j++) {
-						const skillName = skills2[j];
-						if (player.hasSkill(skillName, null, null, false)) continue;
-
-						const list2 = [skillName];
-						game.expandSkills(list2);
-						for (let k = 0; k < list2.length; k++) {
-							const innerSkill = list2[k];
-							const info = get.info(innerSkill);
-							if (get.is.zhuanhuanji(innerSkill, player)) continue;
-							if (!info || !info.trigger || info.silent || info.limited || info.juexingji || info.hiddenSkill || info.dutySkill || (info.zhuSkill && !player.isZhu2())) continue;
-							let matchTrigger = false;
-							if (checkT(info.trigger.player).includes(currentTriggerName) && (trigger.player === player || currentTriggerName.startsWith('phase'))) matchTrigger = true;
-							if (checkT(info.trigger.source).includes(currentTriggerName) && trigger.source === player) matchTrigger = true;
-							if (checkT(info.trigger.target).includes(currentTriggerName) && trigger.target === player) matchTrigger = true;
-							if (checkT(info.trigger.global).includes(currentTriggerName)) matchTrigger = true;
-
-							if (matchTrigger) {
-								if (info.ai && (info.ai.combo || info.ai.notemp || info.ai.neg)) continue;
-								if (info.init) continue;
-								if (info.filter) {
-									try {
-										if (!info.filter(trigger, player, currentTriggerName)) continue;
-									} catch (e) {
-										continue;
-									}
-								}
-								list.push(name);
-								map[name] = map[name] || [];
-								map[name].push(skillName);
-								skills.push(skillName);
-								break;
-							}
-						}
-						if (list.length > 2) break;
-					}
-					if (list.length > 2) break;
-				}
-				if (!skills.length) return;
-				event.list = list;
-				const result = await player.chooseControl(skills)
-					.set("dialog", ["评鉴：请选择尝试发动的技能", [list, "character"]])
-					.forResult();
-				if (result.control) {
-					const chosenSkill = result.control;
-					player.addSkill(chosenSkill);
-					player.addTempSkill("xinxhjpingjian_check");
-					player.markAuto("xinxhjpingjian_check", [chosenSkill]);
-
-					const selectedName = event.list.find(name => lib.character[name][3].includes(chosenSkill));
-					if (selectedName) {
-						game.broadcastAll((player, name) => player.tempname.add(name), player, selectedName);
-					}
-
-					const next = game.createEvent("xinxhjpingjian_cleanup", false, trigger);
-					next.player = player;
-					next.skills = [chosenSkill];
-					trigger.next.remove(next);
-					trigger.after.push(next);
-					next.setContent(async (event, trigger, player) => {
-						player.removeSkill(event.skills);
-						player.unmarkAuto("xinxhjpingjian_check", event.skills);
-
-						const names = player.tempname && player.tempname.filter(i => event.skills.some(skill => get.character(i, 3)?.includes(skill)));
-						if (names && names.length > 0) {
-							get.nameList(player).forEach(name => {
-								const { tempname } = get.character(name);
-								if (tempname && Array.isArray(tempname)) names.removeArray(tempname);
-							});
-							game.broadcastAll((player, names) => player.tempname.removeArray(names), player, names);
-						}
-					});
+				player.addTempSkill(result.control);
+				player.storage.xinxhjpingjian_check[result.control] = {
+					event: trigger.name === "damage" ? trigger : trigger.name,
+					triggerName,
+				};
+				const name = event.list.find(name2 => get.character(name2, 3)?.includes(result.control));
+				if (name) {
+					game.broadcastAll((player2, name2) => (player2.tempname ??= []).add(name2), player, name);
 				}
 			},
 			group: "xinxhjpingjian_use",
-			phaseUse_special: [],
-			ai: { threaten: 5 },
 			subSkill: {
-				/* check: {
-					charlotte: true,
-					onremove: true,
-					silent: true,
-					trigger: {
-						player: ["logSkillBegin", "useSkill"],
-					},
-					filter(event, player) {
-						const info = get.info(event.skill);
-						if (info && info.charlotte) return false;
-						const skill = get.sourceSkillFor(event);
-						return player.getStorage("xinxhjpingjian_check").includes(skill);
-					},
-					async content(event, trigger, player) {
-						const skill = get.sourceSkillFor(trigger);
-						
-						player.removeSkill(skill);
-						player.unmarkAuto("xinxhjpingjian_check", [skill]);
-
-						const names = player.tempname && player.tempname.filter(i => get.character(i, 3)?.includes(skill));
-						if (names && names.length > 0) {
-							get.nameList(player).forEach(name => {
-								const { tempname } = get.character(name);
-								if (tempname && Array.isArray(tempname)) names.removeArray(tempname);
-							});
-							game.broadcastAll((player, names) => player.tempname.removeArray(names), player, names);
-						}
-						
-						if (!player.getStorage("xinxhjpingjian_check").length) {
-							player.removeSkill("xinxhjpingjian_check");
-						}
-					},
-					sub: true,
-					forced: true,
-					popup: false,
-					priority: 1,
-				}, */
-				/* use: {
-					audio: "pingjian",
+				use: {
+					audio: "xinxshiren",
 					enable: "phaseUse",
 					usable: 1,
+					manualConfirm: true,
 					sourceSkill: "xinxhjpingjian",
 					prompt: () => lib.translate.xinxhjpingjian_info,
 					async content(event, trigger, player) {
-						if (!_status.characterlist) {
-							game.initCharacterList();
+						if (!player.storage.xinxhjpingjian_check) {
+							player.storage.xinxhjpingjian_check = {};
 						}
-						const allList = _status.characterlist.slice(0);
-						game.countPlayer(function (current) {
-							if (current.name && lib.character[current.name] && current.name.indexOf("gz_shibing") !== 0 && current.name.indexOf("gz_jun_") !== 0) {
-								allList.add(current.name);
-							}
-							if (current.name1 && lib.character[current.name1] && current.name1.indexOf("gz_shibing") !== 0 && current.name1.indexOf("gz_jun_") !== 0) {
-								allList.add(current.name1);
-							}
-							if (current.name2 && lib.character[current.name2] && current.name2.indexOf("gz_shibing") !== 0 && current.name2.indexOf("gz_jun_") !== 0) {
-								allList.add(current.name2);
-							}
-						});
-		
+						lib.skill.xinxhjpingjian.clearTempSkills(player);
 						const list = [];
-						const skills = [];
-						const map = {};
-					
-						const evt = event.getParent("phaseUse") || event.getParent(2);
-						allList.randomSort();
-		
-						for (let i = 0; i < allList.length; i++) {
-							const name = allList[i];
-							if (name.includes("zuoci") || name.includes("xushao")) continue;
-		
-							const skills2 = lib.character[name][3];
-							for (let j = 0; j < skills2.length; j++) {
-								const skillName = skills2[j];
-								if (player.hasSkill(skillName, null, null, false)) continue;
-								if (get.is.locked(skillName, player)) continue;
-		
-								const infoText = get.plainText(lib.translate[skillName + "_info"] || "");
-								if (skills.includes(skillName) || (infoText.includes("当你于出牌阶段") && !infoText.includes("当你于出牌阶段外"))) {
-									list.add(name);
-									map[name] = map[name] || [];
-									map[name].push(skillName);
-									skills.add(skillName);
+						const skills2 = [];
+						const phaseUseEvent = event.getParent("chooseToUse") || event.getParent(2);
+						const allList = lib.skill.xinxhjpingjian.getCharacterList();
+						for (const name2 of allList) {
+							if (name2.includes("zuoci") || name2.includes("xushao")) {
+								continue;
+							}
+							const characterSkills = get.character(name2, 3);
+							if (!Array.isArray(characterSkills)) {
+								continue;
+							}
+							for (const skill of characterSkills) {
+								if (skill === "xinxhjpingjian" || skill === "pingjian") {
 									continue;
 								}
-		
-								const list2 = [skillName];
-								game.expandSkills(list2);
-								for (let k = 0; k < list2.length; k++) {
-									const innerSkill = list2[k];
-									const info = lib.skill[innerSkill];
-		
-									if (get.is.zhuanhuanji(innerSkill, player)) continue;
-									if (!info || !info.enable || info.charlotte || info.limited || info.juexingji || info.hiddenSkill || info.dutySkill || (info.zhuSkill && !player.isZhu2())) continue;
-		
-									const enables = Array.isArray(info.enable) ? info.enable : [info.enable];
-									if (enables.includes("phaseUse") || enables.includes("chooseToUse")) {
-										if (info.ai && (info.ai.combo || info.ai.notemp || info.ai.neg)) continue;
-										if (info.init || info.onChooseToUse) continue;
-		
-										if (info.filter) {
+								if (player.hasSkill(skill, null, null, false)) {
+									continue;
+								}
+								if (get.is.locked(skill, player)) {
+									continue;
+								}
+								if (skills2.includes(skill)) {
+									list.add(name2);
+									skills2.add(skill);
+									continue;
+								}
+								const baseInfo = lib.skill[skill];
+								const skillInfoText = get.plainText(lib.translate[`${skill}_info`] || "");
+								if (
+									baseInfo &&
+									!get.is.zhuanhuanji(skill, player) &&
+									!baseInfo.charlotte &&
+									!baseInfo.limited &&
+									!baseInfo.juexingji &&
+									!baseInfo.hiddenSkill &&
+									!baseInfo.dutySkill &&
+									!(baseInfo.zhuSkill && !player.isZhu2()) &&
+									!(baseInfo.ai && (baseInfo.ai.combo || baseInfo.ai.notemp || baseInfo.ai.neg)) &&
+									!baseInfo.init &&
+									skillInfoText.includes("当你于出牌阶段") &&
+									!skillInfoText.includes("当你于出牌阶段外")
+								) {
+									list.add(name2);
+									skills2.add(skill);
+									continue;
+								}
+								const expandedSkills = [skill];
+								game.expandSkills(expandedSkills);
+								for (const expandedSkill of expandedSkills) {
+									const skillInfo = lib.skill[expandedSkill];
+									if (get.is.zhuanhuanji(expandedSkill, player)) {
+										continue;
+									}
+									if (!skillInfo || !skillInfo.enable || skillInfo.charlotte || skillInfo.limited || skillInfo.juexingji || skillInfo.hiddenSkill || skillInfo.dutySkill || (skillInfo.zhuSkill && !player.isZhu2())) {
+										continue;
+									}
+									if (
+										skillInfo.enable === "phaseUse" ||
+										(Array.isArray(skillInfo.enable) && skillInfo.enable.includes("phaseUse")) ||
+										skillInfo.enable === "chooseToUse" ||
+										(Array.isArray(skillInfo.enable) && skillInfo.enable.includes("chooseToUse"))
+									) {
+										if (skillInfo.ai && (skillInfo.ai.combo || skillInfo.ai.notemp || skillInfo.ai.neg)) {
+											continue;
+										}
+										if (skillInfo.init || skillInfo.onChooseToUse) {
+											continue;
+										}
+										if (skillInfo.filter) {
 											try {
-												if (!info.filter(evt, player)) continue;
+												const bool = skillInfo.filter(phaseUseEvent, player);
+												if (!bool) {
+													continue;
+												}
 											} catch (e) {
 												continue;
 											}
-										} else if (info.viewAs && typeof info.viewAs !== "function") {
+										} else if (skillInfo.viewAs && typeof skillInfo.viewAs !== "function") {
 											try {
-												if (evt.filterCard && !evt.filterCard(info.viewAs, player, evt)) continue;
-												if (info.viewAsFilter && info.viewAsFilter(player) === false) continue;
+												if (phaseUseEvent.filterCard && !phaseUseEvent.filterCard(skillInfo.viewAs, player, phaseUseEvent)) {
+													continue;
+												}
+												if (skillInfo.viewAsFilter && skillInfo.viewAsFilter(player) === false) {
+													continue;
+												}
 											} catch (e) {
 												continue;
 											}
 										}
-		
-										list.add(name);
-										map[name] = map[name] || [];
-										map[name].push(skillName);
-										skills.add(skillName);
+										list.add(name2);
+										skills2.add(skill);
 										break;
 									}
 								}
-								if (list.length > 2) break;
 							}
-							if (list.length > 2) break;
-						}
-		
-						if (!skills.length) return;
-						event.list = list;
-		
-						const result = await player.chooseControl(skills)
-							.set("dialog", ["评鉴：请选择尝试发动的技能", [list, "character"]])
-							.forResult();
-		
-						if (result.control) {
-							const chosenSkill = result.control;
-							player.addTempSkills(chosenSkill,'phaseUseAfter');
-							//player.addTempSkill("xinxhjpingjian_check");
-							//player.markAuto("xinxhjpingjian_check", [chosenSkill]);
-							const selectedName = event.list.find(name => lib.character[name][3].includes(chosenSkill));
-							if (selectedName) {
-								game.broadcastAll((player, name) => player.tempname.add(name), player, selectedName);
-							}
-						}
-					},
-					ai: { order: 12, result: { player: 1 } },
-				}, */
-			}
-		},
-		xinxhjpingjian_use: {
-			audio: "xinxshiren",
-			enable: "phaseUse",
-			usable: 1,
-			sourceSkill: "xinxhjpingjian",
-			prompt: () => lib.translate.xinxhjpingjian_info,
-			async content(event, trigger, player) {
-
-				if (Object.keys(player.storage.xinxhjpingjian_check)?.length) {
-					Object.keys(player.storage.xinxhjpingjian_check).forEach(skill => {
-						player.removeSkill(skill);
-						const names = player.tempname && player.tempname.filter(i => get.character(i, 3)?.includes(skill));
-						if (names) {
-							get.nameList(player).forEach(name => {
-								const { tempname } = get.character(name);
-								if (tempname && Array.isArray(tempname)) {
-									names.removeArray(tempname);
-								}
-							});
-							game.broadcastAll((player, names) => player.tempname.removeArray(names), player, names);
-						}
-						delete player.storage.xinxhjpingjian_check[skill];
-					});
-				}
-
-				const list = [];
-				const skills = [];
-				const map = {};
-				const evt = event.getParent(2);
-
-				if (!_status.characterlist) {
-					game.initCharacterList();
-				}
-				const allList = _status.characterlist.slice(0);
-				game.countPlayer(function (current) {
-					if (current.name && lib.character[current.name] && current.name.indexOf("gz_shibing") != 0 && current.name.indexOf("gz_jun_") != 0) {
-						allList.add(current.name);
-					}
-					if (current.name1 && lib.character[current.name1] && current.name1.indexOf("gz_shibing") != 0 && current.name1.indexOf("gz_jun_") != 0) {
-						allList.add(current.name1);
-					}
-					if (current.name2 && lib.character[current.name2] && current.name2.indexOf("gz_shibing") != 0 && current.name2.indexOf("gz_jun_") != 0) {
-						allList.add(current.name2);
-					}
-				});
-				allList.randomSort();
-
-				// ================= 筛选技能 =================
-				for (let i = 0; i < allList.length; i++) {
-					const name = allList[i];
-					if (name.indexOf("zuoci") != -1 || name.indexOf("xushao") != -1) {
-						continue;
-					}
-					const skills2 = lib.character[name][3];
-					for (let j = 0; j < skills2.length; j++) {
-						/*  if (player.getStorage("xinxhjpingjian").includes(skills2[j])) {
-							 continue;
-						 } */
-						if (player.hasSkill(skills2[j], null, null, false)) {
-							continue;
-						}
-						if (get.is.locked(skills2[j], player)) {
-							continue;
-						}
-						const infoText = get.plainText(lib.translate[skills2[j] + "_info"] || "");
-						if (skills.includes(skills2[j]) || (infoText.includes("当你于出牌阶段") && !infoText.includes("当你于出牌阶段外"))) {
-							list.add(name);
-							map[name] ??= [];
-							map[name].push(skills2[j]);
-							skills.add(skills2[j]);
-							continue;
-						}
-						const list2 = [skills2[j]];
-						game.expandSkills(list2);
-						for (let k = 0; k < list2.length; k++) {
-							const info = lib.skill[list2[k]];
-							if (get.is.zhuanhuanji(list2[k], player)) {
-								continue;
-							}
-							if (!info || !info.enable || info.charlotte || info.limited || info.juexingji || info.hiddenSkill || info.dutySkill || (info.zhuSkill && !player.isZhu2())) {
-								continue;
-							}
-							if (info.enable == "phaseUse" || (Array.isArray(info.enable) && info.enable.includes("phaseUse")) || info.enable == "chooseToUse" || (Array.isArray(info.enable) && info.enable.includes("chooseToUse"))) {
-								if (info.ai && (info.ai.combo || info.ai.notemp || info.ai.neg)) {
-									continue;
-								}
-								if (info.init || info.onChooseToUse) {
-									continue;
-								}
-								if (info.filter) {
-									try {
-										const bool = info.filter(evt, player);
-										if (!bool) {
-											continue;
-										}
-									} catch (e) {
-										continue;
-									}
-								} else if (info.viewAs && typeof info.viewAs != "function") {
-									try {
-										if (evt.filterCard && !evt.filterCard(info.viewAs, player, evt)) {
-											continue;
-										}
-										if (info.viewAsFilter && info.viewAsFilter(player) == false) {
-											continue;
-										}
-									} catch (e) {
-										continue;
-									}
-								}
-								list.add(name);
-								if (!map[name]) {
-									map[name] = [];
-								}
-								map[name].push(skills2[j]);
-								skills.add(skills2[j]);
+							if (list.length > 2) {
 								break;
 							}
 						}
-					}
-					if (list.length > 2) {
-						break;
-					}
-				}
-
-				if (!skills.length) return;
-				event.list = list;
-				const result = await player.chooseControl(skills)
-					.set("dialog", ["评鉴：请选择尝试发动的技能", [list, "character"]])
-					.forResult();
-				if (result.control) {
-					player.markAuto("xinxhjpingjian", [result.control]);
-					player.addTempSkill(result.control);
-					player.storage.xinxhjpingjian_check[result.control] = "phaseUse";
-					const selectedName = event.list.find(name => lib.character[name][3].includes(result.control));
-					if (selectedName) {
-						game.broadcastAll((player, name) => player.tempname.add(name), player, selectedName);
-					}
-				}
-			},
-			ai: { order: 12, result: { player: 1 } },
-		},
-		xinxhjpingjian_check: {
-			charlotte: true,
-			trigger: { player: ["useSkill", "logSkillBegin"] },
-			sourceSkill: "xinxhjpingjian",
-			filter(event, player) {
-				const info = get.info(event.skill);
-				if (info && info.charlotte) {
-					return false;
-				}
-				const skill = get.sourceSkillFor(event);
-				return player.storage.xinxhjpingjian_check[skill];
-			},
-			direct: true,
-			firstDo: true,
-			priority: Infinity,
-			async content(event, trigger, player) {
-				const skill = get.sourceSkillFor(trigger);
-				player.removeSkill(skill);
-				const names = player.tempname && player.tempname.filter(i => get.character(i, 3)?.includes(skill));
-				if (names) {
-					get.nameList(player).forEach(name => {
-						const { tempname } = get.character(name);
-						if (tempname && Array.isArray(tempname)) {
-							names.removeArray(tempname);
+						if (!skills2.length) {
+							return;
 						}
-					});
-					game.broadcastAll((player, names) => player.tempname.removeArray(names), player, names);
-				}
-				delete player.storage.xinxhjpingjian_check[skill];
-			},
-			group: "xinxhjpingjian_check2",
-		},
-		xinxhjpingjian_check2: {
-			charlotte: true,
-			trigger: {
-				player: ["phaseZhunbeiEnd", "phaseUseEnd", "damageEnd", "phaseJieshuBegin", 'phaseEnd', 'phaseBegin']
-			},
-			sourceSkill: "xinxhjpingjian",
-			filter(event, player) {
-				return Object.keys(player.storage.xinxhjpingjian_check).find(function (skill) {
-					if (event.name != "damage") {
-						return player.storage.xinxhjpingjian_check[skill] == event.name;
-					}
-					return player.storage.xinxhjpingjian_check[skill] == event;
-				});
-			},
-			direct: true,
-			lastDo: true,
-			priority: -Infinity,
-			async content(event, trigger, player) {
-				const skills = Object.keys(player.storage.xinxhjpingjian_check).filter(function (skill) {
-					if (trigger.name != "damage") {
-						return player.storage.xinxhjpingjian_check[skill] == trigger.name;
-					}
-					return player.storage.xinxhjpingjian_check[skill] == trigger;
-				});
-				player.removeSkill(skills);
-				const names = player.tempname && player.tempname.filter(i => skills.some(skill => get.character(i, 3)?.includes(skill)));
-				if (names) {
-					get.nameList(player).forEach(name => {
-						const { tempname } = get.character(name);
-						if (tempname && Array.isArray(tempname)) {
-							names.removeArray(tempname);
+						event.list = list;
+						const result = await player
+							.chooseControl({ controls: skills2 })
+							.set("dialog", ["评荐：请选择尝试发动的技能", [list, "character"]])
+							.set("ai", () => {
+								const { controls } = get.event();
+								return controls.reduce((a, b) => (get.skillRank(a, "inout") >= get.skillRank(b, "inout") ? a : b), controls[0]);
+							})
+							.forResult();
+						if (!result?.control) {
+							return;
 						}
-					});
-					game.broadcastAll((player, names) => player.tempname.removeArray(names), player, names);
-				}
-				for (const skill of skills) {
-					delete player.storage.xinxhjpingjian_check[skill];
-				}
+						player.addTempSkill(result.control);
+						player.storage.xinxhjpingjian_check[result.control] = {
+							event: "phaseUse",
+							triggerName: "phaseUseEnd",
+						};
+						const name = event.list.find(name2 => get.character(name2, 3)?.includes(result.control));
+						if (name) {
+							game.broadcastAll((player2, name2) => (player2.tempname ??= []).add(name2), player, name);
+						}
+					},
+					ai: {
+						order: 12,
+						result: {
+							player: 1,
+						},
+					},
+				},
+				check: {
+					charlotte: true,
+					trigger: { player: ["useSkill", "logSkillBegin"] },
+					sourceSkill: "xinxhjpingjian",
+					filter(event, player) {
+						const info = get.info(event.skill);
+						if (info && info.charlotte) {
+							return false;
+						}
+						const skill = get.sourceSkillFor(event);
+						return Boolean(player.storage.xinxhjpingjian_check?.[skill]);
+					},
+					direct: true,
+					firstDo: true,
+					priority: Infinity,
+					async content(event, trigger, player) {
+						const skill = get.sourceSkillFor(trigger);
+						lib.skill.xinxhjpingjian.clearTempSkills(player, [skill]);
+					},
+					group: "xinxhjpingjian_check2",
+				},
+				check2: {
+					charlotte: true,
+					trigger: {
+						player: ["phaseUseEnd", "phaseZhunbeiBegin", "phaseJieshuBegin", "damageEnd"],
+						source: "damageSource",
+					},
+					sourceSkill: "xinxhjpingjian",
+					filter(event, player, name) {
+						const storage = player.storage.xinxhjpingjian_check;
+						if (!storage) {
+							return false;
+						}
+						return Object.keys(storage).some(skill => {
+							const info = storage[skill];
+							if (!info || info.triggerName !== name) {
+								return false;
+							}
+							if (event.name !== "damage") {
+								return info.event === event.name;
+							}
+							return info.event === event;
+						});
+					},
+					direct: true,
+					lastDo: true,
+					priority: -Infinity,
+					async content(event, trigger, player) {
+						const storage = player.storage.xinxhjpingjian_check;
+						if (!storage) {
+							return;
+						}
+						const name = event.triggername;
+						const skills2 = Object.keys(storage).filter(skill => {
+							const info = storage[skill];
+							if (!info || info.triggerName !== name) {
+								return false;
+							}
+							if (trigger.name !== "damage") {
+								return info.event === trigger.name;
+							}
+							return info.event === trigger;
+						});
+						lib.skill.xinxhjpingjian.clearTempSkills(player, skills2);
+					},
+				},
+			},
+			ai: {
+				threaten: 5,
 			},
 		},
 		//星张郃
@@ -20325,7 +20512,7 @@ export let info = {
 				return true;
 			},
 			async content(event, trigger, player) {
-				if (trigger.player.getRoundHistory('useCard', evt => get.type(evt.card) === 'equip').indexOf(trigger) === 0) {
+				if (trigger.player.getAllHistory('useCard', evt => get.type(evt.card) === 'equip').indexOf(trigger) === 0) {
 					await player.draw();
 				}
 				if (player.getStorage("xinxhjsanchen") === true) {

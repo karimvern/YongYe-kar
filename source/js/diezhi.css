@@ -1,0 +1,83 @@
+/* ==========================================================================
+ * 永夜之境 · 叠置牌右键详情（图四小卡面区）样式表
+ * 仅作用于右键/长按卡牌弹出的简介窗（get.nodeintro），不影响卡面与其他区域
+ * ========================================================================== */
+
+.xinxqp-intro-section {
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: 1px solid rgba(246, 212, 134, 0.32);
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.xinxqp-intro-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 0 6px 4px;
+	font-family: "yuanli", "STHeiti", "Microsoft YaHei", sans-serif;
+	font-size: 14px;
+	color: #ffe8ad;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.xinxqp-intro-header-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-weight: 700;
+}
+
+.xinxqp-intro-count {
+	display: inline-block;
+	padding: 0 6px;
+	border-radius: 999px;
+	font-size: 11px;
+	line-height: 16px;
+	color: #d8f6ff;
+	background: rgba(30, 62, 92, 0.78);
+	border: 1px solid rgba(126, 232, 255, 0.45);
+}
+
+.xinxqp-intro-order-hint {
+	font-size: 11px;
+	color: rgba(235, 235, 240, 0.75);
+}
+
+.xinxqp-intro-cards {
+	position: relative;
+}
+
+.xinxqp-intro-card-wrap {
+	position: relative;
+}
+
+.xinxqp-intro-card-index {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	z-index: 8;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 3px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 16px;
+	text-align: center;
+	color: #fff6dc;
+	background: rgba(18, 28, 46, 0.88);
+	border: 1px solid rgba(246, 212, 134, 0.8);
+	pointer-events: none;
+	box-sizing: border-box;
+}
+
+.xinxqp-intro-rule {
+	margin: 4px 6px 2px;
+	font-size: 12px;
+	line-height: 1.45;
+	color: rgba(232, 236, 244, 0.86);
+	text-align: left;
+}

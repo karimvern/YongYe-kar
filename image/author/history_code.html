@@ -193,12 +193,34 @@
             color: #e0e0e0;
         }
 
-        /* --- 本次更新武将牌 --- */
-        /* 方正行楷（游戏自带的 xingkai 字体） */
+        /* --- 本次更新武将牌（仿游戏内武将菜单 newstyle 样式） --- */
+        /* 游戏自带字体：方正行楷（武将名）、黄草（势力）、新魏（体力数字） */
         @font-face {
             font-family: "FZXingKai";
             src: url("../../../../font/xingkai.woff2") format("woff2");
             font-display: swap;
+        }
+
+        @font-face {
+            font-family: "NonameHuangCao";
+            src: url("../../../../font/huangcao.woff2") format("woff2");
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "NonameXinWei";
+            src: url("../../../../font/xinwei.woff2") format("woff2");
+            font-display: swap;
+        }
+
+        :root {
+            --char-name-font: "FZXingKai", "NonameXinWei", "方正行楷_GBK", "方正行楷", "STXingkai", "华文行楷", "KaiTi", "楷体", serif;
+            --char-group-font: "NonameHuangCao", "NonameXinWei", "FZXingKai", serif;
+            --char-hp-font: "NonameXinWei", "STXinwei", "华文新魏", serif;
+            --hp-high-img: url("../../../../theme/style/hp/image/xinround1.png");
+            --hp-mid-img: url("../../../../theme/style/hp/image/xinround2.png");
+            --hp-low-img: url("../../../../theme/style/hp/image/xinround3.png");
+            --hp-shield-img: url("../../../../theme/style/hp/image/shield.png");
         }
 
         .version-chars {
@@ -210,53 +232,268 @@
             border-top: 1px dashed rgba(255, 255, 255, 0.18);
         }
 
-        /* 单张牌：图片 + 名字叠层 */
+        /* 单张武将牌：与游戏内 .button.character.newstyle 一致的叠层结构 */
         .version-chars .char-item {
             position: relative;
             width: 104px;
+            aspect-ratio: 350 / 464;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
             cursor: zoom-in;
-            transition: transform 0.15s;
+            user-select: none;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
         }
 
         .version-chars .char-item:hover {
             transform: translateY(-4px) scale(1.04);
-        }
-
-        .version-chars .char-item:hover img {
             border-color: #ffd700;
             box-shadow: 0 8px 18px rgba(255, 215, 0, 0.35);
         }
 
-        .version-chars img {
+        .version-chars .char-item img {
             display: block;
-            width: 104px;
-            aspect-ratio: 350 / 464;
+            width: 100%;
+            height: 100%;
             object-fit: cover;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
-            transition: box-shadow 0.15s, border-color 0.15s;
         }
 
-        /* 名字：左上角竖排，方正行楷 + #54BCD9 外描边 */
+        /* 左上角竖排名字：支持前缀配色 + 势力边框描边 */
         .version-chars .char-name {
             position: absolute;
-            left: 8px;
-            top: 9px;
+            left: 6px;
+            top: 8px;
             writing-mode: vertical-rl;
             -webkit-writing-mode: vertical-rl;
-            max-height: 128px;
-            overflow: hidden;
+            max-height: calc(100% - 14px);
+            overflow: visible;
             white-space: nowrap;
-            font-family: "FZXingKai", "方正行楷_GBK", "方正行楷", "STXingkai", "华文行楷", "xinwei", "KaiTi", "楷体", serif;
-            font-size: 20px;
+            font-family: var(--char-name-font);
+            font-size: 21px;
             line-height: 1;
             letter-spacing: 1px;
             color: #fff;
-            text-shadow:
-                0.5px 0 0 rgba(84, 188, 217, 0.7), -0.5px 0 0 rgba(84, 188, 217, 0.7),
-                0 0.5px 0 rgba(84, 188, 217, 0.7), 0 -0.5px 0 rgba(84, 188, 217, 0.7);
+            text-shadow: black 0 0 2px;
             pointer-events: none;
+        }
+
+        .version-chars .char-name.long {
+            top: 6px;
+            font-size: 19px;
+            letter-spacing: 0.5px;
+        }
+
+        .version-chars .char-name.xlong {
+            top: 5px;
+            font-size: 16px;
+            letter-spacing: 0;
+        }
+
+        /* 右上角势力标志：草书 + 势力发光 */
+        .version-chars .char-group {
+            position: absolute;
+            right: 6px;
+            top: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            font-family: var(--char-group-font);
+            font-size: 22px;
+            line-height: 22px;
+            color: #fff;
+            text-shadow: black 0 0 2px;
+            pointer-events: none;
+        }
+
+        .version-chars .char-group > div {
+            position: relative;
+            line-height: 20px;
+            text-align: right;
+        }
+
+        .version-chars .char-group.double-group {
+            font-size: 17px;
+            gap: 2px;
+        }
+
+        .version-chars .char-group.double-group > div {
+            line-height: 16px;
+        }
+
+        /* 右下角体力（勾玉 + 数字 + 可选护甲） */
+        .version-chars .char-hp {
+            position: absolute;
+            right: 6px;
+            bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 3px;
+            pointer-events: none;
+        }
+
+        .version-chars .char-hp .hp-icon {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .version-chars .char-hp[data-condition="high"] .hp-icon:not(.shield) {
+            background-image: var(--hp-high-img);
+        }
+
+        .version-chars .char-hp[data-condition="mid"] .hp-icon:not(.shield) {
+            background-image: var(--hp-mid-img);
+        }
+
+        .version-chars .char-hp[data-condition="low"] .hp-icon:not(.shield) {
+            background-image: var(--hp-low-img);
+        }
+
+        .version-chars .char-hp .hp-icon.shield {
+            background-image: var(--hp-shield-img);
+            margin-left: 2px;
+        }
+
+        /* 默认纯色球兜底（当本体使用 default 体力样式时） */
+        .version-chars .char-hp.hp-style-default .hp-icon {
+            width: 10px;
+            height: 10px;
+            border-radius: 100%;
+            background-image: none !important;
+            box-shadow: rgba(0, 0, 0, 0.2) 1px -1px 2px inset, rgba(255, 255, 255, 0.15) -1px 1px 5px inset;
+            filter: brightness(1.5);
+        }
+
+        .version-chars .char-hp.hp-style-default[data-condition="high"] .hp-icon:not(.shield) {
+            background: rgba(57, 123, 4, 1);
+            border: 1px solid rgba(39, 79, 7, 1);
+        }
+
+        .version-chars .char-hp.hp-style-default[data-condition="mid"] .hp-icon:not(.shield) {
+            background: rgba(166, 140, 6, 1);
+            border: 1px solid rgba(79, 64, 7, 1);
+        }
+
+        .version-chars .char-hp.hp-style-default[data-condition="low"] .hp-icon:not(.shield) {
+            background: rgba(148, 27, 27, 1);
+            border: 1px solid rgba(79, 7, 7, 1);
+        }
+
+        .version-chars .char-hp.hp-style-default .hp-icon.shield {
+            background: rgba(63, 119, 173, 1);
+            border: 1px solid rgba(31, 82, 131, 1);
+        }
+
+        .version-chars .char-hp .hp-text {
+            font-family: var(--char-hp-font);
+            font-size: 20px;
+            line-height: 1;
+            color: #fff;
+            text-shadow: black 0 0 2px, black 0 0 3px;
+        }
+
+        /* 无名杀 data-nature 描边与发光（与本体 layout.css 及永夜之境自定义势力一致） */
+        .version-chars [data-nature="fire"] {
+            text-shadow: black 0 0 1px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 5px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 20px;
+        }
+        .version-chars [data-nature="firemm"] {
+            text-shadow: black 0 0 1px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="orange"] {
+            text-shadow: rgba(255, 120, 0, 1) 0 0 2px, rgba(255, 120, 0, 1) 0 0 5px, rgba(255, 120, 0, 1) 0 0 10px, rgba(255, 120, 0, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="orangemm"] {
+            text-shadow: rgba(255, 120, 0, 1) 0 0 2px, rgba(255, 120, 0, 1) 0 0 2px, rgba(255, 120, 0, 1) 0 0 2px, rgba(255, 120, 0, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="metal"] {
+            text-shadow: black 0 0 1px, rgba(255, 203, 0, 1) 0 0 2px, rgba(255, 203, 0, 1) 0 0 5px, rgba(255, 203, 0, 1) 0 0 10px, rgba(255, 203, 0, 1) 0 0 10px;
+        }
+        .version-chars [data-nature="metalmm"] {
+            text-shadow: black 0 0 1px, rgba(255, 203, 0, 1) 0 0 2px, rgba(255, 203, 0, 1) 0 0 2px, rgba(255, 203, 0, 1) 0 0 2px, rgba(255, 203, 0, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="key"] {
+            text-shadow: rgba(203, 177, 255, 1) 0 0 2px, rgba(203, 177, 255, 1) 0 0 5px, rgba(203, 177, 255, 1) 0 0 10px, rgba(203, 177, 255, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="keymm"] {
+            text-shadow: rgba(203, 177, 255, 1) 0 0 2px, rgba(203, 177, 255, 1) 0 0 2px, rgba(203, 177, 255, 1) 0 0 2px, rgba(203, 177, 255, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="shen"] {
+            text-shadow: rgba(243, 171, 27, 1) 0 0 2px, rgba(243, 171, 27, 1) 0 0 5px, rgba(243, 171, 27, 1) 0 0 10px, rgba(243, 171, 27, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="shenmm"] {
+            text-shadow: rgba(243, 171, 27, 1) 0 0 2px, rgba(243, 171, 27, 1) 0 0 2px, rgba(243, 171, 27, 1) 0 0 2px, rgba(243, 171, 27, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="devil"] {
+            text-shadow: rgb(155, 34, 52) 0 0 2px, rgb(155, 34, 52) 0 0 5px, rgb(155, 34, 52) 0 0 10px, rgb(155, 34, 52) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="devilmm"] {
+            text-shadow: rgb(155, 34, 52) 0 0 2px, rgb(155, 34, 52) 0 0 2px, rgb(155, 34, 52) 0 0 2px, rgb(155, 34, 52) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="qun"] {
+            text-shadow: rgba(164, 164, 164, 1) 0 0 2px, rgba(164, 164, 164, 1) 0 0 5px, rgba(164, 164, 164, 1) 0 0 10px, rgba(164, 164, 164, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="qunmm"] {
+            text-shadow: rgba(164, 164, 164, 1) 0 0 2px, rgba(164, 164, 164, 1) 0 0 2px, rgba(164, 164, 164, 1) 0 0 2px, rgba(164, 164, 164, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="thunder"] {
+            text-shadow: rgba(100, 74, 139, 1) 0 0 2px, rgba(100, 74, 139, 1) 0 0 5px, rgba(100, 74, 139, 1) 0 0 10px, rgba(100, 74, 139, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="thundermm"] {
+            text-shadow: rgba(100, 74, 139, 1) 0 0 2px, rgba(100, 74, 139, 1) 0 0 2px, rgba(100, 74, 139, 1) 0 0 2px, rgba(100, 74, 139, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="kami"] {
+            text-shadow: rgba(90, 118, 99, 1) 0 0 2px, rgba(90, 118, 99, 1) 0 0 5px, rgba(90, 118, 99, 1) 0 0 10px, rgba(90, 118, 99, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="kamimm"] {
+            text-shadow: rgba(90, 118, 99, 1) 0 0 2px, rgba(90, 118, 99, 1) 0 0 2px, rgba(90, 118, 99, 1) 0 0 2px, rgba(90, 118, 99, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="wood"] {
+            text-shadow: rgba(57, 123, 4, 1) 0 0 2px, rgba(57, 123, 4, 1) 0 0 5px, rgba(57, 123, 4, 1) 0 0 10px, rgba(57, 123, 4, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="woodmm"] {
+            text-shadow: rgba(57, 123, 4, 1) 0 0 2px, rgba(57, 123, 4, 1) 0 0 2px, rgba(57, 123, 4, 1) 0 0 2px, rgba(57, 123, 4, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="water"] {
+            text-shadow: rgba(78, 117, 140, 1) 0 0 2px, rgba(78, 117, 140, 1) 0 0 5px, rgba(78, 117, 140, 1) 0 0 10px, rgba(78, 117, 140, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="watermm"] {
+            text-shadow: rgba(78, 117, 140, 1) 0 0 2px, rgba(78, 117, 140, 1) 0 0 2px, rgba(78, 117, 140, 1) 0 0 2px, rgba(78, 117, 140, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="soil"] {
+            text-shadow: rgba(128, 59, 2, 1) 0 0 2px, rgba(128, 59, 2, 1) 0 0 5px, rgba(128, 59, 2, 1) 0 0 10px, rgba(128, 59, 2, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="soilmm"] {
+            text-shadow: rgba(128, 59, 2, 1) 0 0 2px, rgba(128, 59, 2, 1) 0 0 2px, rgba(128, 59, 2, 1) 0 0 2px, rgba(128, 59, 2, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="gray"],
+        .version-chars [data-nature="ice"] {
+            text-shadow: rgba(213, 194, 179, 1) 0 0 2px, rgba(213, 194, 179, 1) 0 0 5px, rgba(213, 194, 179, 1) 0 0 10px, rgba(213, 194, 179, 1) 0 0 10px, black 0 0 1px;
+        }
+        .version-chars [data-nature="graymm"],
+        .version-chars [data-nature="icemm"] {
+            text-shadow: rgba(213, 194, 179, 1) 0 0 2px, rgba(213, 194, 179, 1) 0 0 2px, rgba(213, 194, 179, 1) 0 0 2px, rgba(213, 194, 179, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="black"],
+        .version-chars [data-nature="blackmm"] {
+            text-shadow: rgba(0, 0, 0, 0.65) 0 0 2px, rgba(0, 0, 0, 0.65) 0 0 2px, rgba(0, 0, 0, 0.65) 0 0 2px, black 0 0 1px;
+        }
+        /* 永夜之境自定义势力：xinx (#54BCD9) / xing (#8abcd1) */
+        .version-chars [data-nature="xinx"] {
+            text-shadow: black 0 0 1px, rgba(84, 188, 217, 1) 0 0 2px, rgba(84, 188, 217, 1) 0 0 5px, rgba(84, 188, 217, 1) 0 0 10px, rgba(84, 188, 217, 1) 0 0 10px;
+        }
+        .version-chars [data-nature="xinxmm"] {
+            text-shadow: black 0 0 1px, rgba(84, 188, 217, 1) 0 0 2px, rgba(84, 188, 217, 1) 0 0 2px, rgba(84, 188, 217, 1) 0 0 2px, rgba(84, 188, 217, 1) 0 0 2px, black 0 0 1px;
+        }
+        .version-chars [data-nature="xing"] {
+            text-shadow: black 0 0 1px, rgba(138, 188, 209, 1) 0 0 2px, rgba(138, 188, 209, 1) 0 0 5px, rgba(138, 188, 209, 1) 0 0 10px, rgba(138, 188, 209, 1) 0 0 10px;
+        }
+        .version-chars [data-nature="xingmm"] {
+            text-shadow: black 0 0 1px, rgba(138, 188, 209, 1) 0 0 2px, rgba(138, 188, 209, 1) 0 0 2px, rgba(138, 188, 209, 1) 0 0 2px, rgba(138, 188, 209, 1) 0 0 2px, black 0 0 1px;
         }
 
         /* 点击放大预览 */
@@ -371,7 +608,54 @@
     <div class="container">
         <h1 class="main-title">永夜之境 更新日志</h1>
 
+        <script>
+            /* ============================================================
+             *  每个版本要展示的武将牌：版本号 -> [武将id, 显示名字] 或 '武将id'
+             *  - 自动读取游戏内武将数据（前缀着色、势力、边框色、体力/护甲），
+             *    与游戏内武将菜单保持一致（不显示 SSS 评分）。
+             *  - 支持写法：
+             *      'xinxzhu_yeshunguang'
+             *      ['xinxzhu_yeshunguang', '逐叶瞬光']
+             *      ['xinxzhu_yeshunguang', '逐叶瞬光', { group: 'qun', groupBorder: 'xinx', hp: 4 }]
+             * ============================================================ */
+            const VERSION_CHARACTERS = {
+                'v1.43': [
+                    'xinx_laiwanting',
+                    'xinx_hun',
+                    'xinx_xin',
+                    'xinxzhu_yeshunguang',
+
+                    'fyrhl_chendao',
+                    'fyrht_zhugeliang',
+                ],
+                // 'v1.41': [['xinx_zhenzhu', '真珠'], 'xinx_shajinxl'],
+            };
+        </script>
+        
         <!-- 最新版本放在最上面 -->
+
+        <!-- === 版本块开始 v1.43 === -->
+        <div class="version-card">
+            <div class="version-header">
+                <span class="version-num">v1.43</span>
+                <span class="version-date">2027-01-30</span>
+            </div>
+
+            <div class="log-content">
+                <p>——————— <span class="tail-anim">杏</span> 更新内容 ———————</p>
+                <ul>
+                    <li><span class="tag tag-new">新增</span> <b>永夜之始</b>：莱万汀、魂、心、逐叶瞬光。</li>
+                    <li><span class="tag tag-new">新增</span> <b>杏雅三国</b>：。</li>
+                    <li><span class="tag tag-new">新增</span>
+                        <b>风雨如晦</b>：泠陈到、廷诸葛亮。
+                    </li>
+                    <li><span class="tag tag-fix">修复</span>MVP结算多形态武将显示；阿哈【愚人】；规范重写代码：雨法正【睚眦】、海瑟音【暗流】、廷曹操【欲烈】、昔涟【漪涟】等。</li>
+                    <li><span class="tag tag-opt">削弱</span>千冶·刃、云墨丹心、海瑟音、欢愉穹。</li>
+                    <li><span class="tag tag-opt">优化</span>资料页美化、重构永夜将临模式、扩展列表支持拖拽和记忆上次打开位置。</li>
+                </ul>
+            </div>
+        </div>
+        <!-- === 版本块结束 === -->
 
         <!-- === 版本块开始 v1.42 === -->
         <div class="version-card">
@@ -754,28 +1038,510 @@
 
     <script>
         /* ============================================================
-         *  每个版本要展示的武将牌：版本号 -> [武将id, 显示名字]
-         *  图片文件放在扩展的 image 目录下，命名为 <武将id>.png
-         *  只写 '武将id' 也可以，那样只显示卡面不带名字
+         *  每个版本要展示的武将牌：版本号 -> [武将id, 显示名字] 或 '武将id'
+         *  - 自动读取游戏内武将数据（前缀着色、势力、边框色、体力/护甲），
+         *    与游戏内武将菜单保持一致（不显示 SSS 评分）。
+         *  - 支持写法：
+         *      'xinxzhu_yeshunguang'
+         *      ['xinxzhu_yeshunguang', '逐叶瞬光']
+         *      ['xinxzhu_yeshunguang', '逐叶瞬光', { group: 'qun', groupBorder: 'xinx', hp: 4 }]
          * ============================================================ */
-        const VERSION_CHARACTERS = {
-            'v1.42': [
-                ['xinx_yangyangxl', '秧秧·玄翎'],
-                ['xinx_aha', '阿哈'],
-                ['xinx_fuluoluo', '弗洛洛'],
-                ['xinx_younuo', '尤诺'],
-                ['xinxnew_xier', '希儿'],
-                ['xinx_jinxi', '今汐'],
-                ['xinx_busitu', '不死途'],
-                ['xinx_zuoci', '左慈'],
+        /* const VERSION_CHARACTERS = {
+            'v1.43': [
+                'xinx_laiwanting',
+                'xinx_hun',
+                'xinx_xin',
+                'xinxzhu_yeshunguang',
+
+                'fyrhl_chendao',
             ],
             // 'v1.41': [['xinx_zhenzhu', '真珠'], 'xinx_shajinxl'],
-        };
+        }; */
 
         // 武将牌图片所在目录（本页面在 image/author/ 下，武将牌在 image/ 下）
         const CHAR_IMAGE_DIR = '../';
+        const ROOT_DIR = '../../../../';
+        const HP_IMAGE_DIR = ROOT_DIR + 'theme/style/hp/image/';
 
-        document.addEventListener('DOMContentLoaded', function () {
+        // 势力默认译名与 nature（游戏外/独立预览兜底用）
+        const DEFAULT_GROUP_TRANSLATE = {
+            wei: '魏', shu: '蜀', wu: '吴', qun: '群', jin: '晋',
+            shen: '神', key: '键', western: '西', ye: '野', devil: '魔',
+            xinx: '穹', xing: '杏',
+        };
+        const DEFAULT_GROUP_NATURE = {
+            shen: 'shen', wei: 'water', shu: 'soil', wu: 'wood', qun: 'qun',
+            western: 'thunder', key: 'key', jin: 'thunder', ye: 'thunder', devil: 'devil',
+            xinx: 'xinx', xing: 'xing',
+        };
+
+        // 前缀样式表（合并本体常用前缀 + 永夜之境 precontent.js 自定义前缀，供游戏外预览兜底）
+        const DEFAULT_PREFIX_MAP = {
+            // 永夜之境自定义前缀
+            '杏': { color: '#03f7fe', nature: 'watermm', showName: '杏' },
+            '影': { color: '#7947ab', nature: 'keymm', showName: '影' },
+            '初': { color: '#00ffc1', nature: 'watermm', showName: '初' },
+            '逐': { color: '#ff7461', nature: 'thundermm', showName: '逐' },
+            '华': { color: '#82e0aa', nature: 'watermm', showName: '华' },
+            '玄蝶': { color: '#DE3F6C', nature: 'watermm', showName: '蝶' },
+            '廷': { color: '#696AB5', nature: 'thundermm', showName: '廷' },
+            '改': { color: '#BCE1DF', nature: 'thundermm', showName: '改' },
+            '白': { color: '#D2DADA', nature: 'watermm', showName: '白' },
+            '叶': { color: '#FFD700', nature: 'watermm', showName: '叶' },
+            '秀': { color: '#B3B0DE', nature: 'thundermm', showName: '秀' },
+            '雨': { color: '#B6C6EC', nature: 'watermm', showName: '雨' },
+            '正': { color: '#C482CE', nature: 'thundermm', showName: '正' },
+            '夏': { color: '#9FD1CE', nature: 'watermm', showName: '夏' },
+            'U': { color: '#59ACD9', nature: 'woodmm', showName: 'U' },
+            'Y': { color: '#44DA67', nature: 'watermm', showName: 'Y' },
+            '屑': { color: '#EB9395', nature: 'soilmm', showName: '屑' },
+            '糖': { color: '#FAFAFA', nature: 'soilmm', showName: '糖' },
+            '欢': { color: '#BF80DB', nature: 'soilmm', showName: '欢' },
+            '袍': { color: '#FBA2E2', nature: 'soilmm', showName: '袍' },
+            'ka': { color: '#97C3ED', nature: 'watermm', showName: 'ka' },
+            '晓': { color: '#F4F4C2', nature: 'watermm', showName: '晓' },
+            '泠': { color: '#69EBF2', nature: 'watermm', showName: '泠' },
+            // 无名杀本体常用前缀
+            '界': { color: '#fdd559', nature: 'soilmm' },
+            '谋': { color: '#def7ca', nature: 'woodmm' },
+            '武': { color: '#fd8359', nature: 'soilmm' },
+            '乐': { color: '#f7f4fc', nature: 'keymm' },
+            '神': { color: '#faecd1', nature: 'orangemm' },
+            '族': { color: '#ee9ac7', nature: 'firemm' },
+            '晋': { color: '#f3c5ff', nature: 'blackmm' },
+            '侠': { color: '#eeeeee', nature: 'qunmm' },
+            '梦': { color: '#6affe2', nature: 'watermm' },
+            '势': { color: '#fdd559', nature: 'soilmm' },
+            '星': { color: '#c3f9ff', nature: 'thundermm' },
+            '友': { color: '#def7ca', nature: 'woodmm' },
+            '汉': { color: '#faecd1', nature: 'orangemm' },
+            '闪': { color: '#fefedc', nature: 'metalmm' },
+            '骥': { color: '#c3f9ff', nature: 'thundermm' },
+            '将': { nature: 'firemm' },
+            '新杀': { color: '#fefedc', nature: 'metalmm', showName: '新' },
+            '手杀': { color: '#fefedc', nature: 'metalmm', showName: '手' },
+            'OL': { color: '#fefedc', nature: 'metalmm', showName: 'OL' },
+            'SP': { color: '#fefedc', nature: 'metalmm', showName: 'SP' },
+            '旧': { color: '#a4a4a4', nature: 'blackmm' },
+            '☆': { color: '#fdd559', nature: 'soilmm' },
+        };
+
+        // 离线直接双击 file:// 打开时的少量保底数据（仅在无法读取游戏和源码时使用）
+        const OFFLINE_CHAR_FALLBACK = {
+            xinx_laiwanting: { name: '杏莱万汀', prefix: '杏', group: 'qun', groupBorder: 'xinx', hp: 4 },
+            xinx_hun: { name: '杏魂', prefix: '杏', group: 'qun', groupBorder: 'xinx', hp: 4 },
+            xinx_xin: { name: '杏心', prefix: '杏', group: 'qun', groupBorder: 'xinx', hp: 4 },
+            xinxzhu_yeshunguang: { name: '逐叶瞬光', prefix: '逐', group: 'qun', groupBorder: 'xinx', hp: 4 },
+            fyrhl_chendao: { name: '泠陈到', prefix: '泠', group: 'shu', hp: 4 },
+        };
+
+        // 支持的图片型体力样式（无名杀 theme/style/hp/image/）
+        const IMAGE_HP_STYLES = new Set(['xinround', 'round', 'glass', 'xinglass', 'official', 'ol', 'emotion']);
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getGameHost() {
+            const candidates = [];
+            try { if (window.opener && window.opener !== window) candidates.push(window.opener); } catch (_) {}
+            try { if (window.parent && window.parent !== window) candidates.push(window.parent); } catch (_) {}
+            for (const win of candidates) {
+                try {
+                    if (win && win.lib && win.get && win.lib.character) {
+                        return win;
+                    }
+                } catch (_) {}
+            }
+            return null;
+        }
+
+        // 同步游戏内的字体和体力样式设置
+        function syncHostAppearance(host) {
+            if (!host || !host.lib || !host.lib.config) return 'xinround';
+            const cfg = host.lib.config;
+            const rootStyle = document.documentElement.style;
+            const knownFonts = ['huangcao', 'motoyamaru', 'shousha', 'xiaozhuan', 'xingkai', 'xinwei', 'yuanli'];
+
+            function registerFontIfNeeded(fontKey) {
+                if (!fontKey || fontKey === 'default') return null;
+                if (knownFonts.includes(fontKey)) {
+                    const family = 'NonameDynamic_' + fontKey;
+                    const styleEl = document.createElement('style');
+                    styleEl.textContent = `@font-face { font-family: "${family}"; src: url("${ROOT_DIR}font/${fontKey}.woff2") format("woff2"); font-display: swap; }`;
+                    document.head.appendChild(styleEl);
+                    return `"${family}"`;
+                }
+                return `"${fontKey}"`;
+            }
+
+            if (cfg.name_font && cfg.name_font !== 'xingkai') {
+                const fam = registerFontIfNeeded(cfg.name_font);
+                if (fam) rootStyle.setProperty('--char-name-font', `${fam}, "FZXingKai", "NonameXinWei", serif`);
+            }
+            if (cfg.identity_font && cfg.identity_font !== 'huangcao') {
+                const fam = registerFontIfNeeded(cfg.identity_font);
+                if (fam) rootStyle.setProperty('--char-group-font', `${fam}, "NonameHuangCao", "NonameXinWei", serif`);
+            }
+
+            const hpStyle = cfg.hp_style || 'xinround';
+            if (IMAGE_HP_STYLES.has(hpStyle)) {
+                rootStyle.setProperty('--hp-high-img', `url("${HP_IMAGE_DIR}${hpStyle}1.png")`);
+                rootStyle.setProperty('--hp-mid-img', `url("${HP_IMAGE_DIR}${hpStyle}2.png")`);
+                rootStyle.setProperty('--hp-low-img', `url("${HP_IMAGE_DIR}${hpStyle}3.png")`);
+                return hpStyle;
+            }
+            if (hpStyle === 'default') return 'default';
+            return 'xinround';
+        }
+
+        // 动态补充第三方/自定义势力的 data-nature 阴影规则
+        const injectedNatures = new Set([
+            'fire', 'orange', 'metal', 'key', 'shen', 'devil', 'qun',
+            'thunder', 'kami', 'wood', 'water', 'soil', 'gray', 'ice', 'black',
+            'xinx', 'xing',
+        ]);
+        function ensureNatureStyle(nature, host) {
+            if (!nature) return;
+            const raw = nature.replace(/m+$/, '');
+            if (!raw || injectedNatures.has(raw)) return;
+            injectedNatures.add(raw);
+            if (!host) return;
+            let cssText = '';
+            // 尝试从主窗口的动态样式表中复制对应 data-nature 规则
+            try {
+                for (const sheet of host.document.styleSheets) {
+                    let rules;
+                    try { rules = sheet.cssRules; } catch (_) { continue; }
+                    for (const rule of rules) {
+                        if (rule.selectorText && (
+                            rule.selectorText.includes(`data-nature="${raw}"`) ||
+                            rule.selectorText.includes(`data-nature="${raw}mm"`)
+                        )) {
+                            cssText += rule.cssText + '\n';
+                        }
+                    }
+                }
+            } catch (_) {}
+            if (!cssText && host.lib && host.lib.translate && host.lib.translate[raw + 'Color']) {
+                const colorVal = host.lib.translate[raw + 'Color'];
+                cssText = `
+                    .version-chars [data-nature="${raw}"] {
+                        text-shadow: black 0 0 1px, ${colorVal} 0 0 2px, ${colorVal} 0 0 5px, ${colorVal} 0 0 10px, ${colorVal} 0 0 10px;
+                    }
+                    .version-chars [data-nature="${raw}mm"] {
+                        text-shadow: black 0 0 1px, ${colorVal} 0 0 2px, ${colorVal} 0 0 2px, ${colorVal} 0 0 2px, ${colorVal} 0 0 2px, black 0 0 1px;
+                    }
+                `;
+            }
+            if (cssText) {
+                const styleEl = document.createElement('style');
+                styleEl.textContent = cssText;
+                document.head.appendChild(styleEl);
+            }
+        }
+
+        // 解析体力字段（支持数字、字符串 "3/4" / "3/4/1"、对象 { hp, maxHp, hujia } 或数组）
+        function parseHp(rawInfo) {
+            if (!rawInfo) return null;
+            let hp = null, maxHp = null, hujia = 0;
+            if (Array.isArray(rawInfo)) {
+                const field = rawInfo[2];
+                if (typeof field === 'number') {
+                    hp = field; maxHp = field;
+                } else if (typeof field === 'string') {
+                    const parts = field.split('/').map(s => s === 'Infinity' ? Infinity : Number(s));
+                    hp = parts[0];
+                    maxHp = parts.length > 1 && !Number.isNaN(parts[1]) ? parts[1] : hp;
+                    hujia = parts.length > 2 && !Number.isNaN(parts[2]) ? parts[2] : 0;
+                }
+            } else if (typeof rawInfo === 'object') {
+                if (typeof rawInfo.hp === 'string') {
+                    const parts = rawInfo.hp.split('/').map(s => s === 'Infinity' ? Infinity : Number(s));
+                    hp = parts[0];
+                    maxHp = parts.length > 1 && !Number.isNaN(parts[1]) ? parts[1] : hp;
+                    hujia = parts.length > 2 && !Number.isNaN(parts[2]) ? parts[2] : 0;
+                } else if (typeof rawInfo.hp === 'number') {
+                    hp = rawInfo.hp;
+                    maxHp = typeof rawInfo.maxHp === 'number' ? rawInfo.maxHp : hp;
+                }
+                if (typeof rawInfo.maxHp === 'number') maxHp = rawInfo.maxHp;
+                if (typeof rawInfo.hujia === 'number') hujia = rawInfo.hujia;
+            }
+            if (hp == null || Number.isNaN(hp)) return null;
+            if (maxHp == null || Number.isNaN(maxHp)) maxHp = hp;
+            return { hp, maxHp, hujia: hujia || 0 };
+        }
+
+        function formatNum(n) {
+            return n === Infinity ? '∞' : String(n);
+        }
+
+        // 构建前缀 <span>（独立模式/兜底用，支持复合前缀如 改泠 / 旧势 / U族）
+        function buildPrefixSpanHtml(prefix) {
+            if (!prefix) return '';
+            const direct = DEFAULT_PREFIX_MAP[prefix];
+            if (direct) {
+                const styleAttr = direct.color ? ` style="color:${direct.color}"` : '';
+                const natureAttr = direct.nature ? ` data-nature="${direct.nature}"` : '';
+                const label = direct.showName != null ? direct.showName : prefix;
+                return `<span${styleAttr}${natureAttr}>${escapeHtml(label)}</span>`;
+            }
+            // 处理“旧/改/U/谋 + 前缀”组合
+            for (const head of ['旧', '改', 'U', '谋']) {
+                if (prefix.startsWith(head) && prefix.length > head.length) {
+                    const rest = prefix.slice(head.length);
+                    if (DEFAULT_PREFIX_MAP[rest]) {
+                        return buildPrefixSpanHtml(head) + buildPrefixSpanHtml(rest);
+                    }
+                }
+            }
+            return `<span style="color:#ffffff">${escapeHtml(prefix)}</span>`;
+        }
+
+        function buildSlimNameHtml(fullName, prefixStr) {
+            if (!fullName) return '';
+            if (prefixStr) {
+                const prefixList = prefixStr.split('|');
+                const matched = [];
+                let rest = fullName;
+                while (prefixList.length) {
+                    const p = prefixList.shift();
+                    if (rest.startsWith(p)) {
+                        matched.push(p);
+                        rest = rest.slice(p.length);
+                        continue;
+                    }
+                    break;
+                }
+                if (matched.length) {
+                    return matched.map(buildPrefixSpanHtml).join('') + `<span>${escapeHtml(rest)}</span>`;
+                }
+            }
+            return escapeHtml(fullName);
+        }
+
+        // 当直接通过 http://localhost:8089 打开且无 opener 时，从扩展源文件加载角色定义和翻译
+        async function loadExtensionSourceData() {
+            if (location.protocol === 'file:') return null;
+            try {
+                const mod = await import('../../source/character/character.js');
+                const characters = mod.character || mod.default || {};
+                const translates = {};
+                const packFiles = ['xinx1.js', 'xinx2.js', 'xinxfenyu.js', 'xinxhuaijiu.js'];
+                await Promise.all(packFiles.map(async file => {
+                    try {
+                        const res = await fetch('../../source/character/' + file);
+                        if (!res.ok) return;
+                        const text = await res.text();
+                        const match = text.match(/\btranslate\s*:\s*\{/);
+                        if (!match) return;
+                        // 仅截取 translate 块（跳过注释与字符串，找到对应闭合花括号）
+                        let idx = match.index + match[0].length;
+                        let depth = 1;
+                        let inStr = null;
+                        let inLineComment = false;
+                        let inBlockComment = false;
+                        for (let i = idx; i < text.length && depth > 0; i++) {
+                            const ch = text[i];
+                            const next = text[i + 1];
+                            if (inLineComment) {
+                                if (ch === '\n') inLineComment = false;
+                                continue;
+                            }
+                            if (inBlockComment) {
+                                if (ch === '*' && next === '/') { inBlockComment = false; i++; }
+                                continue;
+                            }
+                            if (inStr) {
+                                if (ch === '\\') { i++; continue; }
+                                if (ch === inStr) inStr = null;
+                                continue;
+                            }
+                            if (ch === '/' && next === '/') { inLineComment = true; i++; continue; }
+                            if (ch === '/' && next === '*') { inBlockComment = true; i++; continue; }
+                            if (ch === '\'' || ch === '"' || ch === '`') {
+                                inStr = ch;
+                            } else if (ch === '{') {
+                                depth++;
+                            } else if (ch === '}') {
+                                depth--;
+                                if (depth === 0) {
+                                    const block = text.slice(idx, i);
+                                    const entryRe = /^\s*(?:['"]([^'"]+)['"]|([A-Za-z0-9_$\u00C0-\u024F]+))\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/gm;
+                                    let m;
+                                    while ((m = entryRe.exec(block)) !== null) {
+                                        const key = m[1] || m[2];
+                                        if (key && !(key in translates)) {
+                                            translates[key] = m[4].replace(/\\(['"\\])/g, '$1');
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                }));
+                return { characters, translates };
+            } catch (_) {
+                return null;
+            }
+        }
+
+        // 解析图片相对路径（兼容自定义 img 路径）
+        function resolveImageSrc(id, rawImg) {
+            if (typeof rawImg === 'string' && rawImg) {
+                if (/^(https?:|data:|blob:)/i.test(rawImg)) return rawImg;
+                if (rawImg.startsWith('ext:')) return ROOT_DIR + 'extension/' + rawImg.slice(4);
+                return ROOT_DIR + rawImg.replace(/^\//, '');
+            }
+            return CHAR_IMAGE_DIR + id + '.png';
+        }
+
+        // 解析单个武将卡渲染所需的全部数据（优先级：游戏内实时数据 > 扩展源文件 > 离线兜底）
+        function resolveCharacterDisplay(item, host, sourceData) {
+            let id, fallbackName = '', override = null;
+            if (Array.isArray(item)) {
+                id = item[0];
+                fallbackName = item[1] || '';
+                if (item[2] && typeof item[2] === 'object') override = item[2];
+            } else if (item && typeof item === 'object') {
+                id = item.id;
+                fallbackName = item.name || '';
+                override = item;
+            } else {
+                id = String(item);
+            }
+
+            let nameHtml = '';
+            let plainName = fallbackName || id;
+            let nameNature = '';
+            let groupNature = '';
+            let groups = []; // [{ text, nature }]
+            let hpInfo = null;
+            let imgSrc = CHAR_IMAGE_DIR + id + '.png';
+
+            // 1. 优先从游戏主窗口（opener / parent）直接读取实时数据
+            if (host && host.lib && host.get && host.lib.character && host.lib.character[id]) {
+                try {
+                    const info = host.get.character(id);
+                    const borderGroup = host.get.bordergroup(info) || info.groupBorder || info.group || info[1] || '';
+                    const rawNature = host.get.groupnature(borderGroup, 'raw') || DEFAULT_GROUP_NATURE[borderGroup] || '';
+                    ensureNatureStyle(rawNature, host);
+                    groupNature = rawNature;
+                    nameNature = rawNature ? rawNature + 'mm' : '';
+
+                    nameHtml = host.get.slimName(id) || escapeHtml(host.lib.translate[id] || fallbackName || id);
+                    plainName = host.lib.translate[id] || fallbackName || id;
+
+                    const doubleGroups = host.get.is && host.get.is.double ? host.get.is.double(id, true) : false;
+                    if (Array.isArray(doubleGroups) && doubleGroups.length) {
+                        groups = doubleGroups.map(g => {
+                            const gn = host.get.groupnature(g, 'raw') || DEFAULT_GROUP_NATURE[g] || '';
+                            ensureNatureStyle(gn, host);
+                            return { text: host.get.translation(g) || DEFAULT_GROUP_TRANSLATE[g] || g, nature: gn ? gn + 'mm' : '' };
+                        });
+                    } else if (info.group || info[1]) {
+                        const g = info.group || info[1];
+                        groups = [{ text: host.get.translation(g) || DEFAULT_GROUP_TRANSLATE[g] || g, nature: '' }];
+                    }
+
+                    hpInfo = {
+                        hp: typeof info.hp === 'number' ? info.hp : parseHp(info)?.hp,
+                        maxHp: typeof info.maxHp === 'number' ? info.maxHp : parseHp(info)?.maxHp,
+                        hujia: typeof info.hujia === 'number' ? info.hujia : (parseHp(info)?.hujia || 0),
+                    };
+                    if (hpInfo.hp == null || Number.isNaN(hpInfo.hp)) hpInfo = null;
+
+                    const rawImg = info.img || (Array.isArray(info.trashBin) && info.trashBin.find(s => typeof s === 'string' && /^(ext:|image\/|extension\/)/.test(s)));
+                    if (rawImg) imgSrc = resolveImageSrc(id, rawImg);
+                } catch (err) {
+                    console.warn('[更新日志] 读取游戏内武将数据失败：' + id, err);
+                }
+            }
+
+            // 2. 次选：通过 HTTP 读取扩展 source/character 源文件
+            if (!nameHtml && sourceData && sourceData.characters && sourceData.characters[id]) {
+                const raw = sourceData.characters[id];
+                const tr = sourceData.translates || {};
+                const group = Array.isArray(raw) ? raw[1] : raw.group;
+                const borderGroup = (!Array.isArray(raw) && raw.groupBorder) || group || '';
+                const rawNature = DEFAULT_GROUP_NATURE[borderGroup] || '';
+                groupNature = rawNature;
+                nameNature = rawNature ? rawNature + 'mm' : '';
+
+                const fullName = tr[id + '_ab'] || tr[id] || fallbackName || id;
+                const prefixStr = tr[id + '_prefix'] || '';
+                nameHtml = buildSlimNameHtml(fullName, prefixStr);
+                plainName = tr[id] || fallbackName || id;
+
+                if (!Array.isArray(raw) && Array.isArray(raw.doubleGroup) && raw.doubleGroup.length) {
+                    groups = raw.doubleGroup.map(g => ({
+                        text: DEFAULT_GROUP_TRANSLATE[g] || g,
+                        nature: DEFAULT_GROUP_NATURE[g] ? DEFAULT_GROUP_NATURE[g] + 'mm' : '',
+                    }));
+                } else if (group) {
+                    groups = [{ text: DEFAULT_GROUP_TRANSLATE[group] || group, nature: '' }];
+                }
+
+                hpInfo = parseHp(raw);
+                if (!Array.isArray(raw) && raw.img) imgSrc = resolveImageSrc(id, raw.img);
+            }
+
+            // 3. 离线 file:// 兜底
+            if (!nameHtml) {
+                const fb = OFFLINE_CHAR_FALLBACK[id];
+                if (fb) {
+                    const borderGroup = fb.groupBorder || fb.group || '';
+                    const rawNature = DEFAULT_GROUP_NATURE[borderGroup] || '';
+                    groupNature = rawNature;
+                    nameNature = rawNature ? rawNature + 'mm' : '';
+                    nameHtml = buildSlimNameHtml(fb.name, fb.prefix);
+                    plainName = fb.name;
+                    if (fb.group) groups = [{ text: DEFAULT_GROUP_TRANSLATE[fb.group] || fb.group, nature: '' }];
+                    hpInfo = parseHp(fb);
+                } else if (fallbackName) {
+                    // 尝试根据首字自动识别已知前缀
+                    let guessedPrefix = '';
+                    for (const key of Object.keys(DEFAULT_PREFIX_MAP).sort((a, b) => b.length - a.length)) {
+                        if (fallbackName.startsWith(key) && fallbackName.length > key.length) {
+                            guessedPrefix = key;
+                            break;
+                        }
+                    }
+                    nameNature = 'xinxmm';
+                    nameHtml = buildSlimNameHtml(fallbackName, guessedPrefix);
+                    plainName = fallbackName;
+                }
+            }
+
+            // 4. 应用手动覆写字段（如有）
+            if (override) {
+                if (override.group || override.groupBorder) {
+                    const bg = override.groupBorder || override.group || '';
+                    const rawNature = DEFAULT_GROUP_NATURE[bg] || groupNature;
+                    groupNature = rawNature;
+                    nameNature = rawNature ? rawNature + 'mm' : nameNature;
+                    if (override.group) {
+                        groups = [{ text: DEFAULT_GROUP_TRANSLATE[override.group] || override.group, nature: '' }];
+                    }
+                }
+                if (override.hp != null) hpInfo = parseHp(override);
+                if (override.customName) {
+                    nameHtml = buildSlimNameHtml(override.customName, override.prefix || '');
+                    plainName = override.customName;
+                }
+                if (override.img) imgSrc = resolveImageSrc(id, override.img);
+            }
+
+            return { id, imgSrc, nameHtml, plainName, nameNature, groupNature, groups, hpInfo };
+        }
+
+        document.addEventListener('DOMContentLoaded', async function () {
             const lightbox = document.getElementById('char-lightbox');
             const lightboxImg = lightbox.querySelector('img');
 
@@ -789,11 +1555,15 @@
                 lightboxImg.src = '';
             });
 
+            const host = getGameHost();
+            const hpStyle = syncHostAppearance(host);
+            const sourceData = host ? null : await loadExtensionSourceData();
+
             document.querySelectorAll('.version-card').forEach(card => {
                 const versionEl = card.querySelector('.version-num');
                 if (!versionEl) return;
 
-                // 版本号形如 "v1.42"
+                // 版本号形如 "v1.43"
                 const version = versionEl.textContent.trim();
                 const list = VERSION_CHARACTERS[version];
                 if (!list || !list.length) return;
@@ -802,16 +1572,18 @@
                 box.className = 'version-chars';
 
                 list.forEach(item => {
-                    const id = Array.isArray(item) ? item[0] : item;
-                    const name = Array.isArray(item) ? item[1] : '';
+                    const data = resolveCharacterDisplay(item, host, sourceData);
 
                     const wrap = document.createElement('div');
                     wrap.className = 'char-item';
+                    wrap.dataset.charId = data.id;
+                    // 阻止触发版本卡片的拖拽逻辑
+                    wrap.addEventListener('mousedown', e => e.stopPropagation());
 
                     const img = document.createElement('img');
-                    img.src = CHAR_IMAGE_DIR + id + '.png';
-                    img.alt = name || id;
-                    img.title = name || id;
+                    img.src = data.imgSrc;
+                    img.alt = data.plainName;
+                    img.title = data.plainName;
                     img.loading = 'lazy';
                     img.draggable = false; // 禁止浏览器原生图片拖拽
                     // 图片缺失时整张牌移除，避免出现裂图
@@ -819,20 +1591,69 @@
                         console.warn('[更新日志] 找不到武将牌图片：' + img.src);
                         wrap.remove();
                     };
-                    // 阻止触发卡片的拖拽逻辑
-                    img.addEventListener('mousedown', e => e.stopPropagation());
                     img.addEventListener('click', function (e) {
                         e.stopPropagation();
                         openLightbox(this.src);
                     });
                     wrap.appendChild(img);
 
-                    // 名字：左上角竖排
-                    if (name) {
+                    // 左上角竖排名字（带前缀着色 + 势力描边）
+                    if (data.nameHtml) {
                         const nameEl = document.createElement('div');
                         nameEl.className = 'char-name';
-                        nameEl.textContent = name;
+                        if (data.nameNature) nameEl.dataset.nature = data.nameNature;
+                        nameEl.innerHTML = data.nameHtml;
+                        const textLen = nameEl.textContent.trim().length;
+                        if (textLen >= 6) {
+                            nameEl.classList.add('xlong');
+                        } else if (textLen >= 5) {
+                            nameEl.classList.add('long');
+                        }
                         wrap.appendChild(nameEl);
+                    }
+
+                    // 右上角势力标志
+                    if (data.groups.length) {
+                        const groupEl = document.createElement('div');
+                        groupEl.className = 'char-group' + (data.groups.length > 1 ? ' double-group' : '');
+                        if (data.groupNature) groupEl.dataset.nature = data.groupNature;
+                        data.groups.forEach(g => {
+                            const gDiv = document.createElement('div');
+                            if (g.nature) gDiv.dataset.nature = g.nature;
+                            gDiv.textContent = g.text;
+                            groupEl.appendChild(gDiv);
+                        });
+                        wrap.appendChild(groupEl);
+                    }
+
+                    // 右下角体力（勾玉 + 数字 + 可选护甲）
+                    if (data.hpInfo && !(data.hpInfo.hp === 0 && data.hpInfo.maxHp === 0)) {
+                        const { hp, maxHp, hujia } = data.hpInfo;
+                        const hpEl = document.createElement('div');
+                        hpEl.className = 'char-hp' + (hpStyle === 'default' ? ' hp-style-default' : '');
+                        hpEl.dataset.condition = hp <= 3 ? 'mid' : 'high';
+
+                        const hpIcon = document.createElement('div');
+                        hpIcon.className = 'hp-icon';
+                        hpEl.appendChild(hpIcon);
+
+                        const hpText = document.createElement('div');
+                        hpText.className = 'hp-text';
+                        hpText.textContent = hp !== maxHp ? `${formatNum(hp)}/${formatNum(maxHp)}` : formatNum(hp);
+                        hpEl.appendChild(hpText);
+
+                        if (hujia > 0) {
+                            const shieldIcon = document.createElement('div');
+                            shieldIcon.className = 'hp-icon shield';
+                            hpEl.appendChild(shieldIcon);
+
+                            const shieldText = document.createElement('div');
+                            shieldText.className = 'hp-text';
+                            shieldText.textContent = formatNum(hujia);
+                            hpEl.appendChild(shieldText);
+                        }
+
+                        wrap.appendChild(hpEl);
                     }
 
                     box.appendChild(wrap);

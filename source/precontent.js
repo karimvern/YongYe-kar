@@ -2,15 +2,9 @@ import { lib, game, ui, get, ai, _status } from '../../../noname.js';
 import { voices } from './voices.js';
 import { poptip } from './poptip.js';
 import { characterIntro } from './characterIntro.js';
-//import { } from "./js/correct.js";
 import { } from "./js/globalskill.js";
 import "./js/effects.js";
-import {
-    cardPileObsever,
-    discardPileObsever,
-    orderingObsever,
-    specialObsever,
-} from "./MatationObsever/PileObsever.js";
+//import "./js/xinianfx.js";
 import { initExtraContent } from './js/index.js';
 //MVP结算（默认关闭，开关在扩展设置里）；副作用导入：注册样式与lib.onover钩子
 import './mvp/mvp.js';
@@ -54,6 +48,97 @@ export async function precontent(config, pack) {
 
     //皮肤多形态兜底用：形态名 -> 原皮形态图路径（extension/...）
     const skinOriginMap = {};
+
+    // 自定义单前缀配置（只注册一次，避免随武将包循环重复注册）
+    const customNamePrefixes = {
+        杏: { color: '#03f7fe', nature: 'watermm', showName: '杏' }, //#6affe2 #29b7cb #98F5FF
+        影: { color: '#7947ab', nature: 'keymm', showName: '影' },
+        初: { color: '#00ffc1', nature: 'watermm', showName: '初' },
+        逐: { color: '#ff7461', nature: 'thundermm', showName: '逐' },
+        华: { color: '#82e0aa', nature: 'watermm', showName: '华' },
+        玄蝶: { color: '#DE3F6C', nature: 'watermm', showName: '蝶' },
+        廷: { color: '#696AB5', nature: 'thundermm', showName: '廷' },
+        改: { color: '#BCE1DF', nature: 'thundermm', showName: '改' },
+        白: { color: '#D2DADA', nature: 'watermm', showName: '白' },
+        叶: { color: '#FFD700', nature: 'watermm', showName: '叶' }, //FFDE38 4ED09E FFD700
+        秀: { color: '#B3B0DE', nature: 'thundermm', showName: '秀' },
+        雨: { color: '#B6C6EC', nature: 'watermm', showName: '雨' },
+        正: { color: '#C482CE', nature: 'thundermm', showName: '正' },
+        夏: { color: '#9FD1CE', nature: 'watermm', showName: '夏' },
+        U: { color: '#59ACD9', nature: 'woodmm', showName: 'U' }, //59ACD9 A0A0B5; woodmm metalmm
+        Y: { color: '#44DA67', nature: 'watermm', showName: 'Y' },
+        屑: { color: '#EB9395', nature: 'soilmm', showName: '屑' }, //EB9395 ACBDD8
+        糖: { color: '#FAFAFA', nature: 'soilmm', showName: '糖' },
+        欢: { color: '#BF80DB', nature: 'soilmm', showName: '欢' },
+        袍: { color: '#FBA2E2', nature: 'soilmm', showName: '袍' },
+        ka: { color: '#97C3ED', nature: 'watermm', showName: 'ka' },
+        晓: { color: '#F4F4C2', nature: 'watermm', showName: '晓' },
+        泠: { color: '#69EBF2', nature: 'watermm', showName: '泠' },
+    };
+    for (const [key, cfg] of Object.entries(customNamePrefixes)) {
+        lib.namePrefix.set(key, cfg);
+    }
+
+    // 自动拆解连写的多前缀（最少未匹配字符优先，其次最长前缀/最少段数优先）
+    const splitCompoundPrefix = str => {
+        if (!str || lib.namePrefix.has(str)) return null;
+        const n = str.length;
+        const dp = new Array(n + 1);
+        dp[n] = { unknown: 0, count: 0, parts: [] };
+        for (let i = n - 1; i >= 0; i--) {
+            let best = {
+                unknown: 1 + dp[i + 1].unknown,
+                count: 1 + dp[i + 1].count,
+                parts: [str[i], ...dp[i + 1].parts],
+            };
+            for (let end = n; end > i; end--) {
+                const sub = str.slice(i, end);
+                if (lib.namePrefix.has(sub)) {
+                    const next = dp[end];
+                    const candUnknown = next.unknown;
+                    const candCount = 1 + next.count;
+                    if (
+                        candUnknown < best.unknown ||
+                        (candUnknown === best.unknown && candCount < best.count)
+                    ) {
+                        best = {
+                            unknown: candUnknown,
+                            count: candCount,
+                            parts: [sub, ...next.parts],
+                        };
+                    }
+                }
+            }
+            dp[i] = best;
+        }
+        if (dp[0].unknown === n || dp[0].parts.length <= 1) return null;
+        // 合并相邻的未注册字符（如 "改☆" -> ["改", "☆"]，保留未注册字符原样渲染）
+        const merged = [];
+        for (const part of dp[0].parts) {
+            if (!lib.namePrefix.has(part) && merged.length && !lib.namePrefix.has(merged[merged.length - 1])) {
+                merged[merged.length - 1] += part;
+            } else {
+                merged.push(part);
+            }
+        }
+        return merged.length > 1 ? merged : null;
+    };
+
+    const registerCompoundPrefixes = translate => {
+        if (!translate) return;
+        for (const [key, val] of Object.entries(translate)) {
+            if (!key.endsWith('_prefix') || typeof val !== 'string') continue;
+            for (const seg of val.split('|')) {
+                if (!seg || lib.namePrefix.has(seg)) continue;
+                const parts = splitCompoundPrefix(seg);
+                if (parts) {
+                    lib.namePrefix.set(seg, {
+                        getSpan: (prefix, name) => parts.map(p => get.prefixSpan(p, name)).join(''),
+                    });
+                }
+            }
+        }
+    };
 
     for (let packName in charPack) {
         let result = await import(`./character/${packName}.js`).catch(e => alert(`在导入武将包“${charPack[packName] && charPack[packName].translate || packName}”时出现错误:\n${e.stack}`));
@@ -131,134 +216,8 @@ export async function precontent(config, pack) {
 
         game.import('character', () => info);
 
-
-        lib.namePrefix.set('杏', {
-            color: '#03f7fe',  //#6affe2 #29b7cb #98F5FF     
-            nature: 'watermm',
-            showName: '杏',
-        });
-        lib.namePrefix.set('影', {
-            color: '#7947ab',
-            nature: 'keymm',
-            showName: '影',
-        });
-        lib.namePrefix.set('初', {
-            color: '#00ffc1',
-            nature: 'watermm',
-            showName: '初',
-        });
-        lib.namePrefix.set('逐', {
-            color: '#ff7461',
-            nature: 'thundermm',
-            showName: '逐',
-        });
-        lib.namePrefix.set('华', {
-            color: '#82e0aa',
-            nature: 'watermm',
-            showName: '华',
-        });
-        lib.namePrefix.set('玄蝶', {
-            color: '#DE3F6C',
-            nature: 'watermm',
-            showName: '蝶',
-        });
-        lib.namePrefix.set('廷', {
-            color: '#696AB5',
-            nature: "thundermm",
-            showName: '廷',
-        });
-        lib.namePrefix.set('改', {
-            color: '#BCE1DF',
-            nature: 'thundermm',
-            showName: '改',
-        });
-        lib.namePrefix.set('白', {
-            color: '#D2DADA',
-            nature: 'watermm',
-            showName: '白',
-        });
-        lib.namePrefix.set('叶', {
-            color: '#FFD700',//FFDE38 4ED09E FFD700
-            nature: 'watermm',
-            showName: '叶',
-        });
-        lib.namePrefix.set('秀', {
-            color: '#B3B0DE',
-            nature: 'thundermm',
-            showName: '秀',
-        });
-        lib.namePrefix.set('雨', {
-            color: '#B6C6EC',
-            nature: 'watermm',
-            showName: '雨',
-        });
-        lib.namePrefix.set('正', {
-            color: '#C482CE',
-            nature: 'thundermm',
-            showName: '正',
-        });
-        lib.namePrefix.set('夏', {
-            color: '#9FD1CE',
-            nature: 'watermm',
-            showName: '夏',
-        });
-        lib.namePrefix.set('U', {
-            color: '#59ACD9',//59ACD9 A0A0B5
-            nature: 'woodmm', //woodmm  metalmm
-            showName: 'U',
-        });
-        lib.namePrefix.set('Y', {
-            color: '#44DA67',
-            nature: 'watermm',
-            showName: 'Y',
-        });
-        lib.namePrefix.set('屑', {
-            color: '#EB9395',//EB9395 ACBDD8
-            nature: 'soilmm',
-            showName: '屑',
-        });
-        lib.namePrefix.set('糖', {
-            color: '#FAFAFA',
-            nature: 'soilmm',
-            showName: '糖',
-        });
-        lib.namePrefix.set('欢', {
-            color: '#BF80DB',
-            nature: 'soilmm',
-            showName: '欢',
-        });
-        lib.namePrefix.set('袍', {
-            color: '#FBA2E2',
-            nature: 'soilmm',
-            showName: '袍',
-        });
-        lib.namePrefix.set('ka', {
-            color: '#97C3ED',
-            nature: 'watermm',
-            showName: 'ka',
-        });
-        lib.namePrefix.set('晓', {
-            color: '#F4F4C2',
-            nature: 'watermm',
-            showName: '晓',
-        });
-
-        const xinxCombinition = ['杏', '新杀谋', '势', '谋', '新杀', '汉', '星', '骥', '闪', '族', 'SP', '界','手杀界','神','夏','手杀',
-            '乐', '华', 'OL谋', 'OL', '廷', '玄蝶', 'OL界', '手杀神', '夏', '手杀界', '族', '☆', '友', '雁翎','新杀|神','嗔','武','晋'];
-        for (let n of xinxCombinition) {
-            lib.namePrefix.set(`旧${n}`, {
-                getSpan: (prefix, name) => `${get.prefixSpan('旧')}${get.prefixSpan(n)}`
-            })
-            lib.namePrefix.set(`改${n}`, {
-                getSpan: (prefix, name) => `${get.prefixSpan('改')}${get.prefixSpan(n)}`
-            })
-            lib.namePrefix.set(`U${n}`, {
-                getSpan: (prefix, name) => `${get.prefixSpan('U')}${get.prefixSpan(n)}`
-            })
-            lib.namePrefix.set(`谋${n}`, {
-                getSpan: (prefix, name) => `${get.prefixSpan('谋')}${get.prefixSpan(n)}`
-            })
-        };
+        // 自动识别并注册当前武将包中的连写多前缀组合（无需手动维护数组）
+        registerCompoundPrefixes(info.translate);
 
 
         // 首次导入开启将包
@@ -898,6 +857,193 @@ export async function precontent(config, pack) {
         },
     });
 
+    // ============================================================================
+    // 瞬逝技标签封装（shunshiSkill: true）
+    // 规则：发动后失去本技能（由 globalskill.js 的 _xinx_shunshiSkill 统一处理），
+    //      同名技能可独立存在（重复获得时自动生成独立克隆技能 ID，互不干扰）。
+    // ============================================================================
+    get.is.shunshiSkill = function (skill, player) {
+        const info = get.info(skill);
+        if (!info) return false;
+        const { shunshiSkill } = info;
+        if (typeof shunshiSkill === "function") {
+            return Boolean(shunshiSkill(skill, player));
+        }
+        return Boolean(shunshiSkill);
+    };
+
+    if (typeof get.skillCategoriesOf === "function" && !get.skillCategoriesOf._xinxShunshiWrapped) {
+        const origSkillCategoriesOf = get.skillCategoriesOf;
+        const wrappedSkillCategoriesOf = function (skill, player) {
+            const list = origSkillCategoriesOf.apply(this, arguments);
+            if (get.is.shunshiSkill(skill, player)) {
+                list.add("瞬逝技");
+            }
+            return list;
+        };
+        wrappedSkillCategoriesOf._xinxShunshiWrapped = true;
+        get.skillCategoriesOf = wrappedSkillCategoriesOf;
+    }
+
+    game.xinxShunshi = {
+        /** 获取瞬逝技的原始模板技能 ID */
+        getBaseSkill(skill) {
+            return lib.skill[skill]?.shunshiBase || skill;
+        },
+        /** 获取角色当前拥有的某个瞬逝技的所有独立实例 ID 列表 */
+        getInstances(player, skill) {
+            if (!player || typeof skill !== "string") return [];
+            const base = this.getBaseSkill(skill);
+            return player.getSkills(true, false, false).filter(s => this.getBaseSkill(s) === base);
+        },
+        /** 为瞬逝技创建并全端广播一个独立的新技能实例 ID */
+        createClone(skill) {
+            const baseSkill = this.getBaseSkill(skill);
+            if (!lib.skill[baseSkill]) return skill;
+            _status._xinxShunshiSeq = (_status._xinxShunshiSeq || 0) + 1;
+            let seq = _status._xinxShunshiSeq;
+            let cloneId = `${baseSkill}__shunshi_${seq}`;
+            while (lib.skill[cloneId]) {
+                seq = ++_status._xinxShunshiSeq;
+                cloneId = `${baseSkill}__shunshi_${seq}`;
+            }
+            game.broadcastAll((newId, originId, orderSeq) => {
+                const origin = lib.skill[originId];
+                if (!origin || lib.skill[newId]) return;
+                const cloneInfo = Object.assign({}, origin);
+                delete cloneInfo.sourceSkill;
+                delete cloneInfo._priority;
+                cloneInfo.shunshiBase = originId;
+                // 微小优先级递减，避免多个同名瞬逝技同时机触发时弹出多个同名“选择下一个触发的技能”按钮
+                cloneInfo.priority = (typeof origin.priority === "number" ? origin.priority : 0) - orderSeq * 1e-6;
+                if (origin.audio !== false) {
+                    cloneInfo.audio = originId;
+                }
+                if (origin.intro && typeof origin.intro === "object") {
+                    cloneInfo.intro = Object.assign({}, origin.intro);
+                }
+                if (origin.subSkill && typeof origin.subSkill === "object") {
+                    const newSub = {};
+                    for (const key of Object.keys(origin.subSkill)) {
+                        const subDef = Object.assign({}, origin.subSkill[key]);
+                        delete subDef.sourceSkill;
+                        delete subDef._priority;
+                        newSub[key] = subDef;
+                    }
+                    cloneInfo.subSkill = newSub;
+                }
+                if (origin.group) {
+                    const prefix = `${originId}_`;
+                    const mapGroup = g => (typeof g === "string" && g.startsWith(prefix) ? `${newId}_${g.slice(prefix.length)}` : g);
+                    cloneInfo.group = Array.isArray(origin.group) ? origin.group.map(mapGroup) : mapGroup(origin.group);
+                }
+                lib.skill[newId] = cloneInfo;
+                if (lib.translate[originId] !== undefined) lib.translate[newId] = lib.translate[originId];
+                if (lib.translate[`${originId}_info`] !== undefined) lib.translate[`${newId}_info`] = lib.translate[`${originId}_info`];
+                if (lib.translate[`${originId}_append`] !== undefined) lib.translate[`${newId}_append`] = lib.translate[`${originId}_append`];
+                if (lib.translate[`${originId}_bg`] !== undefined) lib.translate[`${newId}_bg`] = lib.translate[`${originId}_bg`];
+                if (typeof lib.dynamicTranslate[originId] === "function") {
+                    lib.dynamicTranslate[newId] = (player, skillName) => lib.dynamicTranslate[originId](player, skillName);
+                }
+                game.finishSkill(newId);
+            }, cloneId, baseSkill, seq);
+            return cloneId;
+        },
+        /** 解析待获得的技能列表：若瞬逝技已存在或在列表内重复，自动分配独立克隆 ID */
+        resolveAddList(player, list, ignoreOwned = []) {
+            const owned = new Set(player.getSkills(true, false, false));
+            for (const s of ignoreOwned) owned.delete(s);
+            const allocated = new Set();
+            return list.map(skill => {
+                if (typeof skill !== "string" || !get.is.shunshiSkill(skill, player)) {
+                    return skill;
+                }
+                if (!owned.has(skill) && !allocated.has(skill)) {
+                    allocated.add(skill);
+                    return skill;
+                }
+                const base = this.getBaseSkill(skill);
+                if (!owned.has(base) && !allocated.has(base)) {
+                    allocated.add(base);
+                    return base;
+                }
+                const cloneId = this.createClone(base);
+                allocated.add(cloneId);
+                return cloneId;
+            });
+        },
+    };
+
+    lib.element.player.getShunshiSkills = function (skill) {
+        return game.xinxShunshi.getInstances(this, skill);
+    };
+
+    if (typeof lib.element.player.changeSkills === "function" && !lib.element.player.changeSkills._xinxShunshiWrapped) {
+        const origChangeSkills = lib.element.player.changeSkills;
+        const wrappedChangeSkills = function (addSkill = [], removeSkill = [], popup = true) {
+            if (Array.isArray(addSkill) && addSkill.some(s => typeof s === "string" && get.is.shunshiSkill(s, this))) {
+                const ignoreOwned = Array.isArray(removeSkill) ? removeSkill : [];
+                addSkill = game.xinxShunshi.resolveAddList(this, addSkill, ignoreOwned);
+            }
+            return origChangeSkills.call(this, addSkill, removeSkill, popup);
+        };
+        wrappedChangeSkills._xinxShunshiWrapped = true;
+        lib.element.player.changeSkills = wrappedChangeSkills;
+    }
+
+    if (typeof lib.element.player.addSkill === "function" && !lib.element.player.addSkill._xinxShunshiWrapped) {
+        const origAddSkill = lib.element.player.addSkill;
+        const wrappedAddSkill = function (skill, checkConflict, nobroadcast, addToSkills) {
+            if (!addToSkills && typeof skill === "string" && get.is.shunshiSkill(skill, this) && this.getSkills(true, false, false).includes(skill)) {
+                const cloneId = game.xinxShunshi.createClone(skill);
+                return origAddSkill.call(this, cloneId, checkConflict, nobroadcast, addToSkills);
+            }
+            return origAddSkill.call(this, skill, checkConflict, nobroadcast, addToSkills);
+        };
+        wrappedAddSkill._xinxShunshiWrapped = true;
+        lib.element.player.addSkill = wrappedAddSkill;
+    }
+
+    if (typeof lib.element.player.addTempSkill === "function" && !lib.element.player.addTempSkill._xinxShunshiWrapped) {
+        const origAddTempSkill = lib.element.player.addTempSkill;
+        const wrappedAddTempSkill = function (skill, expire, checkConflict) {
+            if (typeof skill === "string" && get.is.shunshiSkill(skill, this) && this.getSkills(true, false, false).includes(skill)) {
+                const cloneId = game.xinxShunshi.createClone(skill);
+                return origAddTempSkill.call(this, cloneId, expire, checkConflict);
+            }
+            return origAddTempSkill.call(this, skill, expire, checkConflict);
+        };
+        wrappedAddTempSkill._xinxShunshiWrapped = true;
+        lib.element.player.addTempSkill = wrappedAddTempSkill;
+    }
+
+    if (typeof lib.element.player.addTempSkills === "function" && !lib.element.player.addTempSkills._xinxShunshiWrapped) {
+        const origAddTempSkills = lib.element.player.addTempSkills;
+        const wrappedAddTempSkills = function (skillsToAdd, expire) {
+            if (typeof skillsToAdd === "string") skillsToAdd = [skillsToAdd];
+            if (Array.isArray(skillsToAdd) && skillsToAdd.some(s => typeof s === "string" && get.is.shunshiSkill(s, this))) {
+                skillsToAdd = game.xinxShunshi.resolveAddList(this, skillsToAdd);
+            }
+            return origAddTempSkills.call(this, skillsToAdd, expire);
+        };
+        wrappedAddTempSkills._xinxShunshiWrapped = true;
+        lib.element.player.addTempSkills = wrappedAddTempSkills;
+    }
+
+    if (typeof lib.element.player.addAdditionalSkill === "function" && !lib.element.player.addAdditionalSkill._xinxShunshiWrapped) {
+        const origAddAdditionalSkill = lib.element.player.addAdditionalSkill;
+        const wrappedAddAdditionalSkill = function (skill, skillsToAdd, keep) {
+            if (typeof skillsToAdd === "string") skillsToAdd = [skillsToAdd];
+            if (Array.isArray(skillsToAdd) && skillsToAdd.some(s => typeof s === "string" && get.is.shunshiSkill(s, this))) {
+                const removing = !keep ? this.getRemovableAdditionalSkills(skill) : [];
+                skillsToAdd = game.xinxShunshi.resolveAddList(this, skillsToAdd, removing);
+            }
+            return origAddAdditionalSkill.call(this, skill, skillsToAdd, keep);
+        };
+        wrappedAddAdditionalSkill._xinxShunshiWrapped = true;
+        lib.element.player.addAdditionalSkill = wrappedAddAdditionalSkill;
+    }
+
     //叠置牌机制的封装函数（触发逻辑在 globalskill.js 的 _xinxqp_diezhi 全局技能）。
     //叠置数据：牌 storage.xinxqp_stack（叠置列表）、storage.xinxqp_master（叠置归属）；
     //壳牌 gaintag 中 "xinxqp:" 前缀载荷为断线重连的数据通道。
@@ -998,7 +1144,7 @@ export async function precontent(config, pack) {
         },
         //按cardid反查实体牌（lib.cardOL为引擎的cardid→牌对象映射，牌在任何区域都能查到）
         getCardsByIds(ids) {
-            return (ids || []).map(id => lib.cardOL[id]).filter(card => card);
+            return (ids || []).map(id => lib.cardOL?.[id]).filter(card => card);
         },
         //获取一次失去事件中，所失去壳牌上的叠置实体牌（默认不含底牌）：
         //①storage未清（收回机制未先执行）：直接读壳牌storage；
@@ -1059,42 +1205,96 @@ export async function precontent(config, pack) {
             if (num > 0) str += (str ? " " : "") + "叠置×" + num;
             card.node.gaintag.innerHTML = str;
         },
-        //显示层兜底（幂等安装）：包装Card.addGaintag，重渲染时隐藏"xinxqp:"载荷并显示"叠置×N"
+        //显示层兜底（幂等安装）：包装Card.addGaintag与右键详情get.nodeintro
         installUI() {
             const proto = lib.element.Card?.prototype || lib.element.card?.prototype;
-            if (!proto || proto._xinxqp_addGaintag) return;
-            proto._xinxqp_addGaintag = proto.addGaintag;
-            proto.addGaintag = function (gaintag) {
-                const result = proto._xinxqp_addGaintag.apply(this, arguments);
-                const tags = this.gaintag || [];
-                const payload = tags.find(tag => typeof tag == "string" && tag.startsWith("xinxqp:"));
-                //仅按storage实时叠置数显示；载荷只负责被隐藏，不据此补标签（引擎lose结算会剥离并暂存载荷，
-                //若按载荷补标签，叠置收回后残留的"叠置×N"会跟着牌进入获得者手牌区）
-                if (payload || this.storage?.xinxqp_stack?.length) {
-                    game.xinxqp.refreshGaintag(this, this.storage?.xinxqp_stack?.length || 0);
-                }
-                return result;
-            };
+            if (proto && !proto._xinxqp_addGaintag) {
+                proto._xinxqp_addGaintag = proto.addGaintag;
+                proto.addGaintag = function (gaintag) {
+                    const result = proto._xinxqp_addGaintag.apply(this, arguments);
+                    const tags = this.gaintag || [];
+                    const payload = tags.find(tag => typeof tag == "string" && tag.startsWith("xinxqp:"));
+                    //仅按storage实时叠置数显示；载荷只负责被隐藏，不据此补标签（引擎lose结算会剥离并暂存载荷，
+                    //若按载荷补标签，叠置收回后残留的"叠置×N"会跟着牌进入获得者手牌区）
+                    if (payload || this.storage?.xinxqp_stack?.length) {
+                        game.xinxqp.refreshGaintag(this, this.storage?.xinxqp_stack?.length || 0);
+                    }
+                    return result;
+                };
+            }
+            //右键详情：屏蔽此牌标签中的 xinxqp: 载荷，保留底牌原生介绍，并在下方以实体小卡面展示叠置牌
+            if (typeof get.nodeintro === "function" && !get.nodeintro._xinxqp_wrapped) {
+                const originNodeintro = get.nodeintro;
+                const wrappedNodeintro = function (node, ...args) {
+                    const restored = [];
+                    if (node?.classList?.contains("card")) {
+                        const targets = [node];
+                        const linked = node.relatedCard || node.link;
+                        if (linked && linked !== node) targets.push(linked);
+                        for (const t of targets) {
+                            if (Array.isArray(t.gaintag) && t.gaintag.some(tag => String(tag).startsWith("xinxqp:"))) {
+                                restored.push([t, t.gaintag]);
+                                t.gaintag = t.gaintag.filter(tag => !String(tag).startsWith("xinxqp:"));
+                            }
+                        }
+                    }
+                    let uiintro;
+                    try {
+                        uiintro = originNodeintro.call(this, node, ...args);
+                    } finally {
+                        for (const [t, orig] of restored) {
+                            t.gaintag = orig;
+                        }
+                    }
+                    if (!uiintro || !node?.classList?.contains("card")) return uiintro;
+                    const card = node.relatedCard || node.link || node;
+                    const stack = card?.storage?.xinxqp_stack;
+                    if (!stack?.length) return uiintro;
+                    //观战或非己方控制的手牌不泄露暗牌叠置明细
+                    const pos = get.position(card);
+                    if (ui.arena?.classList?.contains("observe") && pos === "h") return uiintro;
+                    if (pos === "h") {
+                        const owner = get.owner(card);
+                        if (owner && !owner.isUnderControl?.(true) && !card.isShown?.()) return uiintro;
+                    }
+                    if (uiintro.querySelector?.(".xinxqp-intro-section")) return uiintro;
+                    const section = ui.create.div(".xinxqp-intro-section");
+                    const header = ui.create.div(".xinxqp-intro-header", section);
+                    header.innerHTML = `<span class="xinxqp-intro-header-title">叠置牌<span class="xinxqp-intro-count">共 ${stack.length} 张</span></span><span class="xinxqp-intro-order-hint">自下而上</span>`;
+                    uiintro.add(section);
+                    uiintro.addSmall(stack);
+                    try {
+                        const containers = uiintro.querySelectorAll(".buttons.smallzoom");
+                        const lastBox = containers[containers.length - 1];
+                        if (lastBox) {
+                            lastBox.classList.add("xinxqp-intro-cards");
+                            const buttons = lastBox.querySelectorAll(".button.card");
+                            buttons.forEach((btn, idx) => {
+                                btn.classList.add("xinxqp-intro-card-wrap");
+                                const tag = document.createElement("div");
+                                tag.className = "xinxqp-intro-card-index";
+                                tag.textContent = String(idx + 1);
+                                btn.appendChild(tag);
+                            });
+                        }
+                    } catch {}
+                    uiintro.add(
+                        ui.create.div(
+                            ".xinxqp-intro-rule",
+                            "失去叠置牌后收回剩余牌；若为使用或打出而失去，可使用剩余牌并收回未使用的牌。"
+                        )
+                    );
+                    return uiintro;
+                };
+                wrappedNodeintro._xinxqp_wrapped = true;
+                get.nodeintro = wrappedNodeintro;
+            }
         },
-        //刷新一名角色手牌/装备区的叠置显示（堆叠阴影、标签、右键简介）
+        //刷新一名角色手牌/装备区的叠置显示（堆叠阴影、标签；右键详情由 installUI 的 get.nodeintro 接管）
         refreshVisual(player) {
             if (!player?.node?.handcards1) return;
-            //简介适配挂在卡的父容器上（get/index.js按parentNode.cardMod读取），手牌与装备区都要注册
-            const introMod = node => {
-                const card = node.link || node;
-                const stack = card.storage?.xinxqp_stack;
-                if (!stack?.length) return;
-                const list = stack.map(cardx => `${get.translation(cardx)}`).join("、");
-                return ["叠置", `此牌叠置有${stack.length}张牌：${list}。你失去叠置牌后，收回此牌剩余的实体牌，若为使用或打出而失去，则可以使用这些牌，然后收回未使用的牌。`];
-            };
-            for (const hand of [player.node.handcards1, player.node.handcards2]) {
-                if (!hand) continue;
-                hand.cardMod ??= {};
-                hand.cardMod._xinxqp_diezhi ??= introMod;
-            }
-            if (player.node.equips) {
-                player.node.equips.cardMod ??= {};
-                player.node.equips.cardMod._xinxqp_diezhi ??= introMod;
+            for (const container of [player.node.handcards1, player.node.handcards2, player.node.equips]) {
+                if (container?.cardMod?._xinxqp_diezhi) delete container.cardMod._xinxqp_diezhi;
             }
             for (const card of player.getCards("he")) {
                 const num = card.storage?.xinxqp_stack?.length || 0;
@@ -1118,7 +1318,7 @@ export async function precontent(config, pack) {
         },
         //叠置变动后：录像记录+宿主载荷维护+联机同步+本地刷新
         syncShell(player, shell) {
-            //自愈兜底（幂等）：确保addGaintag包装已安装，防止载荷被引擎重渲染时原样显示成乱码
+            //自愈兜底（幂等）：确保addGaintag与nodeintro包装已安装，防止载荷被引擎重渲染时原样显示成乱码
             this.installUI();
             const stack = this.getStack(shell);
             game.addVideo("skill", player, ["_xinxqp_diezhi", [shell.cardid, get.cardsInfo(stack)]]);
@@ -1131,6 +1331,7 @@ export async function precontent(config, pack) {
                 shell.addGaintag(gts);
             }
             game.broadcastAll(function (player, shell, stack) {
+                game.xinxqp.installUI();
                 shell.storage.xinxqp_stack = stack;
                 game.xinxqp.refreshVisual(player);
             }, player, shell, stack);
@@ -1188,7 +1389,7 @@ export async function precontent(config, pack) {
         },
         //录像回放：按cardid恢复叠置
         video(player, info) {
-            const shell = lib.cardOL[info?.[0]];
+            const shell = lib.cardOL?.[info?.[0]];
             if (!shell) return;
             shell.storage.xinxqp_stack = get.infoCards(info[1] || []);
             game.xinxqp.refreshVisual(player);
@@ -1620,6 +1821,195 @@ export async function precontent(config, pack) {
                 }
             });
         }
+    });
+
+
+    
+
+    /* ============================ 卡牌列表型 poptip ============================ */
+    //牌表格式：[花色, 点数, 牌名, 属性(可选)]
+    const CARDLIST_COLUMNS = 5; //每行卡牌数
+    const CARDLIST_ROW_MAX_WIDTH = 520; //一行卡牌的最大显示宽度，超出则整体缩放
+    const CARDLIST_MAX_WIDTH = 620; //弹窗最大宽度
+    const CARDLIST_MIN_ZOOM = 0.45; //最小缩放比例
+    const CARDLIST_EDGE_MARGIN = 40; //弹窗与屏幕边缘至少留出的高度
+    //分组顺序与标题
+    const CARDLIST_GROUPS = [
+        ['basic', '基本牌'],
+        ['trick', '锦囊牌'],
+        ['equip', '装备牌'],
+        ['other', '其他牌'],
+    ];
+
+    //页面实际缩放比例：本体ui.updatez会给body加transform: scale()
+    function getCardListPageScale() {
+        const body = document.body;
+        if (body && body.offsetWidth) {
+            const rect = body.getBoundingClientRect();
+            if (rect.width) return rect.width / body.offsetWidth;
+        }
+        return game.documentZoom || 1;
+    }
+
+    function getCardListViewportHeight() {
+        return window.innerHeight || document.documentElement.clientHeight || 768;
+    }
+
+    //牌名 → 分组（延时锦囊算作锦囊牌）
+    function getCardListGroupKey(name) {
+        const type = lib.card[name]?.type;
+        if (type == 'delay') return 'trick';
+        return ['basic', 'trick', 'equip'].includes(type) ? type : 'other';
+    }
+
+    //按牌表批量造预览牌（挂在临时容器上，不塞进ui.special）
+    function createCardListPreviewCards(infos, holder) {
+        const cards = [];
+        for (const [suit, number, name, nature] of infos) {
+            try {
+                const card = ui.create.card(holder, 'noclick', true);
+                card.init([suit, number, name, nature]);
+                cards.push(card);
+            } catch (e) {
+                console.warn('卡牌列表展示：创建卡牌失败', name, e);
+            }
+        }
+        return cards;
+    }
+
+    /**
+     * 生成一个「卡牌列表」poptip 弹窗：按基本/锦囊/装备分组，每行至多5张
+     * @param {() => Array<[string, number, string, string?]>} getList 返回牌表
+     */
+    function xcardListDialog(getList) {
+        return dialog => {
+            const list = getList() || [];
+            if (!list.length) {
+                dialog.addText('暂无卡牌');
+                return dialog;
+            }
+
+            //按类型分组
+            const groups = {};
+            for (const info of list) {
+                const key = getCardListGroupKey(info[2]);
+                (groups[key] ??= []).push(info);
+            }
+
+            const holder = ui.create.div();
+            //先在屏幕外排版量出自然宽度，缩放后再搬进弹窗，避免出现后跳动
+            const probe = ui.create.div('.content', document.body);
+            //按顺序记录「标题/行」，量完尺寸后依序塞回弹窗，保证分组顺序不乱
+            const plan = [];
+            const windowWidth = ui.window?.offsetWidth || window.innerWidth || 1024;
+            let widest = 0;
+            let zoom = 1;
+            //量尺寸/缩放都在try里，无论是否出错都保证临时探针会被移除
+            try {
+                probe.style.cssText = 'position:absolute;top:0;left:-10000px;width:max-content;visibility:hidden;';
+                for (const [key, label] of CARDLIST_GROUPS) {
+                    const infos = groups[key];
+                    if (!infos || !infos.length) continue;
+                    const labelNode = ui.create.div('.caption', probe);
+                    labelNode.innerHTML = `<div class="text center" style="text-align:center;font-weight:bold;">${label}</div>`;
+                    plan.push({ label: labelNode });
+                    for (let i = 0; i < infos.length; i += CARDLIST_COLUMNS) {
+                        const row = ui.create.div('.buttons.poptip-card-row', probe);
+                        row.style.cssText =
+                            'display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:center;width:max-content;margin:0 auto;';
+                        const cards = createCardListPreviewCards(infos.slice(i, i + CARDLIST_COLUMNS), holder);
+                        if (!cards.length) {
+                            row.remove();
+                            continue;
+                        }
+                        ui.create.buttons(cards, 'card', row, true);
+                        plan.push({ row });
+                    }
+                }
+
+                //横向：一行5张放不下就统一缩小（卡片大小保持一致）
+                for (const item of plan) {
+                    if (item.row) widest = Math.max(widest, item.row.offsetWidth);
+                }
+                const availWidth = Math.min(Math.max(windowWidth * 0.9, 240), CARDLIST_MAX_WIDTH) - 12;
+                zoom = widest > 0
+                    ? Math.max(CARDLIST_MIN_ZOOM, Math.min(1, Math.min(availWidth, CARDLIST_ROW_MAX_WIDTH) / widest))
+                    : 1;
+                if (zoom < 1) {
+                    for (const item of plan) {
+                        if (item.row) item.row.style.zoom = zoom;
+                    }
+                }
+            } catch (e) {
+                console.warn('专属牌堆/牌库展示：排版失败', e);
+            } finally {
+                probe.remove();
+            }
+            for (const item of plan) dialog.content.appendChild(item.row || item.label);
+
+            const dialogWidth = widest > 0 ? Math.round(widest * zoom) + 26 : 320;
+            dialog.style.width = `${Math.min(dialogWidth, Math.max(windowWidth * 0.9, 240))}px`;
+            if (dialog.contentContainer) {
+                dialog.contentContainer.style.overflowY = 'auto';
+                dialog.contentContainer.style.overflowX = 'hidden';
+            }
+
+            /**
+             * 把弹窗钉死在视口内：高度不超过可视高度，上下不出界，滚动条回到顶部
+             * placePoppedDialog定位后可能还有后续样式/布局变化，所以分几帧重复修正
+             */
+            const fix = () => {
+                if (!dialog.parentNode) return;
+                const viewHeight = getCardListViewportHeight();
+                if (!viewHeight) return;
+                let rect = dialog.getBoundingClientRect();
+                if (!rect.height) return;
+                //用自身offsetHeight反推实际缩放，body/#window上的transform都能覆盖到
+                const scale = dialog.offsetHeight ? rect.height / dialog.offsetHeight : getCardListPageScale();
+                const limit = Math.max(220, (viewHeight - CARDLIST_EDGE_MARGIN) / scale);
+                //高度：内容自然高度与可视上限取小，超出部分交给内容区滚动
+                const natural = dialog.content?.scrollHeight || 0;
+                const height = Math.min(natural, limit);
+                if (natural > 0 && Math.abs(height - dialog.offsetHeight) > 1) {
+                    dialog.style.maxHeight = `${Math.round(limit)}px`;
+                    dialog.style.height = `${Math.round(height)}px`;
+                    rect = dialog.getBoundingClientRect();
+                }
+                //位置：上下都不许出界
+                let top = parseFloat(dialog.style.top) || 0;
+                if (rect.top < 8) {
+                    top = Math.max(0, top + (8 - rect.top) / scale);
+                    dialog.style.top = `${top}px`;
+                    rect = dialog.getBoundingClientRect();
+                }
+                if (rect.bottom > viewHeight - 8) {
+                    top = Math.max(0, top - (rect.bottom - viewHeight + 8) / scale);
+                    dialog.style.top = `${top}px`;
+                }
+                if (dialog.contentContainer) dialog.contentContainer.scrollTop = 0;
+                if (dialog.content) dialog.content.scrollTop = 0;
+            };
+            for (const delay of [0, 50, 200]) setTimeout(fix, delay);
+            return dialog;
+        };
+    }
+    lib.poptip.add({
+        name: '专属牌堆',
+        id: 'xinxzhuanshucardpile',
+        info: '专属牌堆，点击查看其中包含的卡牌。',
+        dialog: xcardListDialog(() => lib.skill.xinxzhanshu?.deckConfig),
+    });
+    lib.poptip.add({
+        name: '专属牌库',
+        id: 'xinxzhuanshuLibrary',
+        info: '专属牌库，点击查看其中包含的卡牌。',
+        dialog: xcardListDialog(() => lib.skill.xinxzhanshu?.pool),
+    });
+    lib.poptip.add({
+        name: '影之装备',
+        id: 'xinx_yingzhiwuqi',
+        info: '影之装备，点击查看其中包含的卡牌。',
+        dialog: xcardListDialog(() => (lib.skill.xinxzhuhun?.getShadowWeaponNames?.() || []).map(name => ['', '', name])),
     });
 
     //虚数属性

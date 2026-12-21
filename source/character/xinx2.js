@@ -1,6 +1,7 @@
 import { lib, game, ui, get, ai, _status } from '../../../../noname.js';
 import { xinx2Character as character } from "./character.js";
 import { xinxpeiyuSkill, newxinxpeiyuSkill } from '../js/xinxpeiyu.js';
+//import { playXinianEffect } from '../js/xinianfx.js';
 import { precontent } from '../precontent.js';
 
 
@@ -22,8 +23,10 @@ export let info = {
             'heita': ['xinxzhu_daheita', 'xinx_daheita', 'xinx_ruanmei'],
             'erxiangleyuan': ['xinx_busitu', 'xinx_aha', 'xinxzhu_qianyeren', 'xinx_zhenzhu', 'xinx_huohua', 'xinx_yaoguang', 'xinx_feiying'],
             'beiluoboge': ['xinxnew_xier', 'xinx_xier', 'xinx_buluoniya', 'xinx_luka'],
-            'yishilvren': ['xinxzhu_yeshunguang', 'xinx_laiwanting', 'xinx_yunmodanxin', 'xinxnew_xinyanlvzhe', 'xinx_sikeke', 'xinx_yeshunguang', 'xinx_laite', 'xinx_yixuan', 'xinx_yuanbanlin', 'xinx_Archer', 'xinx_xinyanlvzhe'],
+            'yishilvren': ['xinxzhu_yeshunguang', 'xinx_yunmodanxin', 'xinxnew_xinyanlvzhe', 'xinx_sikeke', 'xinx_yeshunguang', 'xinx_laite', 'xinx_yixuan', 'xinx_yuanbanlin', 'xinx_Archer', 'xinx_xinyanlvzhe'],
+            'xinx_yingzhiren': ['xinx_hun'],
             'xinx_mingchao': ['xinx_xin', 'xinx_aimisi', 'xinx_yangyangxl', 'xinx_fuluoluo', 'xinx_younuo', 'xinx_jinxi'],
+            'xinxzhongmodi': ['xinx_laiwanting', 'xinx_peilika'],
             'gongsi': ['xinx_tuopa', 'xinx_shajinxl'],
             'xinxxugou': ['xinx_xiao'],
 
@@ -81,7 +84,7 @@ export let info = {
         xinx_yaoguang: '<font color=#3CE2D4>六爻皆吉</font>',
         xinx_feiying: '<font color=#F490C5>落樱缤纷</font>',
         xinx_huohua: '<font color=#ed759b>设计：杏、金烛、安希·玫里欧</font>',
-        xinxhy_qiong: '<font color=#57FFFF>设计：一吨白糖、杏</font>',
+        xinxhy_qiong: '<font color=#B484DC>银河双剑侠</font>',
         xinx_qianyeren: '<font color=#F55529>我身即刃</font>',
         xinx_jiziqixing: '<font color=#E53C39>拓星启明</font>',
         xinxzhu_sanyueqi: '<font color=#FEA4CD>芳华待灼</font>',
@@ -109,6 +112,11 @@ export let info = {
         xinxnew_xier: '<font color=#B085DB>紫蝶流光</font>',
         xinx_jinxi: '<font color=#E4E7E7>寒尽逢春</font>',
         xinx_busitu: '<font color=#ED504A>逐尽恶兽</font>',
+        xinx_laiwanting: '<font color=#F54927>1538°C</font>',
+        xinx_hun: '<font color=#979CAF>忘剑得神兵</font>',
+        //xinx_xin: '<font color=#F9533E>身作千灯</font>',
+        xinx_xin: '<font color=#ED5A50>身作千灯</font>',
+        xinxzhu_yeshunguang: '<font color=#E15B5B>青溟司命</font>',
 
         // 58A7A6
         //65B8B1
@@ -117,6 +125,12 @@ export let info = {
     },
     //翻译
     translate: {
+        xinx_hun: '杏魂',
+        xinx_hun_prefix: '杏',
+        xinx_yingzhiren: '影之刃零',
+        xinxzhongmodi: '终末地',
+        xinx_peilika: '杏佩丽卡',
+        xinx_peilika_prefix: '杏',
         xinxzhu_yeshunguang: '逐叶瞬光',
         xinxzhu_yeshunguang_prefix: '逐',
         xinx_xin: '杏心',
@@ -319,8 +333,27 @@ export let info = {
 
 
         //技能翻译
+        xinxqingming: "青冥",
+        xinxqingming_info: `你使用手牌中的伤害牌时摸一张牌。此牌结算后，若被响应过，则你手牌上限+1并获得弃牌堆每种颜色的非锦囊牌各一张，否则获得1个${get.poptip("xinxzhuyue")}。`,
+        xinxzhuyue: "逐钺",
+        xinxzhuyue_info: `${get.poptip("xinx_shunshiji")}。出牌阶段，你可以令一名角色区域内的各X张牌朝你的最短路径移动一个座次，然后你使用被顶替的非装备牌，视为装备被顶替的装备牌。（X为你的技能数）`,//若你无法使用【杀】，
+        xinxzhaoyue: '朝月',
+        xinxzhaoyue_info: '锁定技，①你的判定区改为一个独立的手牌区。有角色因一次弃置而失去至多<font color="#ED5A50">1</font>张牌时，你将其中一张移入该区域。②当你需要弃置手牌时，可以选择任意区域的牌。',
+        xinxzhaoyue_y: '月',
+        xinxxinding: '心定',
+        xinxxinding_info: `你或相邻角色于出牌阶段的出【杀】次数耗尽后，你可以将手牌向一名其他角色调整X张，令当前回合角色视为未使用过【杀】。然后若你与所选角色手牌数相差X，你令${get.poptip('xinxzhaoyue')}中的红色数字+2，否则你与其各弃置一张牌且本回合此技能失效。（X为本回合【杀】进入弃牌堆的次数）`,
+        xinxyingren: '影刃',
+        xinxyingren_info: '锁定技，你的判定区改为一个额外武器栏，称为副武器栏，此栏位的武器牌只生效攻击范围；你的坐骑栏改为防具栏和宝物栏各一个。',
+        xinxdiezhan: '迭斩',
+        xinxdiezhan_info: '转换技。出牌阶段限一次，或目标包含你的伤害牌结算后，你可以交换武器栏和副武器栏的牌，然后：①使用一张【杀】；②视为使用一张任意【杀】。',
+        xinxzhuhun: '铸魂',
+        xinxzhuhun_info: `①游戏开始时，你从${get.poptip('xinx_yingzhiwuqi')}中选择两把武器依次置入主、副武器栏。②你在场时，影之装备不计入你的手牌上限且其技能仅对你生效，其离开你的装备区后，你可以于每个回合结束时重新获得之。③你每累计造成3点伤害，选择一张游戏内的装备牌，或来自游戏外的影之装备置入装备区。（若选择非影之装备，则改为获得此牌的装备技能或坐骑效果）`,
+        xinxnewchizhan: '炽斩',
+        xinxnewchizhan_info: `当你使用或被使用【杀】时，可以重铸所有无法对自己单独使用的手牌并摸一张牌，若重铸了所有手牌，则于此牌结算后你获得一张【影】，然后令对方获得此【杀】并令其${get.poptip('xinx_chuxue')}。`,
+        xinxzhuohen: '灼痕',
+        xinxzhuohen_info: `其他角色获得你的牌后，这些牌视为无法弃置的【影】，若不因${get.poptip('xinxnewchizhan')}获得，你可以对其造成等量伤害。`,
         xinxchizhan: '炽斩',
-        xinxchizhan_info: `每回合限一次，你可以将无法使用或指定目标的牌当作火【杀】/火【闪】使用。若因此失去所有手牌，则重铸之，然后令对方/你下次受到伤害+1/-1。`,
+        xinxchizhan_info: `每回合限一次，你可以将无法使用或指定目标的牌当作火【杀】/火【闪】使用。若因此失去所有手牌，则重铸之。`,
         xinxxiangyan: '飨宴',
         xinxxiangyan_info: `游戏开始时，你将剩余武将牌堆中的随机五张牌置于武将牌上，称为“饕”。一名角色的回合结束时，你可以${get.poptip('xiangyan_chongzhu')}一张“饕”，然后根据重铸牌与其武将牌的势力、体力上限、技能数：每有一项相同，你摸一张牌；三项均相同，你回复1点体力并令其${get.poptip('xinx_chuxue')}，然后获得重铸牌的所有技能直到你下回合结束。`,
         xinxfenshi: '分食',
@@ -332,13 +365,13 @@ export let info = {
         xinxlixi: '离析',
         xinxlixi_info: `锁定技，${get.poptip('xinx_chuxue')}角色本局的第偶数次出牌阶段改为令你执行一个摸牌阶段。此阶段结束后，你可以结算其的出血。`,//并摸其出血数张牌
         xinxlueren: '掠刃',
-        xinxlueren_info: `有未造成伤害的【杀】进入弃牌堆的回合结束时，你可以无视距离地使用其中一张并令受到伤害的角色${get.poptip('xinx_chuxue')}。`,
+        xinxlueren_info: `有未造成伤害的【杀】进入弃牌堆的回合结束时，你可以无视距离地使用其中一张并令受到伤害的目标角色${get.poptip('xinx_chuxue')}。`,
         xinxyuezhuan: '月转',
         xinxyuezhuan_info: "每轮开始时，你可以选择一个花色并摸牌至四张。本轮你使用此花色的牌无距离次数限制且于使用后摸两张牌，被抵消后你可以弃置抵消者两张牌，若弃置的牌有与此牌相同的花色，此牌依然生效且伤害+1。",
         xinxjuequ: "攫曲",
         xinxjuequ_info: "游戏开始时，你可以在一名其他角色的下家召唤一个与其武将牌相同的角色。每轮限一次，你杀死一名角色后，你可以召唤一个与其武将牌相同的角色至一名其他角色的下家。",
         xinxzhongqu: '终曲',
-        xinxzhongqu_info: `每回合限一次，你使用牌指定其他角色目标后，可以令一名目标角色${get.poptip('xinx_chuxue')}并获得其一张牌。有出血的角色死亡时，你视为击杀者。`,
+        xinxzhongqu_info: `每回合限一次，你使用牌指定其他角色为目标后，可以令一名目标角色${get.poptip('xinx_chuxue')}并获得其一张牌。有出血的角色死亡时，你视为击杀者。`,
         xinxyuren: '愚人',
         xinxyuren_info: `锁定技，转换技，你使用①♦②♥③♣④♠牌后，视为使用①【出其不意】②【无中生有】③【逐近弃远】④${get.poptip('dabaozha')}。最右侧一项结算后，你删除该项，然后选择剩余一项视为使用之；均删除后，复原所有项。`,
         xinxgongyan: '共演',
@@ -360,7 +393,7 @@ export let info = {
         xinxnewshichang: '誓偿',
         xinxnewshichang_info: `准备阶段，你可以与一名其他角色同时弃置至少一张牌，若你弃置的牌能向对方造成伤害，且对方弃置的牌无法全部响应这些牌，则你对其造成1点伤害并于本回合结束时回复1点体力。`,
         xinxhuilang: '绘浪',
-        xinxhuilang_info: `你可以将一张叠置牌当作此牌中的一张剩余牌使用或打出，并于发动时互换叠置底部牌与此剩余牌的位置。`,
+        xinxhuilang_info: `你可以将一张${get.poptip('xinx_diezhi')}牌当作此牌中的一张剩余牌使用或打出，并于发动时互换叠置底部牌与此剩余牌的位置。`,
         xinxshizhui: '拾缀',
         xinxshizhui_info: `连招技（唯一目标的牌+首目标与前者不同的牌），你可以将一名角色区域内各一张牌${get.poptip('xinx_diezhi')}于一张牌上。中断连招时，你摸X张牌且本回合此技能失效。（X为2+本回合连招发动次数）`,
         xinxbuzhui: '补缀',
@@ -368,7 +401,7 @@ export let info = {
         xinxruwo: '如我',
         xinxruwo_info: `每回合限一次，你可以将任意张牌当一张目标等量的任意${get.poptip('xinx_jishipai')}使用（无距离限制）。然后若你本回合下次使用的牌与前者${get.poptip('xinx_dipai')}存在相同牌名，你获得前者被使用时起至后者结算完毕期间区域变动过的其他牌，否则获得两者。`,
         xinxweiling: '威灵',
-        xinxweiling_info: `每轮开始时，你将游戏内的延时锦囊牌替换为${get.poptip('fulei')}，选择其中一张置入一名角色的判定区（优先为你）；【浮雷】造成的伤害改为由你造成并弃置等量牌，其不因判定离开判定区时，你摸其判定结果为♠的次数张牌。`,
+        xinxweiling_info: `每轮开始时，你将游戏内的延时锦囊牌替换为${get.poptip('fulei')}，选择其中一张置入一名角色的判定区（优先为你）；【浮雷】造成的伤害改为由你造成并弃置等量牌；【浮雷】不因判定离开判定区时，你摸其判定结果为♠的次数张牌。`,
         xinxzixiao: '紫霄',
         xinxzixiao_info: '转换技，一名角色的判定牌生效前，你可以：阳，令其交给你一张牌；阴，摸一张牌。然后展示此牌，将之的花色点数作为判定结果。',
         xinxduyi: '独一',
@@ -384,19 +417,19 @@ export let info = {
         xinxnewjishi: '济世',
         xinxnewjishi_info: `每回合限一次，你或队友于回合外失去牌时，你可以令其将手牌摸至4，然后你本轮可以替其出【闪】，若此牌为你不因弃置而失去，重置本技能。`,
         xinxliangyi: '两仪',
-        xinxliangyi_info: `每轮每种花色限一次，你可以选择一种花色的牌，然后将其余花色的所有手牌当作一张无次数限制的基本牌使用，若目标体力值小于X，此牌数值+X（X为底牌数）。`,
+        xinxliangyi_info: `每轮每种花色限一次，你可以保留一种花色的手牌，然后将其余手牌当作一张无次数限制的基本牌使用，若目标体力值小于X，此牌数值+1（X为底牌数）。`,
         xinxnewzhuoshuo: '灼烁',
         xinxnewzhuoshuo_info: `结束阶段，你可以重铸两张点数差大于3的牌，若其中含装备牌、【杀】、锦囊牌，你便视为使用一张抵消牌数/展示牌数为满足条件数的火【杀】/【火攻】。`,
         xinxnewpoxiao: '破晓',
         xinxnewpoxiao_info: `你使用伤害牌时选择一项并删除之：<br>1.获得本回合弃牌堆两张牌；<br>2.本局造成属性伤害+1；<br>3.额定摸牌数+1；<br>4.手牌上限+2；<br>你造成伤害后，若上次造成伤害的角色为你，你恢复一个选项。`,
         xinxzhuoshuo: '灼烁',
-        xinxzhuoshuo_info: `每回合限一次，你可以视为使用一张【杀】或【闪】，并进行两次拼点，若你均赢，你对一名角色造成拼点次数点火焰伤害，否则你废除一个区域，否则修改本技能。`,
+        xinxzhuoshuo_info: `每回合限一次，你可以视为使用一张【杀】或【闪】，并进行两次拼点，若你均赢，你对一名角色造成拼点次数点火焰伤害，否则你废除一个区域，均废除则修改本技能。`,
         xinxzhuoshuox: '灼烁·改',
         xinxzhuoshuox_info: `每回合限一次，你可以视为使用一张基本牌并拼点，若你赢，你恢复一个区域并分配1点火焰伤害，然后重复此流程，否则你废除一个区域。`,
         xinxpoxiao: '破晓',
         xinxpoxiao_info: `你拼点时，可以观看牌堆顶X张牌，选择其中一张作为你的拼点牌（X为你废除的区域数）。`,
         xinxtouying: '投影',
-        xinxtouying_info: '锁定技，你使用非转化的非延时牌时移出之；你使用牌后，获得结算期间进入弃牌堆的牌的复制牌。你拥有「投影」牌中的装备牌效果。',
+        xinxtouying_info: '锁定技，你使用非转化的非延时牌时移出之；你使用牌后，获得结算期间进入弃牌堆的其他牌的复制牌。你拥有「投影」牌中的装备牌效果。',
         xinxluoxuan: '螺旋',
         xinxluoxuan_info: '你可以将场上角色X张移出牌当无距离次数限制的【杀】使用（X为本轮此技能发动次数）。',
         xinxxushi: '蓄石',
@@ -436,7 +469,7 @@ export let info = {
         xinxtuoxing: '拓星',
         xinxtuoxing_info: `锁定技，你因${get.poptip("xinxlinghang")}造成伤害后，令至多两名角色的蓄力点上限+1。准备阶段或令你发动过${get.poptip("xinxlinghang")}的角色受到伤害后，你分配2点蓄力点。`,
         xinxcuixin: '淬心',
-        xinxcuixin_info: `游戏开始时，你获得一张${get.poptip("xinxcuixin_card")}。你无法整理手牌。你失去${get.poptip("xinxcuixin_card")}时，收回之并分配X点伤害（X为2-本回合本技能造成伤害次数）。`,
+        xinxcuixin_info: `游戏开始时，你获得一张${get.poptip("xinxcuixin_card")}。你无法整理手牌。你失去${get.poptip("xinxcuixin_card")}时，收回之并分配X点伤害（X为2-本轮本技能造成伤害次数）。`,
         xinxqianduan: '千锻',
         xinxqianduan_info: `你使用位于${get.poptip("xinxcuixin_card")}右侧的牌无次数限制，使用位于${get.poptip("xinxcuixin_card")}左侧的牌后摸一张牌。${get.poptip("xinxcuixin_card")}于你使用牌后向左移动一张，若其无法移动，你弃置之。`,
         xinxnewbuli: `不离`,
@@ -456,7 +489,7 @@ export let info = {
         xinxwushe: '无赦',
         xinxwushe_info: `转换技，阳，你的摸牌数+X（每回合限一次）；阴，你视为使用一张伤害值为X的火【杀】。（X为阴效果发动次数）。`,
         xinxhongji: '鸿集',
-        xinxhongji_info: '有阶段被跳过时，你额外执行之。',
+        xinxhongji_info: '有角色的阶段被跳过时，你额外执行之。',
         xinxpoju: '破局',
         xinxpoju_info: `每回合限一次，你的主要阶段开始时，可以改为令一名角色执行。此阶段中，你与其视为拥有发动时机增加“你造成伤害后”、此阶段开始时的${get.poptip('pingjian')}。`,//可于${get.poptip('xinx_hsjinengshiji')}发动同时机的${get.poptip('pingjian')}。
         xinxcaidan: '彩弹',
@@ -470,9 +503,9 @@ export let info = {
         xinxcaidan_maxHp: "<span style='text-shadow:rgba(130, 224, 170, 1) 0 0 2px, rgba(130, 224, 170, 1) 0 0 2px, rgba(130, 224, 170, 1) 0 0 2px, rgba(130, 224, 170, 1) 0 0 2px, black 0 0 1px'>体力</span>",
         xinxcaidan_use: "<span style='text-shadow:rgba(0, 183, 255, 1) 0 0 2px, rgba(0, 183, 255, 1) 0 0 2px, rgba(0, 183, 255, 1) 0 0 2px, rgba(0, 183, 255, 1) 0 0 2px, black 0 0 1px'>使用</span>",
         xinxanliu: '暗流',
-        xinxanliu_info: '锁定技，你使用的【杀】/普通锦囊牌需用【无懈可击】/两张【闪】抵消。',
+        xinxanliu_info: '锁定技，你使用的【杀】的抵消方式改为使用【无懈可击】抵消，你使用普通锦囊牌的抵消方式改为使用两张【闪】抵消。',
         xinxjiange: '剑歌',
-        xinxjiange_info: `出牌阶段限一次，你可以重铸本回合弃牌堆缺失花色数张牌并摸X张牌，将牌堆中的【杀】向下移动X个位置，然后你展示牌堆底X张牌，令至多两名角色交替使用其中的【杀】。每以此法造成1点伤害，你便可以使用一张因此重铸过的牌或一名角色的一张牌（X为本回合弃牌堆花色数）。`,
+        xinxjiange_info: `出牌阶段限一次，你可以重铸至多本回合弃牌堆缺失花色数张牌并摸一张牌，将牌堆中的【杀】向下移动X个位置，然后你展示牌堆底X张牌（X为本回合弃牌堆花色数），令至多两名角色交替使用其中的【杀】。每以此法造成1点伤害，你便可以使用一张因此重铸过的牌或一名角色的一张牌。`,
         xinxangyang: '昂扬',
         xinxangyang_info: '回合开始时，你可依次执行：①使用一张【杀】，②使用一张【杀】，③使用一张【杀】。若当前项无法执行，你受到1点无来源伤害将当前执行项改为：获得一张【杀】。',
         xinxbuxiu: '不休',
@@ -631,6 +664,7 @@ export let info = {
         xinxbuli_info: `锁定技，你的摸牌阶段改为摸3张牌并进行3次判定，若其中一张牌的判定过程中有角色体力值变化，你令${get.poptip('xinxbuli')}的判定次数+1并于结束阶段获得此判定牌。`,
         xinxyilian: "漪涟",
         xinxyilian_info: `每回合限一次，当你需要使用一张未以此法使用过的${get.poptip('xinx_jishipai')}时，你可以将你的一个阶段交给一名其他角色，调整其阶段顺序。然后你复制你的一个剩余阶段，调整你的阶段顺序并视为使用之。`,
+        xinxyilian_phase: "阶段",
         xinxguiren: "归刃",
         xinxguiren_info: `限定技。你可以将任意张牌当无距离次数限制的刺【杀】使用，此【杀】所需弃置牌数/伤害值改为实体牌牌数/描述中的带“伤害”字样的牌数。`,
         xinxzaixian: "再现",
@@ -694,7 +728,7 @@ export let info = {
         xinxhuaqianyi: '千役',
         xinxhuaqianyi_info: `每局每种牌名限一次，你可以将一张牌当任意${get.poptip('xinx_jishipai')}使用或打出。若${get.poptip('xinx_dipai')}与转化牌：
         <br>①合法目标数相同，你可以弃置一张牌并对一名目标角色造成1点伤害。<br>②字数/类别/合法目标数均相同，你重铸${get.poptip('xinx_dipai')}。<br>③牌名相同，你重置此牌于本技能的使用记录。
-        <br>若有一项不满足，本回合此技能失效。`,
+        <br>若有一项不满足，你摸两张牌且本回合此技能失效。`,
         xinx_jiyi_tag: "记忆",
         xinxxuanmo: "玄墨",
         xinxxuanmo_info: `每回合各限一次，你可以明置/暗置一张牌视为使用或打出一张基本牌/普通锦囊牌。`,
@@ -712,6 +746,16 @@ export let info = {
     },
     //动态翻译
     dynamicTranslate: {
+        xinxzhaoyue(player) {
+            const maxCount = lib.skill.xinxzhaoyue?.getMaxDiscardCount?.(player) || 1;
+            return `锁定技，①你的判定区改为一个独立的手牌区。有角色因一次弃置而失去至多<font color="#ED5A50">${maxCount}</font>张牌时，你将其中一张移入该区域。②当你需要弃置手牌时，可以选择其他区域的牌。`;
+        },
+        xinxdiezhan(player) {
+            const isYin = Boolean(player.storage.xinxdiezhan);
+            const yang = !isYin ? '<span class="firetext"><b>①使用一张【杀】</b></span>' : '①使用一张【杀】';
+            const yin = isYin ? '<span class="bluetext"><b>②视为使用一张任意【杀】</b></span>' : '②视为使用一张任意【杀】';
+            return `转换技。出牌阶段限一次，或目标包含你的伤害牌结算后，你可以交换武器栏和副武器栏的牌，然后：${yang}；${yin}。`;
+        },
         xinxleizhi(player) {
             if (player.storage.xinxmeng) return lib.translate.xinxleizhix_info;
             return lib.translate.xinxleizhi_info;
@@ -1050,6 +1094,2956 @@ export let info = {
     },
     //技能
     skill: {//group: ["xinxnewjishi_refresh"],
+        xinxqingming: {
+            audio: ["ext:永夜之境/audio/xinxlingxiao1.mp3", "ext:永夜之境/audio/xinxlingxiao2.mp3", "ext:永夜之境/audio/xinxlingxiao3.mp3",
+                "ext:永夜之境/audio/xinxlingxiao_xinx_yeshunguang_shadow1.mp3", "ext:永夜之境/audio/xinxlingxiao_xinx_yeshunguang_shadow2.mp3", "ext:永夜之境/audio/xinxlingxiao_xinx_yeshunguang_shadow3.mp3",
+            ],
+            logAudio: (links) => {
+                if (!Array.isArray(links)) return false;
+                if (links.includes("lose")) {
+                    return "ext:永夜之境/audio/xinxlingxiao" + (get.rand(1, 3)) + ".mp3";
+                }
+                return "ext:永夜之境/audio/xinxlingxiao_xinx_yeshunguang_shadow" + (get.rand(1, 3)) + ".mp3";
+            },
+            derivation: "xinxzhuyue",
+            trigger: {
+                player: "useCard",
+            },
+            filter(event, player) {
+                if (!event.card || !get.is.damageCard(event.card) || !event.cards?.length) return false;
+                //return true;
+                return player.hasHistory("lose", evt => {
+                    const evtx = evt.relatedEvent || evt.getParent();
+                    return evtx === event && evt.hs?.length > 0 && evt.hs.containsAll(...event.cards);
+                });
+            },
+            forced: true,
+            locked: false,
+            async content(event, trigger, player) {
+                // 下次造成的伤害+1（可叠加，直到下次造成伤害时一并消耗）
+                /* player.addSkill("xinxqingming_damage");
+                player.addMark("xinxqingming_damage", 1, false);
+                game.log(player, "下次造成的伤害+1"); */
+                /* player.addTempSkill(`${event.name}_add`, 'roundEnd');
+                player.addMark(`${event.name}_add`, 1, false); */
+                // 监听本次使用牌结算后，判断期间是否被响应过
+                await player.draw();
+                const useEvt = trigger;
+                player
+                    .when({ player: "useCardAfter" })
+                    .filter(evt => evt === useEvt)
+                    .step(async (event2, trigger2, player2) => {
+                        if (!player2.isIn() || !get.is.damageCard(useEvt.card)) return;
+                        const history = game.getGlobalHistory("everything");
+                        const idx = history.indexOf(trigger2);
+                        const subHistory = idx >= 0 ? history.slice(idx + 1) : history;
+                        const responded = subHistory.some(
+                            evt =>
+                                (evt.name === "useCard" || evt.name === "respond") &&
+                                evt.respondTo?.[0] === player2 &&
+                                evt.respondTo?.[1] === trigger2.card
+                        );
+                        game.trySkillAudio("xinxqingming", player, true, null, null, [[responded ? "gain" : "lose"]]);
+                        if (responded) {
+                            //await player2.recover();
+                            player.addSkill("xinxqingming_sha");
+                            player.addMark("xinxqingming_sha", 1, false);
+                            const redCards = Array.from(ui.discardPile.childNodes).filter(c => get.color(c) === "red" && get.type2(c) !== 'trick');
+                            const blackCards = Array.from(ui.discardPile.childNodes).filter(c => get.color(c) === "black" && get.type2(c) !== 'trick');
+                            const selectCount = (redCards.length ? 1 : 0) + (blackCards.length ? 1 : 0);
+                            if (selectCount) {
+                                const dialog = ["###青冥###选择获得弃牌堆中的红色牌和黑色牌各一张"];
+                                if (redCards.length) dialog.push("红色牌", redCards);
+                                if (blackCards.length) dialog.push("黑色牌", blackCards);
+                                const res = await player2
+                                    .chooseButton(dialog, selectCount, true)
+                                    .set("filterButton", button => {
+                                        const color = get.color(button.link);
+                                        return !ui.selected.buttons.some(b => get.color(b.link) === color);
+                                    })
+                                    .set("ai", button => get.value(button.link, get.player()))
+                                    .forResult();
+                                if (res?.bool && res.links?.length) {
+                                    await player2.gain(res.links, "gain2");
+                                }
+                            }
+                        } else {
+                            //await player2.gain(trigger.cards,'gian2');
+                            await player2.addSkills("xinxzhuyue");
+                        }
+                    });
+            },
+            subSkill: {
+                sha: {
+                    markimage: "image/card/handcard.png",
+                    charlotte: true,
+                    onremove: true,
+                    mod: {
+                        maxHandcard(player, num) {
+                            return num + player.countMark("xinxqingming_sha");
+                        },
+                    },
+                    intro: {
+                        content: "手牌上限+#",
+                    },
+                },
+                add: {
+                    charlotte: true,
+                    onremove: true,
+                    mod: {
+                        attackRange(player, num) {
+                            return num + player.countMark("xinxqingming_add");
+                        },
+                    },
+                    markimage: "image/card/attackRange.png",
+                    intro: {
+                        content(num, player) {
+                            let str = "<li>攻击范围+";
+                            str += num;
+                            str += "<br><li>当前攻击范围：";
+                            str += player.getAttackRange(false);
+                            return str;
+                        },
+                    },
+                },
+                damage: {
+                    charlotte: true,
+                    onremove: true,
+                    mark: true,
+                    marktext: "冥",
+                    intro: {
+                        name: "青冥",
+                        content: "下次造成的伤害+#",
+                    },
+                    trigger: {
+                        source: "damageBegin1",
+                    },
+                    forced: true,
+                    popup: false,
+                    async content(event, trigger, player) {
+                        const add = player.countMark("xinxqingming_damage");
+                        if (add > 0) {
+                            trigger.num += add;
+                            game.log(player, "的", "#g【青冥】", `令此次伤害+${add}`);
+                        }
+                        player.removeSkill("xinxqingming_damage");
+                    },
+                    ai: {
+                        damageBonus: true,
+                        effect: {
+                            player(card, player, target) {
+                                if (get.tag(card, "damage")) {
+                                    return [1, 0, 1, -player.countMark("xinxqingming_damage")];
+                                }
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        xinxzhuyue: {
+            audio: 'xinxmingxin',
+            shunshiSkill: true,
+            enable: "phaseUse",
+            logAudio: (links) => {
+                if (!Array.isArray(links)) return false;
+            },
+            // 计算当前技能数（排除 charlotte 与无描述的辅助技能）
+            countSkills(player) {
+                return player.getSkills(null, false, false).filter(skill => {
+                    const info = get.info(skill);
+                    if (!info || info.charlotte || get.skillInfoTranslation(skill, player).length === 0) {
+                        return false;
+                    }
+                    return true;
+                }).length;
+            },
+            // 计算 from 朝 to 最短路径移动 1 个座次的落点（距离相等时返回两个方向）
+            getShortestNextSeats(from, to) {
+                if (!from || !to || from === to) return [];
+                const maxSteps = game.players.length + 1;
+                let dNext = 0;
+                let cur = from;
+                while (cur !== to && dNext < maxSteps) {
+                    cur = cur.next;
+                    dNext++;
+                }
+                let dPrev = 0;
+                cur = from;
+                while (cur !== to && dPrev < maxSteps) {
+                    cur = cur.previous;
+                    dPrev++;
+                }
+                if (dNext < dPrev) return [from.next];
+                if (dPrev < dNext) return [from.previous];
+                return from.next === from.previous ? [from.next] : [from.next, from.previous];
+            },
+            // 判断当前出牌阶段在规则/次数/距离/目标/mod 上是否能够使用【杀】
+            canUseSha(event, player) {
+                const sha = get.autoViewAs({ name: "sha" }, []);
+                if (!lib.filter.cardEnabled(sha, player, event)) return false;
+                if (!lib.filter.cardUsable(sha, player, event)) return false;
+                if (typeof event?.filterCard === "function" && !event.filterCard(sha, player, event)) return false;
+                return player.hasUseTarget(sha, true, event);
+            },
+            filter(event, player) {
+                //if (player.getCardUsable("sha") > 0) return false;
+                //if (lib.skill.xinxzhuyue.canUseSha(event, player)) return false;
+                if (lib.skill.xinxzhuyue.countSkills(player) <= 0) return false;
+                return game.hasPlayer(current => current !== player && current.countCards("hej") > 0);
+            },
+            filterTarget(card, player, target) {
+                return target !== player && target.countCards("hej") > 0;
+            },
+            async content(event, trigger, player) {
+                const info = lib.skill.xinxzhuyue;
+                const target = event.target;
+                const x = info.countSkills(player);
+                if (!target?.isIn() || x <= 0) return;
+
+                // 1. 确定移动一个座次的落点角色 dest
+                const candidates = info.getShortestNextSeats(target, player);
+                if (!candidates.length) return;
+                let dest = candidates[0];
+                if (candidates.length > 1) {
+                    const dirRes = await player
+                        .chooseTarget(
+                            `逐钺：${get.translation(target)}到你的两侧最短路径相同，选择接收牌的角色`,
+                            true,
+                            (card, p, t) => candidates.includes(t)
+                        )
+                        .set("ai", t => {
+                            const p = get.player();
+                            return -get.attitude(p, t) * t.countCards("hej");
+                        })
+                        .forResult();
+                    if (dirRes?.bool && dirRes.targets?.length) {
+                        dest = dirRes.targets[0];
+                    }
+                }
+                if (!dest?.isIn()) return;
+                game.broadcastAll((dir, file) => game.playAudio(dir, file), "../extension/永夜之境/audio/", "xinxmingxin" + get.rand(1, 3) + ".mp3");
+
+
+                // 2. 默认按顺序取 target 每个区域内的前 X 张牌
+                const moveH = target.getCards("h").slice(0, x);
+                const moveE = target.getCards("e").filter(c => dest.canEquip(c, true)).slice(0, x);
+                const moveJ = !dest.isDisabledJudge() ? target.getVCards("j").slice(0, x) : [];
+
+                if (!moveH.length && !moveE.length && !moveJ.length) return;
+
+                // 3. 计算 dest 各区域被顶替的牌
+                // 3.1 手牌区：按顺序顶替等量张
+                const displacedH = dest.getCards("h").slice(0, moveH.length);
+
+                // 3.2 装备区：优先顶替同栏位冲突的装备，不足再按顺序补足至 min(aE, moveE)
+                const aE = dest.getCards("e");
+                const displacedE = [];
+                const targetECount = Math.min(aE.length, moveE.length);
+                if (targetECount > 0) {
+                    const slotNeed = {};
+                    for (const mc of moveE) {
+                        for (const st of get.subtypes(mc)) {
+                            const key = get.is.mountCombined() && (st === "equip3" || st === "equip4") ? "equip3_4" : st;
+                            slotNeed[key] = (slotNeed[key] || 0) + 1;
+                        }
+                    }
+                    for (const key of Object.keys(slotNeed)) {
+                        const existing = aE.filter(c => {
+                            if (displacedE.includes(c)) return false;
+                            return get.subtypes(c).some(st => {
+                                const k = get.is.mountCombined() && (st === "equip3" || st === "equip4") ? "equip3_4" : st;
+                                return k === key;
+                            });
+                        });
+                        const enabled = dest.countEnabledSlot(key === "equip3_4" ? "equip3" : key);
+                        const overflow = existing.length + slotNeed[key] - enabled;
+                        if (overflow > 0) {
+                            for (const c of existing.slice(0, overflow)) {
+                                if (!displacedE.includes(c)) displacedE.push(c);
+                            }
+                        }
+                    }
+                    for (const c of aE) {
+                        if (displacedE.length >= targetECount) break;
+                        if (!displacedE.includes(c)) displacedE.push(c);
+                    }
+                }
+
+                // 3.3 判定区：优先顶替同名延时锦囊，不足再按顺序补足至 min(aJ, moveJ)
+                const aJ = dest.getVCards("j");
+                const displacedJ = [];
+                const targetJCount = Math.min(aJ.length, moveJ.length);
+                if (targetJCount > 0) {
+                    const moveJNames = new Set(moveJ.map(vj => vj.name));
+                    for (const aj of aJ) {
+                        if (moveJNames.has(aj.name) && !displacedJ.includes(aj)) {
+                            displacedJ.push(aj);
+                        }
+                    }
+                    for (const aj of aJ) {
+                        if (displacedJ.length >= targetJCount) break;
+                        if (!displacedJ.includes(aj)) displacedJ.push(aj);
+                    }
+                }
+
+                // 4. 先将被顶替的牌移入处理区 ui.ordering，再将 target 的牌移入 dest 对应区域
+                const displacedCards = [...displacedH, ...displacedE];
+                for (const aj of displacedJ) {
+                    if (aj.cards?.length) displacedCards.addArray(aj.cards);
+                }
+
+                target.line(dest, "green");
+                if (displacedCards.length) {
+                    await dest.lose(displacedCards, ui.ordering);
+                }
+                for (const aj of displacedJ) {
+                    if (!aj.cards?.length) {
+                        dest.removeVirtualJudge(aj);
+                    }
+                }
+
+                if (moveH.length && target.isIn() && dest.isIn()) {
+                    await dest.gain(moveH, target, "giveAuto");
+                }
+                for (const card of moveE) {
+                    if (dest.isIn() && dest.canEquip(card, true)) {
+                        await dest.equip(card);
+                    }
+                }
+                for (const vj of moveJ) {
+                    if (dest.isIn() && dest.canAddJudge(vj)) {
+                        await dest.addJudge(vj, vj.cards);
+                    }
+                }
+
+                if (!displacedCards.length) return;
+
+                const displacedEquips = displacedCards.filter(c => get.type(c) === "equip");
+                const displacedNonEquips = displacedCards.filter(c => get.type(c) !== "equip");
+
+                // 5. 使用被顶替的非装备牌（chooseButton 选择使用顺序；注意 addCount=false 避开当前出杀次数已耗尽的限制）
+                const pending = displacedNonEquips.slice();
+                while (player.isIn() && pending.length) {
+                    const inOrdering = pending.filter(c => get.position(c, true) === "o");
+                    const usable = inOrdering.filter(c => player.hasUseTarget(c, null, false));
+                    if (!usable.length) break;
+                    let chosen;
+                    if (usable.length === 1) {
+                        chosen = usable[0];
+                    } else {
+                        const res = await player
+                            .chooseButton(["###逐钺###选择要使用的被顶替牌", inOrdering], true)
+                            .set("filterButton", button => usable.includes(button.link))
+                            .set("ai", button => player.getUseValue(button.link, false))
+                            .forResult();
+                        if (!res?.bool || !res.links?.length) break;
+                        chosen = res.links[0];
+                    }
+                    pending.remove(chosen);
+                    await player.chooseUseTarget(chosen, [chosen], true, false);
+                    game.broadcastAll((dir, file) => game.playAudio(dir, file), "../extension/永夜之境/audio/", "xinxguichen" + get.rand(1, 6) + ".mp3");
+                }
+
+                // 6. 视为装备被顶替的装备牌（挂载到独立持久子技能 xinxzhuyue_equip，瞬逝技移除后仍生效）
+                if (player.isIn() && displacedEquips.length) {
+                    const equipNames = displacedEquips.map(c => get.name(c, false)).filter(Boolean);
+                    if (equipNames.length) {
+                        player.addSkill("xinxzhuyue_equip");
+                        const current = (player.getStorage("xinxzhuyue_equip") || []).slice();
+                        current.addArray(equipNames);
+                        player.setStorage("xinxzhuyue_equip", current, true);
+                        player.markSkill("xinxzhuyue_equip");
+                        const skills = [];
+                        for (const name of current) {
+                            if (Array.isArray(lib.card[name]?.skills)) {
+                                skills.addArray(lib.card[name].skills);
+                            }
+                        }
+                        player.addExtraEquip("xinxzhuyue_equip", current, true);
+                        if (skills.length) {
+                            player.addAdditionalSkill("xinxzhuyue_equip", skills);
+                        }
+                        game.log(player, "视为装备了", displacedEquips);
+                    }
+                }
+
+                // 7. 清理未能使用的被顶替牌及已转为视为装备的实体装备牌，置入弃牌堆
+                const leftover = displacedCards.filter(c => get.position(c, true) === "o");
+                if (leftover.length) {
+                    await game.cardsDiscard(leftover);
+                }
+            },
+            //group: ["xinxzhuyue_targeted"],
+            subSkill: {
+                targeted: {
+                    audio: false,
+                    trigger: {
+                        target: "useCardToTargeted",
+                    },
+                    filter(event, player) {
+                        if (event.card?.name !== "sha") return false;
+                        if (lib.skill.xinxzhuyue.countSkills(player) <= 0) return false;
+                        return game.hasPlayer(current => current !== player && current.countCards("hej") > 0);
+                    },
+                    async cost(event, trigger, player) {
+                        // 在 logSkill 触发瞬逝技移除自身前先记录当前技能数 X
+                        const x = lib.skill.xinxzhuyue.countSkills(player);
+                        const res = await player
+                            .chooseTarget(
+                                `###逐钺###是否发动【逐钺】，令一名其他角色每个区域内的各${x}张牌朝你的最短路径移动一个座次？`,
+                                (card, p, target) => target !== p && target.countCards("hej") > 0
+                            )
+                            .set("ai", target => {
+                                const p = get.player();
+                                return -get.attitude(p, target) * target.countCards("hej");
+                            })
+                            .forResult();
+                        if (res?.bool && res.targets?.length) {
+                            event.result = {
+                                bool: true,
+                                targets: res.targets,
+                                cost_data: { x },
+                            };
+                        }
+                    },
+                    async content(event, trigger, player) {
+                        const info = lib.skill.xinxzhuyue;
+                        const target = event.targets?.[0];
+                        const x = event.cost_data?.x ?? info.countSkills(player);
+                        await info.execute(player, target, x);
+                    },
+                },
+                equip: {
+                    charlotte: true,
+                    mark: true,
+                    marktext: "钺",
+                    intro: {
+                        name: "逐钺·装备",
+                        markcount(storage) {
+                            return Array.isArray(storage) ? storage.length : 0;
+                        },
+                        mark(dialog, storage) {
+                            if (!Array.isArray(storage) || !storage.length) {
+                                dialog.addText('<div class="text center">当前未视为装备任何牌</div>');
+                                return;
+                            }
+                            dialog.addText('<div class="text center">当前视为装备</div>');
+                            dialog.addSmall([storage.map(name => ["", "", name]), "vcard"]);
+                        },
+                    },
+                    mod: {
+                        globalFrom(from, to, distance) {
+                            return distance + (from.getStorage("xinxzhuyue_equip") || []).reduce((sum, name) => sum + (lib.card[name]?.distance?.globalFrom || 0), 0);
+                        },
+                        globalTo(from, to, distance) {
+                            return distance + (to.getStorage("xinxzhuyue_equip") || []).reduce((sum, name) => sum + (lib.card[name]?.distance?.globalTo || 0), 0);
+                        },
+                        attackRange(from, distance) {
+                            return distance - (from.getStorage("xinxzhuyue_equip") || []).reduce((sum, name) => sum + (lib.card[name]?.distance?.attackFrom || 0), 0);
+                        },
+                        attackTo(from, to, distance) {
+                            return distance + (to.getStorage("xinxzhuyue_equip") || []).reduce((sum, name) => sum + (lib.card[name]?.distance?.attackTo || 0), 0);
+                        },
+                    },
+                    onremove(player, skill) {
+                        player.removeExtraEquip(skill);
+                        player.removeAdditionalSkill(skill);
+                        delete player.storage[skill];
+                    },
+                },
+            },
+            ai: {
+                order: 4,
+                result: {
+                    target(player, target) {
+                        return -target.countCards("hej");
+                    },
+                },
+            },
+        },
+        xinxzhaoyue: {
+            audio: "ext:永夜之境/audio:18",
+            logAudio: (links) => {
+                if (!Array.isArray(links)) return false;
+            },
+            locked: true,
+            mark: true,
+            marktext: "月",
+            yTag: "xinxzhaoyue_y",
+            intro: {
+                name: "额外手牌区",
+                markcount(storage, player) {
+                    return lib.skill.xinxzhaoyue.getYCards(player).length;
+                },
+                mark(dialog, storage, player) {
+                    const info = lib.skill.xinxzhaoyue;
+                    const areaName = info.getAreaName(player);
+                    const cards = info.getYCards(player);
+                    if (!cards.length) {
+                        dialog.addText(`<div class="text center">当前额外手牌区“${areaName}”为空<br><span style="opacity:0.7">判定区已改为额外手牌区“${areaName}”</span></div>`);
+                        return;
+                    }
+                    if (player == game.me || player.isUnderControl()) {
+                        dialog.addText(`<div class="text center">额外手牌区“${areaName}”（共${cards.length}张）</div>`);
+                        dialog.addAuto(cards);
+                    } else {
+                        dialog.addText(`<div class="text center">额外手牌区“${areaName}”（共${cards.length}张）</div>`);
+                    }
+                },
+                content(storage, player) {
+                    const info = lib.skill.xinxzhaoyue;
+                    const areaName = info.getAreaName(player);
+                    const cards = info.getYCards(player);
+                    if (!cards.length) {
+                        return `当前额外手牌区“${areaName}”为空（判定区已改为额外手牌区）。`;
+                    }
+                    return `当前额外手牌区“${areaName}”中共有${cards.length}张牌。`;
+                },
+            },
+            // ===== 额外手牌区工具函数（底层复用原生 s 区 + 专属 gaintag 隔离，便于其他技能联动） =====
+            getAreaName(player) {
+                return player?.storage?.xinxzhaoyue_xin ? "心" : "月";
+            },
+            getMaxDiscardCount(player) {
+                const max = player?.storage?.xinxzhaoyue_max;
+                if (typeof max === "number" && max >= 1) return max;
+                return 1;
+            },
+            upgradeToXin(player, delta = 2) {
+                if (!player) return 0;
+                const info = lib.skill.xinxzhaoyue;
+                const nextMax = info.getMaxDiscardCount(player) + delta;
+                player.storage.xinxzhaoyue_xin = true;
+                player.storage.xinxzhaoyue_max = nextMax;
+                game.broadcastAll(
+                    (player2, maxCount) => {
+                        player2.storage.xinxzhaoyue_xin = true;
+                        player2.storage.xinxzhaoyue_max = maxCount;
+                        lib.translate.xinxzhaoyue_y = "心";
+                        lib.translate.xinxzhaoyue_bg = "心";
+                    },
+                    player,
+                    nextMax
+                );
+                if (player.hasSkill("xinxzhaoyue", null, null, false)) {
+                    info.syncYUI(player, true);
+                }
+                return nextMax;
+            },
+            getYCards(player, filter) {
+                if (!player) return [];
+                const tag = lib.skill.xinxzhaoyue.yTag;
+                const fn = typeof filter === "function" ? filter : filter ? get.filter(filter) : null;
+                return player.getCards("s", card => card.hasGaintag(tag) && (!fn || fn(card, player)));
+            },
+            countYCards(player, filter) {
+                return lib.skill.xinxzhaoyue.getYCards(player, filter).length;
+            },
+            isYCard(card, player) {
+                if (!card) return false;
+                const tag = lib.skill.xinxzhaoyue.yTag;
+                if (!card.hasGaintag?.(tag)) return false;
+                return !player || player.getCards("s").includes(card);
+            },
+            async moveToY(player, cards) {
+                if (!player || !player.isIn()) return [];
+                if (get.itemtype(cards) === "card") {
+                    cards = [cards];
+                }
+                if (!Array.isArray(cards) || !cards.length) return [];
+                const info = lib.skill.xinxzhaoyue;
+                const tag = info.yTag;
+                const owned = player.getCards("hejsx");
+                const inPlayer = [];
+                const external = [];
+                for (const card of cards) {
+                    if (!card) continue;
+                    if (info.isYCard(card, player)) continue;
+                    if (owned.includes(card)) {
+                        inPlayer.push(card);
+                    } else {
+                        external.push(card);
+                    }
+                }
+                const moved = [];
+                if (inPlayer.length) {
+                    const next = player.loseToSpecial(inPlayer, tag);
+                    next.visible = true;
+                    await next;
+                    moved.addArray(inPlayer);
+                }
+                if (external.length) {
+                    player.$gain2(external, false);
+                    player.directgains(external, null, tag);
+                    moved.addArray(external);
+                }
+                if (moved.length) {
+                    info.syncYUI(player);
+                }
+                return moved;
+            },
+            syncYUI(player, forceRefreshTags = false) {
+                if (!player) return;
+                const info = lib.skill.xinxzhaoyue;
+                info.ensureStyleAndHooks();
+                const tag = info.yTag;
+                const areaName = info.getAreaName(player);
+                const sCards = player.getCards("s");
+                game.broadcastAll(
+                    (player2, cards, tagName, areaLabel, refreshTags) => {
+                        for (const card of cards) {
+                            if (!card?.classList) continue;
+                            const isY = Boolean(card.hasGaintag?.(tagName));
+                            card.classList.toggle("xinxzhaoyue-y-card", isY);
+                            if (isY && Array.isArray(card.gaintag)) {
+                                const gaintagNode = card.node?.gaintag;
+                                if (refreshTags || !gaintagNode || !gaintagNode.textContent?.includes(areaLabel)) {
+                                    card.addGaintag(card.gaintag);
+                                }
+                            }
+                        }
+                        if (player2.hasSkill("xinxzhaoyue", null, null, false)) {
+                            player2.markSkill("xinxzhaoyue");
+                            const bgNode = player2.marks?.xinxzhaoyue?.querySelector?.(".background.skillmark");
+                            if (bgNode && bgNode.innerHTML !== areaLabel) {
+                                bgNode.innerHTML = areaLabel;
+                            }
+                        }
+                        if (lib.yeyeFx?.scheduleZhaoyueCards) {
+                            lib.yeyeFx.scheduleZhaoyueCards();
+                        } else {
+                            lib.yeyeFx?.syncZhaoyueCards?.();
+                        }
+                    },
+                    player,
+                    sCards,
+                    tag,
+                    areaName,
+                    Boolean(forceRefreshTags)
+                );
+            },
+            ensureStyleAndHooks() {
+                game.broadcastAll(() => {
+                    // 1. 注入 j/x 代理选牌条样式（额外手牌区卡牌特效已统一迁移至 source/js/effects.js）
+                    if (typeof document !== "undefined" && !document.getElementById("xinxzhaoyue-style")) {
+                        const style = document.createElement("style");
+                        style.id = "xinxzhaoyue-style";
+                        style.textContent = `
+/* 朝月 - 弃牌时判定区(j)与武将牌上(x)代理选牌条 */
+#xinxzhaoyue-jx-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 195px;
+    transform: translateX(-50%);
+    z-index: 90;
+    max-width: min(86vw, 760px);
+    padding: 8px 12px 10px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    pointer-events: auto;
+    box-sizing: border-box;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-title {
+    font-size: 13px;
+    line-height: 18px;
+    color: #e0f2fe;
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 2px;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-item {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-card {
+    position: relative !important;
+    margin: 0 !important;
+    transform: none !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    cursor: pointer;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-card.selectable:hover {
+    transform: translateY(-4px) !important;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-card.selected {
+    transform: translateY(-8px) !important;
+    box-shadow: 0 0 12px 2px rgba(250, 204, 21, 0.95) !important;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-card.unselectable {
+    opacity: 0.45 !important;
+    cursor: not-allowed;
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-badge {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 8;
+    color: #f8fafc;
+    background: rgba(30, 64, 175, 0.88);
+    border: 1px solid rgba(191, 219, 254, 0.65);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+#xinxzhaoyue-jx-bar .xinxzhaoyue-jx-badge.is-j {
+    background: rgba(126, 34, 206, 0.88);
+    border-color: rgba(233, 213, 255, 0.65);
+}
+`;
+                        document.head.appendChild(style);
+                    }
+
+                    // 2. 注册 checkBegin / checkEnd / uncheckEnd 钩子，解决 j/x 区牌原生无法点击的问题
+                    if (lib._xinxzhaoyueHooksInstalled || !lib.hooks) return;
+                    lib._xinxzhaoyueHooksInstalled = true;
+
+                    const removeBar = () => {
+                        const existing = document.getElementById("xinxzhaoyue-jx-bar");
+                        if (existing) {
+                            existing.remove();
+                        }
+                    };
+
+                    const getZoneLabel = (card, zone) => {
+                        if (zone === "j") {
+                            return card.viewAs ? `判定·${get.translation(card.viewAs)}` : "判定区";
+                        }
+                        const tags = (card.gaintag || [])
+                            .map(t => get.translation(t))
+                            .filter(t => t && t !== "invisible");
+                        return tags.length ? `X区·${tags.join("/")}` : "X区";
+                    };
+
+                    const toggleRealCard = realCard => {
+                        if (!realCard || !realCard.classList.contains("selectable")) return;
+                        const evt = _status.event;
+                        if (!evt || evt.name !== "chooseToDiscard") return;
+                        if (realCard.classList.contains("selected")) {
+                            ui.selected.cards.remove(realCard);
+                            if (_status.multitarget || evt.complexSelect) {
+                                game.uncheck();
+                                game.check();
+                            } else {
+                                realCard.classList.remove("selected");
+                            }
+                        } else {
+                            ui.selected.cards.add(realCard);
+                            realCard.classList.add("selected");
+                        }
+                        if (typeof evt.custom?.add?.card === "function") {
+                            evt.custom.add.card();
+                        }
+                        game.check();
+                    };
+
+                    const createBar = (event, jCards, xCards) => {
+                        removeBar();
+                        const bar = document.createElement("div");
+                        bar.id = "xinxzhaoyue-jx-bar";
+                        bar._event = event;
+                        bar._entries = [];
+
+                        const title = document.createElement("div");
+                        title.className = "xinxzhaoyue-jx-title";
+                        title.textContent = "其他区域可选牌（判定区 / X区）— 点击以选择弃置";
+                        bar.appendChild(title);
+
+                        const row = document.createElement("div");
+                        row.className = "xinxzhaoyue-jx-row";
+                        bar.appendChild(row);
+
+                        const list = [
+                            ...jCards.map(card => ({ card, zone: "j" })),
+                            ...xCards.map(card => ({ card, zone: "x" })),
+                        ];
+                        const clickEvt = lib.config.touchscreen ? "touchend" : "click";
+
+                        for (const { card, zone } of list) {
+                            const wrap = document.createElement("div");
+                            wrap.className = "xinxzhaoyue-jx-item";
+
+                            const proxy = ui.create.buttonPresets.card(card, "card", wrap, true);
+                            proxy.classList.add("xinxzhaoyue-jx-card");
+                            proxy.classList.remove("glow", "glows", "removing", "drawinghidden");
+
+                            const badge = document.createElement("div");
+                            badge.className = `xinxzhaoyue-jx-badge ${zone === "j" ? "is-j" : "is-x"}`;
+                            badge.textContent = getZoneLabel(card, zone);
+                            proxy.appendChild(badge);
+
+                            proxy.addEventListener(clickEvt, e => {
+                                e.stopPropagation();
+                                if (_status.dragged) return;
+                                toggleRealCard(card);
+                            });
+
+                            row.appendChild(wrap);
+                            bar._entries.push({ card, proxy });
+                        }
+
+                        (ui.arena || document.body).appendChild(bar);
+                        return bar;
+                    };
+
+                    const syncBar = bar => {
+                        if (!bar?._entries) return;
+                        for (const { card, proxy } of bar._entries) {
+                            const isSelected = card.classList.contains("selected") || ui.selected.cards.includes(card);
+                            const isSelectable = card.classList.contains("selectable");
+                            proxy.classList.toggle("selected", isSelected);
+                            proxy.classList.toggle("selectable", isSelectable);
+                            proxy.classList.toggle("unselectable", !isSelectable && !isSelected);
+                        }
+                    };
+
+                    lib.hooks.checkBegin?.add(event => {
+                        const existing = document.getElementById("xinxzhaoyue-jx-bar");
+                        if (existing && existing._event !== event) {
+                            existing.remove();
+                        }
+                    });
+
+                    lib.hooks.checkEnd?.add(event => {
+                        if (!event || event.name !== "chooseToDiscard" || !event.isMine?.()) {
+                            return;
+                        }
+                        const player = event.player;
+                        const pos = event.position;
+                        const isExpanded =
+                            Boolean(event._xinxzhaoyueExpand) ||
+                            (typeof pos === "string" && (pos.includes("j") || pos.includes("x")) && player?.hasSkill?.("xinxzhaoyue"));
+                        if (!isExpanded || !player) {
+                            return;
+                        }
+                        const jCards = typeof pos === "string" && pos.includes("j") ? player.getCards("j") : [];
+                        const xCards = typeof pos === "string" && pos.includes("x") ? player.getCards("x") : [];
+                        if (!jCards.length && !xCards.length) {
+                            removeBar();
+                            return;
+                        }
+                        let bar = document.getElementById("xinxzhaoyue-jx-bar");
+                        if (!bar || bar._event !== event) {
+                            bar = createBar(event, jCards, xCards);
+                        }
+                        syncBar(bar);
+                    });
+
+                    lib.hooks.uncheckEnd?.add((event, args) => {
+                        const existing = document.getElementById("xinxzhaoyue-jx-bar");
+                        if (!existing) return;
+                        if ((Array.isArray(args) && args.length === 3) || existing._event !== _status.event) {
+                            existing.remove();
+                        } else {
+                            syncBar(existing);
+                        }
+                    });
+                });
+            },
+            // ===== 获得/失去技能时：将判定区改为额外手牌区 =====
+            init(player) {
+                const info = lib.skill.xinxzhaoyue;
+                info.ensureStyleAndHooks();
+                if (!player.storage.xinxzhaoyue_xin && !game.hasPlayer(current => Boolean(current.storage?.xinxzhaoyue_xin))) {
+                    game.broadcastAll(() => {
+                        lib.translate.xinxzhaoyue_y = "月";
+                        lib.translate.xinxzhaoyue_bg = "月";
+                    });
+                }
+                if (player.storage.xinxzhaoyue_inited) {
+                    info.syncYUI(player);
+                    return;
+                }
+                player.storage.xinxzhaoyue_inited = true;
+                player.storage.xinxzhaoyue_wasDisabledJudge = player.isDisabledJudge();
+                if (!player.isDisabledJudge()) {
+                    player.disableJudge();
+                }
+                info.syncYUI(player);
+            },
+            onremove(player) {
+                if (!player.storage.xinxzhaoyue_inited) return;
+                delete player.storage.xinxzhaoyue_inited;
+                const info = lib.skill.xinxzhaoyue;
+                const yCards = info.getYCards(player);
+                if (yCards.length) {
+                    game.broadcastAll(cards => {
+                        for (const c of cards) {
+                            c?.classList?.remove?.("xinxzhaoyue-y-card");
+                        }
+                    }, yCards);
+                    if (player.isIn()) {
+                        player.loseToDiscardpile(yCards);
+                    }
+                }
+                if (!player.storage.xinxzhaoyue_wasDisabledJudge && player.isDisabledJudge() && player.isIn()) {
+                    player.enableJudge();
+                }
+                delete player.storage.xinxzhaoyue_wasDisabledJudge;
+                player.unmarkSkill("xinxzhaoyue");
+                game.broadcastAll(() => {
+                    lib.yeyeFx?.syncZhaoyueCards?.();
+                });
+            },
+            // AI 优先使用普通手牌，保留不计入手牌上限的额外手牌区牌
+            mod: {
+                aiOrder(player, card, num) {
+                    if (get.itemtype(card) === "card" && card.hasGaintag?.(lib.skill.xinxzhaoyue.yTag)) {
+                        return num - 0.1;
+                    }
+                },
+            },
+            group: [
+                "xinxzhaoyue_banJudge",
+                "xinxzhaoyue_discardMove",
+                "xinxzhaoyue_expandDiscard",
+                "xinxzhaoyue_syncMark",
+            ],
+            subSkill: {
+                // 禁止恢复判定区（判定区已改为额外手牌区）
+                banJudge: {
+                    charlotte: true,
+                    trigger: { player: "enableJudgeBegin" },
+                    forced: true,
+                    popup: false,
+                    filter(event, player) {
+                        return Boolean(player.storage.xinxzhaoyue_inited);
+                    },
+                    async content(event, trigger, player) {
+                        trigger.cancel();
+                    },
+                },
+                // 有角色因弃置而失去至多N张牌（初始为1，每次经【心定】强化+2）时，将其中一张移入额外手牌区(y)
+                discardMove: {
+                    trigger: {
+                        global: ["loseAfter", "loseAsyncAfter"],
+                    },
+                    forced: true,
+                    getEligibleGroups(event, player) {
+                        if (event.type !== "discard") return [];
+                        const maxCount = lib.skill.xinxzhaoyue.getMaxDiscardCount(player);
+                        const targets = event.name === "lose"
+                            ? (event.player ? [event.player] : [])
+                            : game.filterPlayer2().sortBySeat();
+                        const groups = [];
+                        for (const current of targets) {
+                            const evt = event.getl?.(current);
+                            if (!evt || !evt.cards.length || evt.cards.length > maxCount) continue;
+                            const inD = evt.cards.filterInD("d");
+                            if (inD.length) {
+                                groups.push({ target: current, cards: inD });
+                            }
+                        }
+                        return groups;
+                    },
+                    getEligibleCards(event, player) {
+                        return lib.skill.xinxzhaoyue.subSkill.discardMove
+                            .getEligibleGroups(event, player)
+                            .flatMap(group => group.cards);
+                    },
+                    filter(event, player) {
+                        return lib.skill.xinxzhaoyue.subSkill.discardMove.getEligibleGroups(event, player).length > 0;
+                    },
+                    async content(event, trigger, player) {
+                        const groups = lib.skill.xinxzhaoyue.subSkill.discardMove.getEligibleGroups(trigger, player);
+                        if (!groups.length || !player.isIn()) return;
+                        const areaName = lib.skill.xinxzhaoyue.getAreaName(player);
+                        const chosen = [];
+                        for (const group of groups) {
+                            const available = group.cards.filterInD("d").filter(card => !chosen.includes(card));
+                            if (!available.length) continue;
+                            if (available.length === 1) {
+                                chosen.add(available[0]);
+                            } else {
+                                const result = await player
+                                    .chooseCardButton(
+                                        available,
+                                        true,
+                                        `朝月：选择${get.translation(group.target)}弃置的其中一张牌移入“${areaName}”`
+                                    )
+                                    .set("ai", button => get.value(button.link, get.player()))
+                                    .forResult();
+                                if (result?.bool && result.links?.length) {
+                                    chosen.add(result.links[0]);
+                                }
+                            }
+                        }
+                        if (!chosen.length || !player.isIn()) return;
+                        game.broadcastAll((dir, file) => game.playAudio(dir, file), "../extension/永夜之境/audio/", "xinxzhaoyue" + get.rand(13, 18) + ".mp3");
+                        game.log(player, "将", chosen, "移入了", `#g“${areaName}”`);
+                        await lib.skill.xinxzhaoyue.moveToY(player, chosen);
+                    },
+                },
+                // 你需要弃置手牌时，可以选择其他区域的牌（装备区、判定区、X区、S区、额外手牌区）
+                expandDiscard: {
+                    trigger: { player: "chooseToDiscardBegin" },
+                    forced: true,
+                    popup: false,
+                    filter(event, player) {
+                        if (event.position !== void 0 && (typeof event.position !== "string" || !event.position.includes("h"))) {
+                            return false;
+                        }
+                        return player.countCards("ejsx") > 0;
+                    },
+                    async content(event, trigger, player) {
+                        lib.skill.xinxzhaoyue.ensureStyleAndHooks();
+                        trigger.position = "hejsx";
+                        trigger._xinxzhaoyueExpand = true;
+                    },
+                },
+                // 牌离开额外手牌区后，清理专属样式类并同步更新标记数量
+                syncMark: {
+                    charlotte: true,
+                    silent: true,
+                    trigger: {
+                        player: "loseAfter",
+                        global: ["loseAsyncAfter", "gainAfter", "equipAfter", "addJudgeAfter", "addToExpansionAfter"],
+                    },
+                    filter(event, player) {
+                        const evt = event.getl?.(player);
+                        const tag = lib.skill.xinxzhaoyue.yTag;
+                        if (evt?.ss?.some(c => evt.gaintag_map?.[c.cardid]?.includes(tag))) {
+                            return true;
+                        }
+                        return false;
+                    },
+                    async content(event, trigger, player) {
+                        const evt = trigger.getl?.(player);
+                        const tag = lib.skill.xinxzhaoyue.yTag;
+                        const lostY = (evt?.ss || []).filter(c => evt.gaintag_map?.[c.cardid]?.includes(tag));
+                        if (lostY.length) {
+                            game.broadcastAll(cards => {
+                                for (const c of cards) {
+                                    c?.classList?.remove?.("xinxzhaoyue-y-card");
+                                }
+                            }, lostY);
+                        }
+                        lib.skill.xinxzhaoyue.syncYUI(player);
+                    },
+                },
+            },
+        },
+        xinxxinding: {
+            audio: "ext:永夜之境/audio:9",
+            logAudio: () => "ext:永夜之境/audio/xinxxinding" + get.rand(1, 4) + ".mp3",
+            mark: true,
+            marktext: "定",
+            intro: {
+                name: "心定",
+                markcount(storage) {
+                    const count = game.online ? (storage || 0) : lib.skill.xinxxinding.getShaDiscardCount();
+                    return String(count);
+                },
+                content(storage) {
+                    const count = game.online ? (storage || 0) : lib.skill.xinxxinding.getShaDiscardCount();
+                    return `本回合【杀】进入弃牌堆的次数：${count}`;
+                },
+            },
+            init(player) {
+                lib.skill.xinxxinding.syncShaMark(player);
+            },
+            onremove(player) {
+                delete player.storage.xinxxinding;
+                player.unmarkSkill("xinxxinding");
+            },
+            syncShaMark(player) {
+                if (!player || !player.isIn()) return;
+                const count = lib.skill.xinxxinding.getShaDiscardCount();
+                player.storage.xinxxinding = count;
+                if (player.hasSkill("xinxxinding", null, null, false)) {
+                    player.markSkill("xinxxinding");
+                    player.updateMark("xinxxinding", true);
+                }
+            },
+            trigger: {
+                global: "shaUsableExhausted",
+            },
+            // 实时计算本回合【杀】进入弃牌堆的次数
+            getShaDiscardCount() {
+                let count = 0;
+                const history = game.getGlobalHistory("cardMove");
+                for (const evt of history) {
+                    if ((evt.name === "lose" && evt.position === ui.discardPile) || evt.name === "cardsDiscard") {
+                        if (Array.isArray(evt.cards)) {
+                            for (const card of evt.cards) {
+                                if (card && get.name(card, false) === "sha") {
+                                    count++;
+                                }
+                            }
+                        }
+                    }
+                }
+                return count;
+            },
+            isSelfOrAdjacent(player, target) {
+                if (!player || !target || !target.isIn()) return false;
+                return target === player || target === player.getPrevious() || target === player.getNext();
+            },
+            filter(event, player) {
+                if (!event.player?.isIn()) return false;
+                if (!lib.skill.xinxxinding.isSelfOrAdjacent(player, event.player)) return false;
+                return game.hasPlayer(current => current !== player);
+            },
+            async cost(event, trigger, player) {
+                //const nx = lib.skill.xinxxinding.getShaDiscardCount();
+                //const x = Math.min(5, lib.skill.xinxxinding.getShaDiscardCount());
+                const x = lib.skill.xinxxinding.getShaDiscardCount();
+                const currentPhase = _status.currentPhase;
+                const curMax = lib.skill.xinxzhaoyue?.getMaxDiscardCount?.(player) || 1;
+                event.result = await player
+                    .chooseTarget(
+                        get.prompt("xinxxinding"),
+                        `将手牌向一名其他角色调整${x}张（手牌多于其则弃置${x}张，少于其则摸${x}张），令${get.translation(currentPhase)}视为未使用过【杀】。然后若你与所选角色手牌数相差本回合【杀】进入弃牌堆的次数（当前${x}），则令【朝月】中的数字+2，否则你与其各弃置一张牌且本回合此技能失效`,//（当前${curMax}）
+                        lib.filter.notMe
+                    )
+                    .set("x", x)
+                    .set("curMax", curMax)
+                    .set("currentPhase", currentPhase)
+                    .set("ai", target => {
+                        const evt = _status.event;
+                        const me = get.player();
+                        const curX = evt.x || 0;
+                        const myH = me.countCards("h");
+                        const tH = target.countCards("h");
+                        let score = 0;
+                        let estH = myH;
+                        if (myH < tH) {
+                            estH = myH + curX;
+                            score += curX * 2;
+                        } else if (myH > tH) {
+                            estH = Math.max(0, myH - curX);
+                            score -= curX * (me.hasSkill("xinxzhaoyue") && me.countCards("ejsx") >= curX ? 0.4 : 1.2);
+                        }
+                        const willMatch = Math.abs(estH - tH) === curX;
+                        if (willMatch) {
+                            if (me.hasSkill("xinxzhaoyue")) {
+                                score += evt.curMax <= 1 ? 8 : evt.curMax <= 3 ? 4 : 1.5;
+                            }
+                        } else {
+                            const attTarget = get.attitude(me, target);
+                            if (target.countCards("he") > 0) {
+                                score += attTarget < 0 ? 1.5 : -1.5;
+                            }
+                            if (me.countCards(me.hasSkill("xinxzhaoyue") ? "hejsx" : "he") > 0) {
+                                score -= 1;
+                            }
+                            if (evt.currentPhase?.isIn()) {
+                                const attPhase = get.attitude(me, evt.currentPhase);
+                                score += attPhase > 0 ? 3.5 : -3.5;
+                            }
+                        }
+                        return score;
+                    })
+                    .forResult();
+            },
+            async content(event, trigger, player) {
+                const target = event.targets[0];
+                if (!target || !target.isIn()) return;
+                const x = lib.skill.xinxxinding.getShaDiscardCount();
+                const myH = player.countCards("h");
+                const targetH = target.countCards("h");
+                if (x > 0) {
+                    if (myH > targetH) {
+                        /* const hasZhaoyue = player.hasSkill("xinxzhaoyue");
+                        const needH = myH - targetH;
+                        const otherCount = hasZhaoyue ? player.countCards("ejsx") : 0;
+                        const needUpgrade = hasZhaoyue && !player.storage.xinxzhaoyue_xin;
+                        const canSplitMatch = hasZhaoyue && needH <= x && otherCount >= x - needH;
+                        const nextDiscard = player.chooseToDiscard("h", x, true);
+                        if (needUpgrade && canSplitMatch) {
+                            nextDiscard
+                                .set("needH", needH)
+                                .set("needOther", x - needH)
+                                .set("ai", card => {
+                                    const evt = _status.event;
+                                    const selectedH = ui.selected.cards.filter(c => get.position(c) === "h").length;
+                                    const selectedOther = ui.selected.cards.length - selectedH;
+                                    if (get.position(card) === "h") {
+                                        return selectedH < evt.needH ? 20 - get.value(card) : -20 - get.value(card);
+                                    }
+                                    return selectedOther < evt.needOther ? 20 - get.value(card) : -20 - get.value(card);
+                                });
+                        }
+                        await nextDiscard; */
+                        await player.chooseToDiscard("h", x, true);
+                    } else if (myH < targetH) {
+                        await player.draw(x);
+                    }
+                }
+                const current = _status.currentPhase;
+                if (current?.isIn()) {
+                    const stat = current.getStat("card");
+                    if (stat) {
+                        stat.sha = 0;
+                    }
+                    const useCardHistory = current.getHistory("useCard");
+                    if (Array.isArray(useCardHistory)) {
+                        for (let i = useCardHistory.length - 1; i >= 0; i--) {
+                            if (useCardHistory[i]?.card?.name === "sha") {
+                                useCardHistory.splice(i, 1);
+                            }
+                        }
+                    }
+                    game.log(current, "视为未使用过", "#y【杀】");
+                }
+                if (!player.isIn() || !target.isIn()) return;
+                // 实时重新计算本回合【杀】进入弃牌堆的次数
+                const nowX = lib.skill.xinxxinding.getShaDiscardCount();
+                if (Math.abs(player.countCards("h") - target.countCards("h")) === nowX) {
+                    //if (player.countCards("h") == target.countCards("h")) {
+                    let color = get.groupnature(player.group, "raw");
+                    player.$fullscreenpop("此心自明", color);
+                    const nextMax = lib.skill.xinxzhaoyue?.upgradeToXin?.(player, 2);
+                    if (nextMax) {
+                        if (!player.storage?.xinxzhaoyues) {
+                            game.broadcastAll((dir, file) => game.playAudio(dir, file), "../extension/永夜之境/audio/", "xinxxinding8.mp3");
+                            ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/月声尽，心灯明 (Instrumental).mp3`;
+                            player.storage.xinxzhaoyues = true;
+                        } else {
+                            game.broadcastAll((dir, file) => game.playAudio(dir, file), "../extension/永夜之境/audio/", "xinxxinding" + get.rand(5, 6) + ".mp3");
+                        }
+                        game.log(player, "令", "#g【朝月】", "中的数字+2（当前为至多", `#y${nextMax}`, "张）");
+                    }
+                } else {
+                    const playerPos = player.hasSkill("xinxzhaoyue") ? "hejsx" : "he";
+                    if (player.isIn() && player.countCards(playerPos) > 0) {
+                        await player.chooseToDiscard("he", 1, true);
+                    }
+                    const targetPos = target.hasSkill("xinxzhaoyue") ? "hejsx" : "he";
+                    if (target.isIn() && target.countCards(targetPos) > 0) {
+                        await target.chooseToDiscard("he", 1, true);
+                    }
+                    await player.tempBanSkill('xinxxinding');
+                }
+            },
+            group: ["xinxxinding_syncMark"],
+            subSkill: {
+                syncMark: {
+                    charlotte: true,
+                    silent: true,
+                    trigger: {
+                        global: [
+                            "loseAfter",
+                            "loseAsyncAfter",
+                            "cardsDiscardAfter",
+                            "phaseBefore",
+                            "phaseBegin",
+                            "phaseAfter",
+                        ],
+                    },
+                    filter(event, player) {
+                        return (
+                            player.storage.xinxxinding !== lib.skill.xinxxinding.getShaDiscardCount() ||
+                            !player.marks?.xinxxinding
+                        );
+                    },
+                    async content(event, trigger, player) {
+                        lib.skill.xinxxinding.syncShaMark(player);
+                    },
+                },
+            },
+        },
+        xinxyingren: {
+            locked: true,
+            mark: true,
+            marktext: "副",
+            intro: {
+                name: "副武器栏",
+                markcount(storage, player) {
+                    const info = lib.skill.xinxyingren;
+                    const sub = info.getSubWeaponVCard(player);
+                    return sub ? info.getWeaponRange(sub, player) : "";
+                },
+                mark(dialog, storage, player) {
+                    const info = lib.skill.xinxyingren;
+                    const sub = info.getSubWeaponVCard(player);
+                    if (!sub) {
+                        dialog.addText('<div class="text center">当前副武器栏为空<br><span style="opacity:0.7">判定区已改为副武器栏，此栏位的武器牌只生效武器范围</span></div>');
+                        return;
+                    }
+                    const range = info.getWeaponRange(sub, player);
+                    dialog.addText(`<div class="text center">副武器栏（仅生效武器范围：${range}）</div>`);
+                    const card = info.getSubWeapon(player);
+                    if (card) {
+                        dialog.addAuto([card]);
+                    } else {
+                        dialog.addSmall([[sub], "vcard"]);
+                    }
+                },
+                content(storage, player) {
+                    const info = lib.skill.xinxyingren;
+                    const sub = info.getSubWeaponVCard(player);
+                    if (!sub) {
+                        return "当前副武器栏为空（判定区已改为副武器栏，此栏位的武器牌只生效武器范围）。";
+                    }
+                    const range = info.getWeaponRange(sub, player);
+                    return `当前副武器：${get.translation(sub)}（仅生效武器范围：${range}）。`;
+                },
+            },
+            // ===== 副武器栏工具函数（便于其他技能联动读取/判断） =====
+            getWeaponRange(card, player) {
+                if (!card) return 1;
+                const info = get.info(card, false);
+                if (info?.distance) {
+                    if (typeof info.distance.attackRange === "function") {
+                        return info.distance.attackRange(card, player);
+                    }
+                    if (typeof info.distance.attackFrom === "number") {
+                        return 1 - info.distance.attackFrom;
+                    }
+                }
+                return 1;
+            },
+            getSubWeaponVCard(player) {
+                if (!player) return null;
+                return player.getVCards("e", v => v?.storage?.xinxyingren_sub)[0] || null;
+            },
+            getSubWeapon(player) {
+                if (!player) return null;
+                return player.getCards("e", c => c?.[c.cardSymbol]?.storage?.xinxyingren_sub)[0] || null;
+            },
+            getMainWeaponVCards(player) {
+                if (!player) return [];
+                return player.getVEquips("equip1").filter(v => !v?.storage?.xinxyingren_sub);
+            },
+            getMainWeapons(player) {
+                if (!player) return [];
+                return player.getCards("e", c => get.subtypes(c).includes("equip1") && !c?.[c.cardSymbol]?.storage?.xinxyingren_sub);
+            },
+            isSubWeapon(card, player) {
+                if (!card) return false;
+                if (get.itemtype(card) === "vcard") {
+                    return Boolean(card.storage?.xinxyingren_sub) && (!player || player.getVCards("e").includes(card));
+                }
+                const vcard = card.cardSymbol ? card[card.cardSymbol] : null;
+                return Boolean(vcard?.storage?.xinxyingren_sub) && (!player || player.getCards("e").includes(card));
+            },
+            ensureStyle() {
+                game.broadcastAll(() => {
+                    if (ui?.create?.buttonPresets && !ui.create.buttonPresets.xinxyingren_vcard) {
+                        ui.create.buttonPresets.xinxyingren_vcard = (item, type, position, noclick, node) => {
+                            const button = ui.create.buttonPresets.vcard(item, "vcard", position, noclick, node);
+                            const isSub = Boolean(item?.storage?.xinxyingren_sub);
+                            const badge = document.createElement("div");
+                            badge.className = isSub ? "xinxyingren-btn-badge is-sub" : "xinxyingren-btn-badge is-main";
+                            badge.textContent = isSub ? "副武器" : "主武器";
+                            button.appendChild(badge);
+                            if (isSub) {
+                                button.classList.add("xinxyingren-sub-btn");
+                            }
+                            button._customintro = (uiintro) => {
+                                const name = item?.name || button.name;
+                                const range = lib.skill.xinxyingren?.getWeaponRange?.(item) ?? 1;
+                                uiintro.add(get.translation(button));
+                                uiintro.add(
+                                    isSub
+                                        ? '<div class="text center" style="color:#c4a5ff">副武器栏（仅生效武器范围，技能失效）</div>'
+                                        : '<div class="text center">主武器栏（装备牌-武器）</div>'
+                                );
+                                uiintro.add(`<div class="text center">攻击范围：${range}</div>`);
+                                if (lib.translate[name + "_info"]) {
+                                    uiintro.add(`<div class="text" style="display:inline">${lib.translate[name + "_info"]}</div>`);
+                                }
+                                uiintro.add(ui.create.div(".placeholder.slim"));
+                            };
+                            return button;
+                        };
+                    }
+                    if (typeof document === "undefined" || document.getElementById("xinxyingren-sub-style")) {
+                        return;
+                    }
+                    const style = document.createElement("style");
+                    style.id = "xinxyingren-sub-style";
+                    style.textContent = `
+/* 影刃 - 副武器栏装备样式（十周年UI 底部装备栏） */
+.equips-wrap > .equips > .card.xinxyingren-sub-equip {
+    box-shadow: 0 0 6px rgba(142, 92, 246, 0.72) !important;
+}
+.equips-wrap > .equips > .card.xinxyingren-sub-equip.selected {
+    box-shadow: 0 0 10px yellow !important;
+}
+.equips-wrap > .equips > .card.xinxyingren-sub-equip::after {
+    background:
+        linear-gradient(to left, #b88cff, #b88cff) left top no-repeat,
+        linear-gradient(to bottom, #b88cff, #b88cff) left top no-repeat,
+        linear-gradient(to left, #b88cff, #b88cff) right top no-repeat,
+        linear-gradient(to bottom, #b88cff, #b88cff) right top no-repeat,
+        linear-gradient(to left, #b88cff, #b88cff) left bottom no-repeat,
+        linear-gradient(to bottom, #b88cff, #b88cff) left bottom no-repeat,
+        linear-gradient(to left, #b88cff, #b88cff) right bottom no-repeat,
+        linear-gradient(to left, #b88cff, #b88cff) right bottom no-repeat !important;
+    background-size: 2px 8px, 10px 2px, 2px 8px, 10px 2px !important;
+}
+.equips-wrap > .equips > .card.xinxyingren-sub-equip > .name2 {
+    background: linear-gradient(90deg, rgba(154, 114, 240, 0.34) 0%, rgb(206, 196, 224) 24%, rgb(216, 208, 232) 100%) !important;
+    border: 1px solid #6b4fa8 !important;
+    box-shadow: inset 3px 0 0 #8b5cf6 !important;
+}
+/* 其他玩家装备栏 & 默认UI装备栏 */
+#arena .player > .equips > .card.xinxyingren-sub-equip,
+.player > .equips > .card.xinxyingren-sub-equip,
+.player.unseen > .equips > .card.xinxyingren-sub-equip,
+.player.unseen2 > .equips > .card.xinxyingren-sub-equip,
+#arena:not(.chess).textequip .player[data-position="0"] .equips > .card.xinxyingren-sub-equip {
+    background: linear-gradient(90deg, rgba(145, 105, 235, 0.52) 0%, rgba(206, 196, 224, 0.88) 26%, rgba(216, 208, 232, 0.88) 100%) !important;
+    border-color: #6b4fa8 !important;
+    box-shadow: inset 3px 0 0 #8b5cf6 !important;
+}
+/* 替换装备弹窗：主/副武器角标 */
+.button.card.xinxyingren-sub-btn:not(.selected) {
+    box-shadow: 0 0 8px rgba(154, 114, 240, 0.9), inset 0 0 0 2px rgba(154, 114, 240, 0.75) !important;
+}
+.button.card > .xinxyingren-btn-badge {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: bold;
+    font-family: "yuanli", sans-serif;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+    z-index: 6;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.button.card > .xinxyingren-btn-badge.is-main {
+    background: linear-gradient(135deg, rgba(168, 112, 36, 0.94), rgba(118, 72, 20, 0.94));
+    color: #fff3d1;
+    border: 1px solid rgba(255, 224, 150, 0.7);
+}
+.button.card > .xinxyingren-btn-badge.is-sub {
+    background: linear-gradient(135deg, rgba(124, 72, 214, 0.96), rgba(76, 40, 148, 0.96));
+    color: #f3e8ff;
+    border: 1px solid rgba(204, 174, 255, 0.8);
+}
+`;
+                    document.head.appendChild(style);
+                });
+                lib.skill.xinxyingren.ensureSlotHooks();
+            },
+            // 安装“+1/-1马栏改为防具栏与宝物栏”的底层与UI钩子（非废除，直接覆盖）
+            ensureSlotHooks() {
+                game.broadcastAll(() => {
+                    const proto = lib?.element?.Player?.prototype;
+                    if (!proto || proto._xinxyingrenSlotHooked) {
+                        return;
+                    }
+                    proto._xinxyingrenSlotHooked = true;
+
+                    // 1. 覆写 countEnabledSlot：影刃生效时 equip3/equip4 的基础槽位由 1 降为 0（不产生 disabledSlots 废除状态）
+                    const origCountEnabledSlot = proto.countEnabledSlot;
+                    proto.countEnabledSlot = function (type) {
+                        const res = origCountEnabledSlot.call(this, type);
+                        if (!this.storage?.xinxyingren_inited || !type) {
+                            return res;
+                        }
+                        const slot = typeof type === "number" ? "equip" + type : type === "equip3_4" ? "equip3" : type;
+                        if (slot === "equip3" || slot === "equip4") {
+                            return Math.max(0, res - 1);
+                        }
+                        return res;
+                    };
+
+                    // 2. 覆写 $syncExpand：十周年UI独立装备栏背景中，将+1/-1马背景槽移除，仅显示实际存在的武器/防具/宝物槽
+                    const origSyncExpand = proto.$syncExpand;
+                    proto.$syncExpand = function (map) {
+                        const ret = origSyncExpand.apply(this, arguments);
+                        lib.skill.xinxyingren?.syncEquipBackSlots?.(this);
+                        if (this === game.me && ui?.equipSolts?.equips === this.node?.equips && this.storage?.xinxyingren_inited) {
+                            this.$handleEquipChange();
+                        }
+                        return ret;
+                    };
+
+                    // 3. 覆写 $handleEquipChange：十周年UI独立装备栏下，按实际空槽数补齐/清理隐藏占位，确保装备与背景槽逐行对齐
+                    const origHandleEquipChange = proto.$handleEquipChange;
+                    proto.$handleEquipChange = function () {
+                        const ret = origHandleEquipChange.apply(this, arguments);
+                        if (this === game.me && ui?.equipSolts?.equips === this.node?.equips && this.storage?.xinxyingren_inited) {
+                            lib.skill.xinxyingren?.syncEmptyEquipPlaceholders?.(this);
+                        }
+                        return ret;
+                    };
+                });
+            },
+            syncEquipBackSlots(player) {
+                if (!player || player !== game.me || !ui?.equipSolts?.back) return;
+                if (!player.storage?.xinxyingren_inited) return;
+                const back = ui.equipSolts.back;
+                const extraNodes = Array.from(back.children).filter(el => el.dataset.type === "5");
+                while (back.firstChild) {
+                    back.firstChild.remove();
+                }
+                for (let i = 1; i <= 5; i++) {
+                    const total = player.countEnabledSlot(i) + player.countDisabledSlot(i);
+                    for (let k = 0; k < total; k++) {
+                        const ediv = window.decadeUI?.element?.create
+                            ? window.decadeUI.element.create(null, back)
+                            : ui.create.div("", back);
+                        ediv.dataset.type = String(i - 1);
+                    }
+                }
+                for (const extra of extraNodes) {
+                    back.appendChild(extra);
+                }
+            },
+            syncEmptyEquipPlaceholders(player) {
+                if (!player?.node?.equips) return;
+                const container = player.node.equips;
+                for (let i = 1; i <= 5; i++) {
+                    const children = Array.from(container.childNodes);
+                    const extraOccupied = children.filter(
+                        node =>
+                            node.name === "empty_equip" + i &&
+                            node.classList?.contains("emptyequip") &&
+                            Boolean(node.extraEquip)
+                    ).length;
+                    const blankNodes = children.filter(
+                        node =>
+                            node.name === "empty_equip" + i &&
+                            node.classList?.contains("emptyequip") &&
+                            !node.extraEquip
+                    );
+                    const needed = Math.max(0, player.countEmptySlot(i) - extraOccupied);
+                    while (blankNodes.length > needed) {
+                        const extra = blankNodes.pop();
+                        extra?.parentNode?.removeChild(extra);
+                    }
+                    while (blankNodes.length < needed) {
+                        const card = game.createCard("empty_equip" + i, "", "");
+                        card.fix();
+                        card.style.transform = "";
+                        card.classList.remove("drawinghidden");
+                        card.classList.add("emptyequip", "hidden");
+                        delete card._transform;
+                        let inserted = false;
+                        for (let j = 0; j < container.childNodes.length; j++) {
+                            if (get.equipNum(container.childNodes[j]) > i) {
+                                container.insertBefore(card, container.childNodes[j]);
+                                inserted = true;
+                                break;
+                            }
+                        }
+                        if (!inserted) {
+                            container.appendChild(card);
+                            if (_status.discarded) {
+                                _status.discarded.remove(card);
+                            }
+                        }
+                        blankNodes.push(card);
+                    }
+                }
+            },
+            markAsSubWeapon(player, vcard, rawCard, equipEvent) {
+                if (!vcard) return;
+                vcard.storage ??= {};
+                if (!vcard.storage.xinxyingren_sub) {
+                    vcard.storage.xinxyingren_origSkills = Array.isArray(vcard.skills) ? vcard.skills.slice() : null;
+                    vcard.storage.xinxyingren_sub = true;
+                    vcard.skills = [];
+                }
+                if (equipEvent) {
+                    player._xinxyingrenPendingMap ??= new Map();
+                    player._xinxyingrenPendingMap.set(vcard, equipEvent);
+                }
+                if (rawCard && rawCard !== vcard && rawCard.isViewAsCard) {
+                    rawCard.storage ??= {};
+                    if (!rawCard.storage.xinxyingren_sub) {
+                        rawCard.storage.xinxyingren_origSkills = Array.isArray(rawCard.skills) ? rawCard.skills.slice() : null;
+                        rawCard.storage.xinxyingren_sub = true;
+                        rawCard.skills = [];
+                    }
+                }
+                player._xinxyingrenSubVCards ??= [];
+                player._xinxyingrenSubVCards.add(vcard);
+            },
+            restoreSubVCard(vcard) {
+                if (!vcard?.storage?.xinxyingren_sub) return;
+                if (Array.isArray(vcard.storage.xinxyingren_origSkills)) {
+                    vcard.skills = vcard.storage.xinxyingren_origSkills.slice();
+                } else {
+                    delete vcard.skills;
+                }
+                delete vcard.storage.xinxyingren_sub;
+                delete vcard.storage.xinxyingren_origSkills;
+                if (Array.isArray(vcard.cards)) {
+                    for (const c of vcard.cards) {
+                        if (c) {
+                            game.broadcastAll(cardx => {
+                                cardx?.classList?.remove?.("xinxyingren-sub-equip");
+                            }, c);
+                        }
+                    }
+                }
+            },
+            cleanupLostSubWeapons(player, finishedEquipEvent) {
+                if (!player?._xinxyingrenSubVCards?.length) return;
+                const currentVCards = player.getVCards("e");
+                const pendingMap = player._xinxyingrenPendingMap;
+                for (const vcard of player._xinxyingrenSubVCards.slice()) {
+                    const pending = pendingMap?.get(vcard);
+                    if (pending) {
+                        if (pending === finishedEquipEvent || pending.finished) {
+                            pendingMap.delete(vcard);
+                        } else {
+                            continue;
+                        }
+                    }
+                    if (!currentVCards.includes(vcard)) {
+                        lib.skill.xinxyingren.restoreSubVCard(vcard);
+                        player._xinxyingrenSubVCards.remove(vcard);
+                    }
+                }
+            },
+            syncSubWeaponUI(player) {
+                if (!player) return;
+                lib.skill.xinxyingren.ensureStyle();
+                const equips = player.getCards("e");
+                for (const card of equips) {
+                    const isSub = Boolean(card?.[card.cardSymbol]?.storage?.xinxyingren_sub);
+                    game.broadcastAll((cardx, flag) => {
+                        if (!cardx?.classList) return;
+                        cardx.classList.toggle("xinxyingren-sub-equip", Boolean(flag));
+                    }, card, isSub);
+                }
+                if (player.hasSkill("xinxyingren", null, null, false)) {
+                    player.markSkill("xinxyingren");
+                }
+                if (player.storage?.xinxyingren_inited) {
+                    game.broadcastAll(p => {
+                        lib.skill.xinxyingren?.syncEquipBackSlots?.(p);
+                        if (p === game.me && ui?.equipSolts?.equips === p.node?.equips) {
+                            lib.skill.xinxyingren?.syncEmptyEquipPlaceholders?.(p);
+                        }
+                    }, player);
+                }
+            },
+            // 交换主武器栏与副武器栏的牌（任一栏位为空也可交换，不触发离场/入场事件）
+            async swapMainAndSubWeapons(player) {
+                if (!player || !player.isIn()) return false;
+                const info = lib.skill.xinxyingren;
+                const mainVCards = info.getMainWeaponVCards(player);
+                const subVCard = info.getSubWeaponVCard(player);
+                if (!mainVCards.length && !subVCard) {
+                    return false;
+                }
+                let mainVCard = mainVCards[0] || null;
+                if (mainVCards.length > 1) {
+                    const res = await player
+                        .chooseButton(["选择主武器栏中要与副武器栏交换的牌", [mainVCards, "vcard"]], true)
+                        .set("ai", button => -get.equipValue(button.link, get.player()))
+                        .forResult();
+                    if (res?.bool && res.links?.length) {
+                        mainVCard = res.links[0];
+                    }
+                }
+                const mainCard = mainVCard ? player.getCards("e", c => c[c.cardSymbol] === mainVCard)[0] || null : null;
+                const subCard = subVCard ? player.getCards("e", c => c[c.cardSymbol] === subVCard)[0] || null : null;
+
+                // 1. 先将原副武器恢复为主武器属性（避免与原主武器同名技能时误删触发器）
+                if (subVCard) {
+                    info.restoreSubVCard(subVCard);
+                    player._xinxyingrenSubVCards?.remove(subVCard);
+                }
+                // 2. 移除原主武器的装备技能触发器，并标记为副武器
+                if (mainVCard) {
+                    const mainSkills = get.skillsFromEquips([mainVCard]);
+                    player.removeEquipTrigger(mainVCard, true);
+                    info.markAsSubWeapon(player, mainVCard, mainCard);
+                    for (const s of mainSkills) {
+                        if (!player.hasSkill(s, null, null, false) && lib.skill[s]?.mark) {
+                            player.unmarkSkill(s);
+                        }
+                    }
+                }
+                // 3. 为新进入主武器栏的原副武器注册装备技能触发器
+                if (subVCard) {
+                    player.addEquipTrigger(subVCard);
+                }
+                // 4. 联机同步与UI刷新
+                game.broadcast(
+                    (player2, newSubCard, newMainCard) => {
+                        const syncOne = (cardx, toSub) => {
+                            if (!cardx) return;
+                            const v = cardx[cardx.cardSymbol];
+                            if (v) {
+                                v.storage ??= {};
+                                if (toSub) {
+                                    if (!v.storage.xinxyingren_sub) {
+                                        v.storage.xinxyingren_origSkills = Array.isArray(v.skills) ? v.skills.slice() : null;
+                                        v.storage.xinxyingren_sub = true;
+                                        v.skills = [];
+                                    }
+                                } else if (v.storage.xinxyingren_sub) {
+                                    if (Array.isArray(v.storage.xinxyingren_origSkills)) {
+                                        v.skills = v.storage.xinxyingren_origSkills.slice();
+                                    } else {
+                                        delete v.skills;
+                                    }
+                                    delete v.storage.xinxyingren_sub;
+                                    delete v.storage.xinxyingren_origSkills;
+                                }
+                            }
+                            cardx.classList?.toggle("xinxyingren-sub-equip", Boolean(toSub));
+                        };
+                        syncOne(newMainCard, false);
+                        syncOne(newSubCard, true);
+                        if (player2.hasSkill("xinxyingren", null, null, false)) {
+                            player2.markSkill("xinxyingren");
+                        }
+                    },
+                    player,
+                    mainCard,
+                    subCard
+                );
+                if (mainVCard && subVCard) {
+                    game.log(player, "交换了武器栏与副武器栏的牌：", mainVCard, "→", "#g副武器栏", "，", subVCard, "→", "#y主武器栏");
+                } else if (mainVCard) {
+                    game.log(player, "将武器栏的", mainVCard, "移入了", "#g副武器栏");
+                } else if (subVCard) {
+                    game.log(player, "将副武器栏的", subVCard, "移入了", "#y主武器栏");
+                }
+                player.$handleEquipChange();
+                info.syncSubWeaponUI(player);
+                _status.event.clearStepCache();
+                const swapEvent = game.createEvent("xinxyingrenSwap");
+                swapEvent.player = player;
+                swapEvent.mainCard = subCard || subVCard || null;
+                swapEvent.mainVCard = subVCard || null;
+                swapEvent.subCard = mainCard || mainVCard || null;
+                swapEvent.subVCard = mainVCard || null;
+                swapEvent.setContent(async function (event, trigger, player) {
+                    await event.trigger("xinxyingrenSwap");
+                });
+                await swapEvent;
+                if (subVCard) {
+                    const switchEvent = game.createEvent("xinxyingrenSwitchMain");
+                    switchEvent.player = player;
+                    switchEvent.card = subCard || subVCard;
+                    switchEvent.vcard = subVCard;
+                    switchEvent.oldMainVCard = mainVCard;
+                    switchEvent.oldMainCard = mainCard;
+                    switchEvent.setContent(async function (event, trigger, player) {
+                        await event.trigger("xinxyingrenSwitchMain");
+                    });
+                    await switchEvent;
+                }
+                return true;
+            },
+            // ===== 获得/失去技能时：将判定区改为副武器栏，+1/-1坐骑栏改为防具栏与宝物栏（非废除，直接覆盖） =====
+            init(player) {
+                lib.skill.xinxyingren.ensureStyle();
+                if (player.storage.xinxyingren_inited) {
+                    player.markSkill("xinxyingren");
+                    player.$syncExpand();
+                    player.$handleEquipChange();
+                    return;
+                }
+                game.broadcastAll(p => {
+                    p.storage.xinxyingren_inited = true;
+                }, player);
+                player.storage.xinxyingren_wasDisabledJudge = player.isDisabledJudge();
+                if (!player.isDisabledJudge()) {
+                    player.disableJudge();
+                }
+                const existingMounts = player.getCards("e", c => get.subtypes(c).some(s => s === "equip3" || s === "equip4"));
+                if (existingMounts.length && player.isIn()) {
+                    player.loseToDiscardpile(existingMounts);
+                }
+                player.expandEquip([1, 2, 5]);
+                player.$syncExpand();
+                player.$handleEquipChange();
+                player.markSkill("xinxyingren");
+            },
+            onremove(player) {
+                if (!player.storage.xinxyingren_inited) return;
+                game.broadcastAll(p => {
+                    delete p.storage.xinxyingren_inited;
+                }, player);
+                const info = lib.skill.xinxyingren;
+                const subVCards = player.getVCards("e", v => v?.storage?.xinxyingren_sub);
+                for (const slot of ["equip1", "equip2", "equip5"]) {
+                    if (player.expandedSlots?.[slot] > 0) {
+                        player.expandedSlots[slot]--;
+                    }
+                }
+                const maxSlots = player.countEnabledSlot("equip1");
+                const allWeapons = player.getVEquips("equip1");
+                const excessCards = [];
+                if (allWeapons.length > maxSlots) {
+                    let excess = allWeapons.length - maxSlots;
+                    for (const vcard of subVCards) {
+                        if (excess <= 0) break;
+                        const eq = player.getCards("e", c => c[c.cardSymbol] === vcard);
+                        excessCards.addArray(eq);
+                        excess--;
+                    }
+                }
+                for (const slot of ["equip2", "equip5"]) {
+                    const maxSlot = player.countEnabledSlot(slot);
+                    const equips = player.getVEquips(slot);
+                    if (equips.length > maxSlot) {
+                        let excess = equips.length - maxSlot;
+                        for (let i = equips.length - 1; i >= 0 && excess > 0; i--) {
+                            const eq = player.getCards("e", c => c[c.cardSymbol] === equips[i]);
+                            excessCards.addArray(eq);
+                            excess--;
+                        }
+                    }
+                }
+                for (const vcard of (player._xinxyingrenSubVCards || []).slice()) {
+                    info.restoreSubVCard(vcard);
+                }
+                player._xinxyingrenSubVCards = [];
+                player._xinxyingrenPendingMap?.clear?.();
+                if (excessCards.length && player.isIn()) {
+                    player.loseToDiscardpile(excessCards);
+                }
+                for (const vcard of subVCards) {
+                    const eq = player.getCards("e", c => c[c.cardSymbol] === vcard);
+                    if (eq.length && !excessCards.includes(eq[0])) {
+                        player.addEquipTrigger(vcard);
+                    }
+                }
+                if (!player.storage.xinxyingren_wasDisabledJudge && player.isDisabledJudge() && player.isIn()) {
+                    player.enableJudge();
+                }
+                delete player.storage.xinxyingren_wasDisabledJudge;
+                player.$syncExpand();
+                player.$handleEquipChange();
+                info.syncSubWeaponUI(player);
+                player.unmarkSkill("xinxyingren");
+            },
+            // 抵消副武器栏装备可能自带的全局/防御距离修正，确保只生效武器范围
+            mod: {
+                globalFrom(from, to, distance) {
+                    const subs = from.getVCards("e", c => c?.storage?.xinxyingren_sub && !c.cards?.some(c2 => ui.selected.cards?.includes(c2)));
+                    for (const vcard of subs) {
+                        const dist = get.info(vcard, false)?.distance;
+                        if (dist?.globalFrom) {
+                            distance -= dist.globalFrom;
+                        }
+                    }
+                    return distance;
+                },
+                globalTo(from, to, distance) {
+                    const subs = to.getVCards("e", c => c?.storage?.xinxyingren_sub && !c.cards?.some(c2 => ui.selected.cards?.includes(c2)));
+                    for (const vcard of subs) {
+                        const dist = get.info(vcard, false)?.distance;
+                        if (dist?.globalTo) {
+                            distance -= dist.globalTo;
+                        }
+                    }
+                    return distance;
+                },
+                attackTo(from, to, distance) {
+                    const subs = to.getVCards("e", c => c?.storage?.xinxyingren_sub && !c.cards?.some(c2 => ui.selected.cards?.includes(c2)));
+                    for (const vcard of subs) {
+                        const dist = get.info(vcard, false)?.distance;
+                        if (dist?.attackTo) {
+                            distance -= dist.attackTo;
+                        }
+                    }
+                    return distance;
+                },
+            },
+            group: ["xinxyingren_banJudge", "xinxyingren_replaceDialog", "xinxyingren_equip", "xinxyingren_cleanup"],
+            subSkill: {
+                // 禁止恢复判定区（判定区已改为副武器栏）
+                banJudge: {
+                    trigger: { player: "enableJudgeBegin" },
+                    forced: true,
+                    popup: false,
+                    charlotte: true,
+                    filter(event, player) {
+                        return Boolean(player.storage.xinxyingren_inited);
+                    },
+                    async content(event, trigger, player) {
+                        trigger.cancel();
+                    },
+                },
+                // 替换武器弹窗中，标注主武器/副武器以便区分
+                replaceDialog: {
+                    trigger: { global: "chooseButtonBegin" },
+                    forced: true,
+                    popup: false,
+                    filter(event, player) {
+                        const replaceEvent = event.getParent("replaceEquip");
+                        if (!replaceEvent || replaceEvent.player !== player) return false;
+                        if (event.slot !== "equip1" || !Array.isArray(event.createDialog)) return false;
+                        return player.getVEquips("equip1").some(v => v?.storage?.xinxyingren_sub);
+                    },
+                    async content(event, trigger, player) {
+                        const cards = trigger.createDialog[1]?.[0];
+                        if (!Array.isArray(cards) || !cards.length) return;
+                        lib.skill.xinxyingren.ensureStyle();
+                        const mainCards = cards.filter(v => !v?.storage?.xinxyingren_sub);
+                        const subCards = cards.filter(v => v?.storage?.xinxyingren_sub);
+                        trigger.createDialog = [
+                            trigger.createDialog[0],
+                            [mainCards.concat(subCards), "xinxyingren_vcard"],
+                        ];
+                    },
+                },
+                // 装备武器牌时，决定进入主武器栏还是副武器栏
+                equip: {
+                    trigger: { player: "replaceEquipAfter" },
+                    forced: true,
+                    popup: false,
+                    filter(event, player) {
+                        const equipEvent = event.getParent("equip");
+                        if (!equipEvent || equipEvent.player !== player) return false;
+                        const vcard = equipEvent.vcards?.[0] || (equipEvent.card?.cardSymbol ? equipEvent.card[equipEvent.card.cardSymbol] : equipEvent.card);
+                        if (!vcard || !get.subtypes(vcard, false).includes("equip1")) return false;
+                        return player.countEnabledSlot("equip1") > 0;
+                    },
+                    async content(event, trigger, player) {
+                        const info = lib.skill.xinxyingren;
+                        const equipEvent = trigger.getParent("equip");
+                        const vcard = equipEvent.vcards?.[0] || (equipEvent.card?.cardSymbol ? equipEvent.card[equipEvent.card.cardSymbol] : equipEvent.card);
+                        if (!vcard) return;
+
+                        const replaced = trigger.result?.vcards || [];
+                        const remaining = player.getVEquips("equip1").filter(v => !replaced.includes(v));
+                        const hasSub = remaining.some(v => v?.storage?.xinxyingren_sub);
+                        const mainCount = remaining.filter(v => !v?.storage?.xinxyingren_sub).length;
+                        const totalSlots = player.countEnabledSlot("equip1");
+                        const mainSlots = Math.max(0, totalSlots - 1);
+                        const hasEmptyMain = mainCount < mainSlots;
+                        const hasEmptySub = !hasSub && remaining.length < totalSlots;
+
+                        let putInSub = false;
+                        if (equipEvent._xinxyingrenForceSlot === "sub") {
+                            putInSub = true;
+                        } else if (equipEvent._xinxyingrenForceSlot === "main") {
+                            putInSub = false;
+                        } else if (hasEmptyMain && hasEmptySub) {
+                            const cardInfo = get.info(vcard, false);
+                            const range = info.getWeaponRange(vcard, player);
+                            const hasOwnSkill = Array.isArray(vcard.skills) ? vcard.skills.length > 0 : Boolean(cardInfo?.skills?.length);
+                            const equipVal = get.equipValue(vcard, player);
+                            const otherHandWeapons = player.getCards("h", c => {
+                                if (!get.subtypes(c).includes("equip1")) return false;
+                                if (equipEvent.cards?.includes(c)) return false;
+                                return true;
+                            });
+                            const preferSub =
+                                equipVal <= 0 ||
+                                !hasOwnSkill ||
+                                (range >= 4 && otherHandWeapons.some(c => get.equipValue(c, player) > equipVal));
+                            const { control } = await player
+                                .chooseControl("主武器栏", "副武器栏")
+                                .set("prompt", `影刃：选择将【${get.translation(vcard)}】置入哪个武器栏`)
+                                .set("prompt2", `副武器栏仅生效武器范围（攻击范围${range}），武器技能失效`)
+                                .set("ai", () => (preferSub ? "副武器栏" : "主武器栏"))
+                                .forResult();
+                            putInSub = control === "副武器栏";
+                        } else if (!hasEmptyMain && hasEmptySub) {
+                            putInSub = true;
+                        }
+
+                        if (putInSub) {
+                            info.markAsSubWeapon(player, vcard, equipEvent.card, equipEvent);
+                            equipEvent._xinxyingrenPutInSub = true;
+                        }
+                    },
+                },
+                // 同步副武器UI显示，并在副武器离开装备区后还原VCard避免污染其他角色
+                cleanup: {
+                    charlotte: true,
+                    trigger: {
+                        player: "loseAfter",
+                        global: ["equipAfter", "loseAsyncAfter", "gainAfter", "addJudgeAfter", "addToExpansionAfter"],
+                    },
+                    silent: true,
+                    filter(event, player) {
+                        if (event.name === "equip" && event.player === player) {
+                            return true;
+                        }
+                        return Boolean(player._xinxyingrenSubVCards?.length);
+                    },
+                    async content(event, trigger, player) {
+                        const info = lib.skill.xinxyingren;
+                        info.cleanupLostSubWeapons(player, trigger.name === "equip" && trigger.player === player ? trigger : null);
+                        if (trigger.name === "equip" && trigger.player === player && trigger._xinxyingrenPutInSub) {
+                            const vcard = trigger.vcards?.[0] || (trigger.card?.cardSymbol ? trigger.card[trigger.card.cardSymbol] : trigger.card);
+                            if (vcard && player.getVCards("e").includes(vcard)) {
+                                game.log(player, "将", vcard, "置入了", "#g副武器栏");
+                            }
+                        }
+                        info.syncSubWeaponUI(player);
+                    },
+                },
+            },
+        },
+        xinxdiezhan: {
+            zhuanhuanji: true,
+            mark: true,
+            marktext: "☯",
+            intro: {
+                content(storage) {
+                    return `转换技。出牌阶段限一次，或目标包含你的伤害牌结算后，你可以交换武器栏和副武器栏的牌，然后${storage ? "视为使用一张任意【杀】" : "使用一张【杀】"}。`;
+                },
+            },
+            enable: "phaseUse",
+            usable: 1,
+            filter(event, player) {
+                return player.isIn();
+            },
+            // 获取当前所有可作为合法目标的任意【杀】（无次数限制，受距离限制）
+            getAvailableShaList(player) {
+                return get.inpileVCardList(info => {
+                    if (info[2] !== "sha") return false;
+                    return player.hasUseTarget({ name: "sha", nature: info[3], isCard: true }, true, false);
+                });
+            },
+            shouldUseAI(player) {
+                const isYin = Boolean(player.storage.xinxdiezhan);
+                if (isYin) {
+                    const list = lib.skill.xinxdiezhan.getAvailableShaList(player);
+                    if (list.some(item => player.getUseValue({ name: item[2], nature: item[3], isCard: true }, true, false) > 0)) {
+                        return true;
+                    }
+                } else {
+                    const shas = player.getCards("hs", c => get.name(c, player) === "sha" && player.hasUseTarget(c, true, false));
+                    if (shas.some(c => player.getUseValue(c, true, false) > 0)) {
+                        return true;
+                    }
+                }
+                const yr = lib.skill.xinxyingren;
+                if (yr && player.hasSkill("xinxyingren")) {
+                    const main = yr.getMainWeaponVCards(player)[0];
+                    const sub = yr.getSubWeaponVCard(player);
+                    if (sub && (!main || get.equipValue(sub, player) > get.equipValue(main, player) + 1)) {
+                        return true;
+                    }
+                }
+                return false;
+            },
+            async execute(player) {
+                const isYin = Boolean(player.storage.xinxdiezhan);
+                player.changeZhuanhuanji("xinxdiezhan");
+                if (lib.skill.xinxyingren?.swapMainAndSubWeapons && player.storage.xinxyingren_inited) {
+                    await lib.skill.xinxyingren.swapMainAndSubWeapons(player);
+                }
+                if (!player.isIn()) return;
+                if (!isYin) {
+                    // ① 使用一张【杀】
+                    await player
+                        .chooseToUse(function (card, player2, event2) {
+                            if (get.name(card) != "sha") return false;
+                            return lib.filter.filterCard.apply(this, arguments);
+                        }, "迭斩：是否使用一张【杀】？")
+                        .set("addCount", false);
+                } else {
+                    // ② 视为使用一张任意【杀】
+                    const shaList = lib.skill.xinxdiezhan.getAvailableShaList(player);
+                    if (!shaList.length) return;
+                    const result = await player
+                        .chooseButton(["迭斩：选择视为使用的【杀】", [shaList, "vcard"]])
+                        .set("ai", button => {
+                            const p = get.player();
+                            return p.getUseValue({ name: button.link[2], nature: button.link[3], isCard: true }, true, false);
+                        })
+                        .forResult();
+                    if (result?.bool && result.links?.length) {
+                        const [, , name, nature] = result.links[0];
+                        const vcard = nature ? { name, nature, isCard: true } : { name, isCard: true };
+                        await player.chooseUseTarget(vcard, false);
+                    }
+                }
+            },
+            async content(event, trigger, player) {
+                await lib.skill.xinxdiezhan.execute(player);
+            },
+            ai: {
+                order: 7,
+                result: {
+                    player(player) {
+                        return lib.skill.xinxdiezhan.shouldUseAI(player) ? 1 : 0;
+                    },
+                },
+            },
+            group: ["xinxdiezhan_trigger"],
+            subSkill: {
+                trigger: {
+                    audio: "xinxdiezhan",
+                    trigger: { global: "useCardAfter" },
+                    popup: false,
+                    filter(event, player) {
+                        if (!event.card || !get.is.damageCard(event.card)) return false;
+                        if (!event.targets?.includes(player)) return false;
+                        return player.isIn();
+                    },
+                    async cost(event, trigger, player) {
+                        const isYin = Boolean(player.storage.xinxdiezhan);
+                        const prompt2 = `交换武器栏和副武器栏的牌，然后${isYin ? "视为使用一张任意【杀】" : "使用一张【杀】"}`;
+                        event.result = await player
+                            .chooseBool(get.prompt("xinxdiezhan"), prompt2)
+                            .set("ai", () => lib.skill.xinxdiezhan.shouldUseAI(get.player()))
+                            .forResult();
+                    },
+                    async content(event, trigger, player) {
+                        player.logSkill("xinxdiezhan");
+                        await lib.skill.xinxdiezhan.execute(player);
+                    },
+                },
+            },
+        },
+        xinxzhuhun: {
+            // 影之装备列表（后续新增影之装备直接在此追加牌名即可）
+            shadowWeapons: ["xinxpojun", "xinxcangangren", "xinxluanyingjian", "xinxzhanmadao", "xinxcimuhufu", "xinxshenqidaoqiao"],
+            getShadowWeaponNames() {
+                return lib.skill.xinxzhuhun.shadowWeapons.filter(name => Boolean(lib.card[name]));
+            },
+            getShadowWeaponSkills() {
+                const skills = [];
+                for (const name of lib.skill.xinxzhuhun.getShadowWeaponNames()) {
+                    const cardSkills = lib.card[name]?.skills;
+                    if (Array.isArray(cardSkills)) {
+                        for (const s of cardSkills) {
+                            skills.add(s);
+                            if (lib.skill[s]?.subSkill) {
+                                for (const sub of Object.keys(lib.skill[s].subSkill)) {
+                                    const subName = `${s}_${sub}`;
+                                    if (lib.skill[subName]?.equipSkill) {
+                                        skills.add(subName);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                return skills;
+            },
+            isShadowWeapon(cardOrName) {
+                if (!cardOrName) return false;
+                const name = typeof cardOrName === "string" ? cardOrName : get.name(cardOrName, false);
+                return lib.skill.xinxzhuhun.shadowWeapons.includes(name);
+            },
+            isMountEquip(card) {
+                if (!card) return false;
+                const subtypes = get.subtypes(card, false);
+                return subtypes.includes("equip3") || subtypes.includes("equip4") || subtypes.includes("equip6");
+            },
+            shouldGainCardDirectly(card) {
+                if (!card) return false;
+                return lib.skill.xinxzhuhun.isShadowWeapon(card);
+            },
+            getMountDistance(card) {
+                if (!card) return null;
+                const dist = get.info(card, false)?.distance;
+                if (!dist) return null;
+                const res = {};
+                let hasAny = false;
+                for (const key of ["globalFrom", "globalTo", "attackFrom", "attackTo"]) {
+                    if (typeof dist[key] === "number" && dist[key] !== 0) {
+                        res[key] = dist[key];
+                        hasAny = true;
+                    }
+                }
+                return hasAny ? res : null;
+            },
+            formatDistanceText(dist) {
+                if (!dist) return "";
+                const parts = [];
+                if (dist.globalFrom) {
+                    parts.push(`计算与其他角色的距离${dist.globalFrom > 0 ? "+" : ""}${dist.globalFrom}`);
+                }
+                if (dist.globalTo) {
+                    parts.push(`其他角色计算与你的距离${dist.globalTo > 0 ? "+" : ""}${dist.globalTo}`);
+                }
+                if (dist.attackFrom) {
+                    const rangeDelta = -dist.attackFrom;
+                    parts.push(`攻击范围${rangeDelta > 0 ? "+" : ""}${rangeDelta}`);
+                }
+                if (dist.attackTo) {
+                    parts.push(`其他角色计算对你的攻击距离${dist.attackTo > 0 ? "+" : ""}${dist.attackTo}`);
+                }
+                return parts.join("、");
+            },
+            getEquipSkills(card) {
+                if (!card) return [];
+                const skills = [];
+                const info = get.info(card, false);
+                if (Array.isArray(info?.skills)) {
+                    skills.addArray(info.skills);
+                } else if (Array.isArray(card.skills)) {
+                    skills.addArray(card.skills);
+                }
+                return skills.filter(s => Boolean(lib.skill[s]));
+            },
+            isShadowWeaponBlocked(player) {
+                if (!player) return false;
+                const owners = game.filterPlayer(current => current.hasSkill("xinxzhuhun"));
+                if (!owners.length) return false;
+                return !owners.includes(player);
+            },
+            getWeaponRange(card, player) {
+                if (lib.skill.xinxyingren?.getWeaponRange) {
+                    return lib.skill.xinxyingren.getWeaponRange(card, player);
+                }
+                if (!card) return 1;
+                const info = get.info(card, false);
+                if (info?.distance) {
+                    if (typeof info.distance.attackRange === "function") {
+                        return info.distance.attackRange(card, player);
+                    }
+                    if (typeof info.distance.attackFrom === "number") {
+                        return 1 - info.distance.attackFrom;
+                    }
+                }
+                return 1;
+            },
+            // 无铸魂角色在铸魂持有者在场时，影之装备仅按攻击范围计价且低于所有常规武器
+            getBlockedShadowEquipValue(card, player) {
+                const range = Math.max(1, lib.skill.xinxzhuhun.getWeaponRange(card, player));
+                return Math.min(0.95, Number((range * 0.15).toFixed(2)));
+            },
+            patchShadowWeaponAI() {
+                const info = lib.skill.xinxzhuhun;
+                for (const name of info.getShadowWeaponNames()) {
+                    const cardInfo = lib.card[name];
+                    if (!cardInfo) continue;
+                    cardInfo.ai ??= {};
+                    if (cardInfo.ai._xinxzhuhunPatched) continue;
+                    const rawEquipValue =
+                        cardInfo.ai.equipValue !== undefined ? cardInfo.ai.equipValue : cardInfo.ai.basic?.equipValue;
+                    cardInfo.ai.equipValue = function (card, player, ...args) {
+                        if (lib.skill.xinxzhuhun?.isShadowWeaponBlocked?.(player)) {
+                            return lib.skill.xinxzhuhun.getBlockedShadowEquipValue(card, player);
+                        }
+                        if (typeof rawEquipValue === "function") {
+                            return rawEquipValue.call(this, card, player, ...args);
+                        }
+                        return typeof rawEquipValue === "number" ? rawEquipValue : 0;
+                    };
+                    cardInfo.ai._xinxzhuhunPatched = true;
+                }
+            },
+            syncShadowWeaponLock() {
+                const info = lib.skill.xinxzhuhun;
+                game.broadcastAll(() => {
+                    lib.skill.xinxzhuhun?.patchShadowWeaponAI?.();
+                });
+                const shadowSkills = info.getShadowWeaponSkills();
+                const owners = game.filterPlayer(current => current.hasSkill("xinxzhuhun"));
+                const allPlayers = game.players.slice();
+                for (const p of allPlayers) {
+                    const shouldBlock = owners.length > 0 && !owners.includes(p);
+                    if (shouldBlock) {
+                        if (shadowSkills.length) {
+                            p.disableSkill("xinxzhuhun_lock", shadowSkills);
+                        }
+                        if (p.marks?.xinxzhanmadao_skill) {
+                            p.unmarkSkill("xinxzhanmadao_skill");
+                        }
+                    } else {
+                        p.enableSkill("xinxzhuhun_lock");
+                        if (p.countVCards("e", v => v.name === "xinxzhanmadao" && !v.storage?.xinxyingren_sub)) {
+                            lib.skill.xinxzhanmadao_skill?.init?.(p, "xinxzhanmadao_skill");
+                        }
+                    }
+                }
+            },
+            createShadowWeaponCard(name) {
+                return game.createCard2(name, lib.suit.randomGet(), get.rand(1, 13));
+            },
+            mod: {
+                ignoredHandcard(card, player) {
+                    if (lib.skill.xinxzhuhun.isShadowWeapon(card)) {
+                        return true;
+                    }
+                },
+                cardDiscardable(card, player, name) {
+                    if (name === "phaseDiscard" && lib.skill.xinxzhuhun.isShadowWeapon(card)) {
+                        return false;
+                    }
+                },
+            },
+            mark: true,
+            marktext: "魂",
+            intro: {
+                name: "铸魂",
+                markcount(storage, player) {
+                    return player.storage.xinxzhuhun_damage || 0;
+                },
+                content(storage, player) {
+                    const dmg = player.storage.xinxzhuhun_damage || 0;
+                    const names = lib.skill.xinxzhuhun
+                        .getShadowWeaponNames()
+                        .map(n => `【${get.translation(n)}】`)
+                        .join("、");
+                    let str = `累计造成伤害进度：${dmg}/3<br>你在场时，影之装备的技能仅对你生效。`;//（${names}）
+                    const gained = player.storage.xinxzhuhun_equipCards;
+                    if (Array.isArray(gained) && gained.length) {
+                        str += `<br>已获得装备效果：${gained.map(n => `【${get.translation(n)}】`).join("、")}`;
+                    }
+                    const distText = lib.skill.xinxzhuhun.formatDistanceText(player.storage.xinxzhuhun_distance);
+                    if (distText) {
+                        str += `<br>坐骑距离修正：${distText}`;
+                    }
+                    return str;
+                },
+            },
+            init(player) {
+                player.storage.xinxzhuhun_damage ??= 0;
+                player.markSkill("xinxzhuhun");
+                lib.skill.xinxzhuhun.syncShadowWeaponLock();
+            },
+            onremove(player) {
+                player.unmarkSkill("xinxzhuhun");
+                lib.skill.xinxzhuhun.syncShadowWeaponLock();
+            },
+            // ① 游戏开始时，从影之装备中选择两把依次置入主、副武器栏
+            trigger: {
+                global: "phaseBefore",
+                player: "enterGame",
+            },
+            forced: true,
+            locked: false,
+            filter(event, player) {
+                if (event.name === "phase" && game.phaseNumber !== 0) {
+                    return false;
+                }
+                return lib.skill.xinxzhuhun.getShadowWeaponNames().some(name => get.subtype(name) === "equip1");
+            },
+            async content(event, trigger, player) {
+                const info = lib.skill.xinxzhuhun;
+                info.syncShadowWeaponLock();
+                if (player.hasSkill("xinxyingren", null, null, false) && !player.storage.xinxyingren_inited) {
+                    lib.skill.xinxyingren.init(player);
+                }
+                const pool = info.getShadowWeaponNames().filter(name => get.subtype(name) === "equip1");
+                if (!pool.length) return;
+
+                const selectCount = Math.min(2, pool.length);
+                const res = await player
+                    .chooseButton(
+                        [
+                            `###铸魂###<div class="text center">选择两把影之装备置入主、副武器栏（先选主武器，后选副武器）</div>`,
+                            [pool.map(name => ["", "", name]), "vcard"],
+                        ],
+                        selectCount,
+                        true
+                    )
+                    .set("ai", button => {
+                        const p = get.player();
+                        const name = button.link[2];
+                        if (!ui.selected.buttons.length) {
+                            return get.equipValue({ name }, p);
+                        }
+                        const range = lib.skill.xinxyingren?.getWeaponRange?.({ name }, p) ?? 1;
+                        return range * 2 + get.equipValue({ name }, p);
+                    })
+                    .forResult();
+                if (!res?.bool || !res.links?.length) return;
+
+                // 先选择的置入主武器栏
+                const firstName = res.links[0][2];
+                const card1 = info.createShadowWeaponCard(firstName);
+                if (player.canEquip(card1, true)) {
+                    const eq1 = player.equip(card1);
+                    eq1._xinxyingrenForceSlot = "main";
+                    await eq1;
+                }
+
+                // 后选择的置入副武器栏
+                if (res.links.length >= 2 && player.isIn()) {
+                    const secondName = res.links[1][2];
+                    const card2 = info.createShadowWeaponCard(secondName);
+                    if (player.storage.xinxyingren_inited && player.countEnabledSlot("equip1") > 0) {
+                        const eq2 = player.equip(card2);
+                        eq2._xinxyingrenForceSlot = "sub";
+                        await eq2;
+                    } else if (player.countEmpty("e", "equip1") > 0 && player.canEquip(card2, true)) {
+                        await player.equip(card2);
+                    }
+                }
+            },
+            // 打开“累计造成伤害”的分行选牌窗口
+            async chooseReward(player) {
+                const info = lib.skill.xinxzhuhun;
+                const isEquip = card => get.itemtype(card) === "card" && get.type(card) === "equip";
+                const dialog = ["###铸魂###选择获得游戏内的一张装备牌，或一张来自游戏外的影之装备（若选择非影之装备，改为获得其装备技能或坐骑效果）"];
+
+                // 一行：牌堆
+                const pileCards = Array.from(ui.cardPile.childNodes).filter(isEquip);
+                if (pileCards.length) {
+                    dialog.push(`牌堆（${pileCards.length}张）`, pileCards);
+                }
+
+                // 一行：弃牌堆
+                const discardCards = Array.from(ui.discardPile.childNodes).filter(isEquip);
+                if (discardCards.length) {
+                    dialog.push(`弃牌堆（${discardCards.length}张）`, discardCards);
+                }
+
+                // 每名角色的区域各占一行（自身手牌中的影之装备不重复列出，其余装备可列出用于习得装备技能或坐骑效果）
+                const orderedPlayers = game.players.filter(p => p !== player);
+                if (player.isIn()) {
+                    orderedPlayers.push(player);
+                }
+                for (const current of orderedPlayers) {
+                    const regionCards =
+                        current === player
+                            ? [
+                                ...current.getCards("e", isEquip),
+                                ...current.getCards("j", isEquip),
+                                ...current.getCards("h", c => isEquip(c) && !info.shouldGainCardDirectly(c)),
+                            ]
+                            : [...current.getCards("e", isEquip), ...current.getCards("j", isEquip), ...current.getCards("h", isEquip)];
+                    if (regionCards.length) {
+                        dialog.push(`${get.translation(current)}的区域（${regionCards.length}张）`, regionCards);
+                    }
+                }
+
+                // 一行：来自游戏外的影之装备
+                const shadowNames = info.getShadowWeaponNames();
+                if (shadowNames.length) {
+                    dialog.push("游戏外·影之装备", [shadowNames.map(name => ["", "", name]), "vcard"]);
+                }
+
+                if (dialog.length <= 1) return;
+
+                const result = await player
+                    .chooseButton(dialog, true)
+                    .set("filterButton", button => {
+                        const p = get.player();
+                        const zhuhun = lib.skill.xinxzhuhun;
+                        const link = button.link;
+                        if (Array.isArray(link)) {
+                            return true;
+                        }
+                        if (zhuhun.shouldGainCardDirectly(link)) {
+                            const owner = get.owner(link, "judge");
+                            return !(owner === p && get.position(link) === "h");
+                        }
+                        /* const skills = zhuhun.getEquipSkills(link);
+                        return skills.some(s => !p.hasSkill(s, null, null, false)); */
+                        return true;
+                    })
+                    .set("ai", button => {
+                        const p = get.player();
+                        const zhuhun = lib.skill.xinxzhuhun;
+                        const link = button.link;
+                        if (Array.isArray(link)) {
+                            return get.equipValue({ name: link[2] }, p) + 1.5;
+                        }
+                        if (zhuhun.shouldGainCardDirectly(link)) {
+                            const owner = get.owner(link, "judge");
+                            const base = Math.max(get.value(link, p), get.equipValue(link, p));
+                            if (!owner) {
+                                return base + 1;
+                            }
+                            if (owner === p) {
+                                return -10;
+                            }
+                            const att = get.attitude(p, owner);
+                            if (att < 0) {
+                                const pos = get.position(link);
+                                return base + (pos === "e" ? 4.5 : 2.5);
+                            }
+                            return base - 8;
+                        }
+                        const skills = zhuhun.getEquipSkills(link);
+                        const hasNewSkill = skills.some(s => !p.hasSkill(s, null, null, false));
+                        const mountDist = zhuhun.isMountEquip(link) ? zhuhun.getMountDistance(link) : null;
+                        if (!hasNewSkill && !mountDist) {
+                            return -10;
+                        }
+                        let score = 0;
+                        if (hasNewSkill) {
+                            score += get.equipValue(link, p) + 2.5;
+                        }
+                        if (mountDist) {
+                            const cur = p.storage.xinxzhuhun_distance || {};
+                            if (mountDist.globalTo > 0) {
+                                score += cur.globalTo > 0 ? 3 : 6;
+                            }
+                            if (mountDist.globalFrom < 0) {
+                                score += cur.globalFrom < 0 ? 2.5 : 5.5;
+                            }
+                            if (mountDist.attackFrom < 0) {
+                                score += 2 * -mountDist.attackFrom;
+                            }
+                        }
+                        return score;
+                    })
+                    .forResult();
+
+                if (!result?.bool || !result.links?.length) return;
+                const chosen = result.links[0];
+                if (Array.isArray(chosen)) {
+                    const newCard = info.createShadowWeaponCard(chosen[2]);
+                    //await player.gain(newCard, "gain2");
+                    await player.equip(newCard);
+                } else if (info.shouldGainCardDirectly(chosen)) {
+                    /* const owner = get.owner(chosen, "judge");
+                    if (owner && owner !== player) {
+                        await player.gain(chosen, owner, "giveAuto");
+                    } else {
+                        await player.gain(chosen, "gain2");
+                    } */
+                    await player.equip(chosen);
+                } else {
+                    const skills = info.getEquipSkills(chosen).filter(s => !player.hasSkill(s, null, null, false));
+                    const mountDist = info.isMountEquip(chosen) ? info.getMountDistance(chosen) : null;
+                    let gainedAny = false;
+                    if (skills.length) {
+                        await player.addSkills(skills);
+                        gainedAny = true;
+                        game.log(
+                            player,
+                            "获得了",
+                            chosen,
+                            "的装备技能：",
+                            skills.map(s => `#g【${get.translation(s)}】`).join("、")
+                        );
+                    }
+                    if (mountDist) {
+                        player.storage.xinxzhuhun_distance ??= {
+                            globalFrom: 0,
+                            globalTo: 0,
+                            attackFrom: 0,
+                            attackTo: 0,
+                        };
+                        for (const [key, val] of Object.entries(mountDist)) {
+                            player.storage.xinxzhuhun_distance[key] = (player.storage.xinxzhuhun_distance[key] || 0) + val;
+                        }
+                        if (!player.hasSkill("xinxzhuhun_distance", null, null, false)) {
+                            player.addSkill("xinxzhuhun_distance");
+                        }
+                        gainedAny = true;
+                        game.log(player, "获得了", chosen, "的效果：", `#g${info.formatDistanceText(mountDist)}`);
+                    }
+                    if (gainedAny) {
+                        player.storage.xinxzhuhun_equipCards ??= [];
+                        player.storage.xinxzhuhun_equipCards.add(get.name(chosen, false));
+                        player.markSkill("xinxzhuhun");
+                    }
+                }
+            },
+            global: "xinxzhuhun_ai",
+            group: ["xinxzhuhun_lock", "xinxzhuhun_regain", "xinxzhuhun_damage"],
+            subSkill: {
+                // 永久生效的坐骑距离修正（通过铸魂选择坐骑牌习得）
+                distance: {
+                    charlotte: true,
+                    mod: {
+                        globalFrom(from, to, distance) {
+                            return distance + (from.storage.xinxzhuhun_distance?.globalFrom || 0);
+                        },
+                        globalTo(from, to, distance) {
+                            return distance + (to.storage.xinxzhuhun_distance?.globalTo || 0);
+                        },
+                        attackFrom(from, to, distance) {
+                            return distance + (from.storage.xinxzhuhun_distance?.attackFrom || 0);
+                        },
+                        attackTo(from, to, distance) {
+                            return distance + (to.storage.xinxzhuhun_distance?.attackTo || 0);
+                        },
+                    },
+                },
+                // 全局AI：没有铸魂的角色在铸魂持有者在场时，影之装备的价值与使用顺位降至最低，仅按攻击范围计价
+                ai: {
+                    charlotte: true,
+                    mod: {
+                        aiValue(player, card, num) {
+                            const info = lib.skill.xinxzhuhun;
+                            if (info?.isShadowWeapon(card) && info.isShadowWeaponBlocked(player)) {
+                                return info.getBlockedShadowEquipValue(card, player);
+                            }
+                        },
+                        aiUseful(player, card, num) {
+                            const info = lib.skill.xinxzhuhun;
+                            if (info?.isShadowWeapon(card) && info.isShadowWeaponBlocked(player)) {
+                                return info.getBlockedShadowEquipValue(card, player);
+                            }
+                        },
+                        aiOrder(player, card, num) {
+                            const info = lib.skill.xinxzhuhun;
+                            if (info?.isShadowWeapon(card) && info.isShadowWeaponBlocked(player)) {
+                                const val = info.getBlockedShadowEquipValue(card, player);
+                                return Math.min(num, 1 + val);
+                            }
+                        },
+                    },
+                },
+                // ② 同步“你在场时，影之装备的技能仅对你生效”
+                lock: {
+                    charlotte: true,
+                    silent: true,
+                    popup: false,
+                    forceDie: true,
+                    firstDo: true,
+                    trigger: {
+                        global: ["phaseBefore", "enterGame", "dieAfter", "reviveAfter", "equipAfter"],
+                    },
+                    filter(event) {
+                        if (event.name === "phase" && game.phaseNumber !== 0) {
+                            return false;
+                        }
+                        return true;
+                    },
+                    async content() {
+                        lib.skill.xinxzhuhun.syncShadowWeaponLock();
+                    },
+                },
+                // ③ 影之装备离开你的装备区后，你可以于本回合结束时重新获得之
+                regain: {
+                    audio: "xinxzhuhun",
+                    popup: false,
+                    trigger: {
+                        global: "phaseEnd",
+                    },
+                    getRecoverableCards(player) {
+                        const info = lib.skill.xinxzhuhun;
+                        const cards = [];
+                        player.getAllHistory("lose", evt => {
+                            if (!evt?.es?.length) return false;
+                            for (const c of evt.es) {
+                                const v = evt.vcard_map?.get(c);
+                                const name = v?.name || get.name(c, false);
+                                if (!info.isShadowWeapon(name)) continue;
+                                if (!c || c.destroyed) continue;
+                                const pos = get.position(c, true);
+                                if (!pos) continue;
+                                const owner = get.owner(c, "judge");
+                                if (owner === player && (pos === "h" || pos === "e")) continue;
+                                cards.add(c);
+                            }
+                            return false;
+                        });
+                        return cards;
+                    },
+                    filter(event, player) {
+                        if (!player.isIn()) return false;
+                        return lib.skill.xinxzhuhun_regain.getRecoverableCards(player).length > 0;
+                    },
+                    async cost(event, trigger, player) {
+                        const cards = lib.skill.xinxzhuhun_regain.getRecoverableCards(player);
+                        if (!cards.length) return;
+                        if (cards.length === 1) {
+                            const { bool } = await player
+                                .chooseBool(get.prompt("xinxzhuhun"), `重新获得${get.translation(cards[0])}？`)
+                                .set("ai", () => true)
+                                .forResult();
+                            if (bool) {
+                                event.result = { bool: true, cards };
+                            }
+                        } else {
+                            const res = await player
+                                .chooseButton([`${get.prompt("xinxzhuhun")}：选择要重新获得的影之装备`, cards], [1, cards.length])
+                                .set("ai", button => get.value(button.link, get.player()) + 2)
+                                .forResult();
+                            if (res?.bool && res.links?.length) {
+                                event.result = { bool: true, cards: res.links };
+                            }
+                        }
+                    },
+                    async content(event, trigger, player) {
+                        player.logSkill("xinxzhuhun");
+                        const cards = (event.cards || []).filter(c => {
+                            if (!c || c.destroyed) return false;
+                            const pos = get.position(c, true);
+                            if (!pos) return false;
+                            const owner = get.owner(c, "judge");
+                            return !(owner === player && (pos === "h" || pos === "e"));
+                        });
+                        if (!cards.length) return;
+                        const owners = cards.map(c => get.owner(c, "judge")).filter(Boolean).unique();
+                        if (owners.length === 1 && owners[0] !== player && cards.every(c => get.owner(c, "judge") === owners[0])) {
+                            await player.gain(cards, owners[0], "giveAuto");
+                        } else {
+                            await player.gain(cards, "gain2");
+                        }
+                    },
+                },
+                // ④ 每累计造成3点伤害，获得游戏内一张装备牌或游戏外一张影之装备
+                damage: {
+                    audio: "xinxzhuhun",
+                    trigger: {
+                        source: "damageSource",
+                    },
+                    forced: true,
+                    locked: false,
+                    popup: false,
+                    filter(event, player) {
+                        return event.num > 0 && player.isIn();
+                    },
+                    async content(event, trigger, player) {
+                        player.storage.xinxzhuhun_damage = (player.storage.xinxzhuhun_damage || 0) + trigger.num;
+                        const times = Math.floor(player.storage.xinxzhuhun_damage / 3);
+                        player.storage.xinxzhuhun_damage %= 3;
+                        player.markSkill("xinxzhuhun");
+                        if (times <= 0) return;
+                        player.logSkill("xinxzhuhun");
+                        for (let i = 0; i < times; i++) {
+                            if (!player.isIn()) break;
+                            await lib.skill.xinxzhuhun.chooseReward(player);
+                        }
+                    },
+                },
+            },
+        },
+        xinxnewchizhan: {
+            mod: {
+                aiOrder(player, card, num) {
+                    const info = get.info("xinxnewchizhan");
+                    if (info.isSelfOnlyCard(card, player)) {
+                        return num + 20;
+                    }
+                },
+                aiUseful(player, card, num) {
+                    const info = get.info("xinxnewchizhan");
+                    if (info.isSelfOnlyCard(card, player)) {
+                        return num + 3;
+                    }
+                },
+            },
+            locked: false,
+            audio: "ext:永夜之境/audio:7",
+            logAudio: (links) => {
+                if (!Array.isArray(links)) return false;
+                if (links.includes("lose")) {
+                    return "ext:永夜之境/audio/xinxzhuohen" + (get.rand(4, 6)) + ".mp3";
+                }
+                return "ext:永夜之境/audio/xinxnewchizhan" + (get.rand(1, 5)) + ".mp3";
+            },
+            chuxueAudio: { loseHp: ["xinxnewchizhan6.mp3", "xinxnewchizhan7.mp3"] },
+            //判断手牌是否“目标仅为自己”（能对自己使用，且不能对其他任何角色使用）
+            isSelfOnlyCard(card, player) {
+                return (
+                    player.canUse(card, player, true, true) &&
+                    !game.hasPlayer(current => current !== player && player.canUse(card, current, true, true))
+                );
+            },
+            isRecastCard(card, player) {
+                if (!player.canRecast(card)) {
+                    return false;
+                }
+                return !get.info("xinxnewchizhan").isSelfOnlyCard(card, player);
+            },
+            getRecastCards(player) {
+                const info = get.info("xinxnewchizhan");
+                return player.getCards("h").filter(card => info.isRecastCard(card, player));
+            },
+            init(player) {
+                setTimeout(() => lib.yeyeFx?.syncNewchizhanCards?.(), 0);
+            },
+            onremove(player) {
+                lib.yeyeFx?.syncNewchizhanCards?.();
+            },
+            trigger: {
+                global: "useCard",
+            },
+            filter(event, player) {
+                if (event.card?.name !== "sha" || !event.player?.isIn()) {
+                    return false;
+                }
+                if (event.player != player && !event.targets?.includes(player)) {
+                    return false;
+                }
+                return get.info("xinxnewchizhan").getRecastCards(player).length > 0;
+            },
+            async cost(event, trigger, player) {
+                const cards = get.info("xinxnewchizhan").getRecastCards(player);
+                const loseAll = cards.length > 0 && cards.length === player.countCards("h");
+                const opponents = trigger.player === player
+                    ? (trigger.targets || []).filter(target => target && target !== player && target.isIn())
+                    : [trigger.player].filter(target => target?.isIn());
+                const prompt = `重铸${get.cnNumber(cards.length)}张无法对自己单独使用的手牌${loseAll ? `（失去所有手牌，于此【杀】结算后获得一张【影】，令对方获得此【杀】并${get.poptip(`xinx_chuxue`)}）` : ""
+                    }？`;
+                const shouldUse = (() => {
+                    if (trigger.player !== player && !loseAll && cards.some(c => get.name(c, player) === "shan")) {
+                        return false;
+                    }
+                    if (loseAll && opponents.some(target => get.attitude(player, target) < 0)) {
+                        return true;
+                    }
+                    return cards.reduce((sum, c) => sum + (5 - get.value(c, player)), 0) > 0;
+                })();
+                event.result = await player
+                    .chooseBool(get.prompt("xinxnewchizhan"), prompt)
+                    //.set("shouldUse", shouldUse)
+                    //.set("ai", () => get.event().shouldUse)
+                    .set("choice", true)
+                    .forResult();
+            },
+            async content(event, trigger, player) {
+                const cards = get.info("xinxnewchizhan").getRecastCards(player);
+                if (!cards.length) {
+                    return;
+                }
+                //在recast前判定：recast内部会在弃牌后立刻摸牌，await结束后手牌数不为0
+                const loseAll = cards.length === player.countCards("h");
+                await player.recast(cards);
+                await player.draw();
+                game.trySkillAudio("xinxnewchizhan", player, true, null, null, [[loseAll ? "gain" : "lose"]]);
+                lib.yeyeFx?.syncNewchizhanCards?.();
+                if (!loseAll) {
+                    return;
+                }
+                player
+                    .when({ global: "useCardAfter" })
+                    .filter(evt => evt === trigger)
+                    .step(async (event2, trigger2, player2) => {
+                        await player.gain(lib.card.ying.getYing(1), "gain2");
+                        const opponents = trigger2.player === player2
+                            ? (trigger2.targets || []).filter(target => target && target !== player2 && target.isIn())
+                            : [trigger2.player].filter(target => target?.isIn());
+                        if (!opponents.length) {
+                            return;
+                        }
+                        let target;
+                        if (opponents.length === 1) {
+                            target = opponents[0];
+                        } else {
+                            const result = await player2
+                                .chooseTarget(
+                                    `###${get.translation("xinxnewchizhan")}###选择一名目标角色，令其获得此【杀】并令其出血`,
+                                    true,
+                                    (card, p, t) => get.event().opponents.includes(t)
+                                )
+                                .set("opponents", opponents)
+                                .set("ai", t => -get.attitude(get.player(), t))
+                                .forResult();
+                            target = result?.targets?.[0];
+                        }
+                        if (!target?.isIn()) {
+                            return;
+                        }
+                        player2.line(target, "fire");
+                        const shaCards = trigger2.cards?.filterInD("od") || [];
+                        if (shaCards.length) {
+                            await target.gain(shaCards, "gain2").set("xinxnewchizhan", player2);
+                        }
+                        if (target.isIn()) {
+                            lib.skill._xinxchuxue.apply(target, player2, "xinxnewchizhan");
+                        }
+                    });
+            },
+        },
+        xinxzhuohen: {
+            getGainedCards(event, player, target) {
+                const gain = event.getg?.(target) ?? [];
+                if (!gain.length) {
+                    return [];
+                }
+                if (event.xinxnewchizhan === player || event.giver === player) {
+                    return gain.slice();
+                }
+                const lose = event.getl?.(player)?.cards2 ?? [];
+                if (!lose.length) {
+                    return [];
+                }
+                return gain.filter(card => lose.includes(card));
+            },
+            isFromChizhan(event, player) {
+                return event.xinxnewchizhan === player || event.getParent("xinxnewchizhan")?.player === player;
+            },
+            audio: "ext:永夜之境/audio:6",
+            logAudio: () => "ext:永夜之境/audio/xinxzhuohen" + get.rand(1, 2) + ".mp3",
+            trigger: {
+                global: ["gainAfter", "loseAsyncAfter"],
+            },
+            forced: true,
+            locked: false,
+            getIndex(event, player) {
+                const info = get.info("xinxzhuohen");
+                return game
+                    .filterPlayer(target => target !== player && info.getGainedCards(event, player, target).length > 0)
+                    .sortBySeat();
+            },
+            filter(event, player, name, target) {
+                return target?.isIn();
+            },
+            logTarget(event, player, name, target) {
+                return target;
+            },
+            async content(event, trigger, player) {
+                const info = get.info("xinxzhuohen");
+                const target = event.indexedData;
+                const cards = info.getGainedCards(trigger, player, target);
+                if (!target?.isIn() || !cards.length) {
+                    return;
+                }
+                const handCards = cards.filter(card => target.getCards("h").includes(card));
+                if (handCards.length) {
+                    target.addGaintag(handCards, "xinxzhuohen_ying");
+                    target.addSkill("xinxzhuohen_ying");
+                }
+                if (info.isFromChizhan(trigger, player) || !target.isIn()) {
+                    return;
+                }
+                const shouldDamage = get.damageEffect(target, player, player) > 0;
+                const result = await player
+                    .chooseBool(get.prompt("xinxzhuohen", target), `是否对${get.translation(target)}造成${cards.length}点伤害？`)
+                    .set("shouldDamage", shouldDamage)
+                    .set("ai", () => get.event().shouldDamage)
+                    .forResult();
+                if (result?.bool && target.isIn()) {
+                    player.line(target);
+                    game.playAudio("../extension/永夜之境/audio/", 'xinxzhuohen3.mp3');
+                    await target.damage(cards.length, player);
+                }
+            },
+            subSkill: {
+                ying: {
+                    charlotte: true,
+                    superCharlotte: true,
+                    mod: {
+                        cardname(card) {
+                            if (get.itemtype(card) === "card" && card.hasGaintag("xinxzhuohen_ying")) {
+                                return "ying";
+                            }
+                        },
+                        cardnature(card) {
+                            if (get.itemtype(card) === "card" && card.hasGaintag("xinxzhuohen_ying")) {
+                                return false;
+                            }
+                        },
+                        cardDiscardable(card) {
+                            if (get.itemtype(card) === "card" && card.hasGaintag("xinxzhuohen_ying")) {
+                                return false;
+                            }
+                        },
+                        canBeDiscarded(card) {
+                            if (get.itemtype(card) === "card" && card.hasGaintag("xinxzhuohen_ying")) {
+                                return false;
+                            }
+                        },
+                    },
+                },
+            },
+        },
         xinxchizhan: {
             locked: false,
             mod: {
@@ -1073,7 +4067,7 @@ export let info = {
                     if (!["sha", "shan"].includes(info[2])) {
                         return false;
                     }
-                    const card = get.autoViewAs({ name: info[2], nature: info[3] , storage: { xinxchizhan: true }}, "unsure");
+                    const card = get.autoViewAs({ name: info[2], nature: info[3], storage: { xinxchizhan: true } }, "unsure");
                     return event.filterCard(card, player, event);
                 });
             },
@@ -1083,14 +4077,16 @@ export let info = {
                 /* if (!player.canRecast(card)) {
                     return false;
                 } */
-                event ??= _status.event;
+                /* event ??= _status.event;
                 //当前事件中无法选择的牌，即手牌面板上显示为灰色的牌
                 const filterCard = event._backup?.filterCard || event.filterCard;
                 if (typeof filterCard == "function" && !filterCard(card, player, event)) {
                     return true;
                 }
                 //无法指定任何目标的牌
-                return !player.hasUseTarget(card, null, true);
+                return !player.hasUseTarget(card, null, true); */
+                //return game.players.every((current) =>  player.canUse(card, current, true, true));
+                return !player.canUse(card, player, true, true);
             },
             getRecastCards(player, event) {
                 return player.getCards('h').filter(card => get.info("xinxchizhan").isRecastCard(card, player, event) && player.canRecast(card));
@@ -1150,26 +4146,30 @@ export let info = {
                             if (cards.length) {
                                 await player.recast(cards);
                             }
-                            if (cardName == "sha") {
+                            const targets = (event.result.targets || []).filter(target => target?.isIn());
+                            for (const target of targets) {
+                                lib.skill._xinxchuxue.apply(target, player, skill);
+                            }
+                            /* if (cardName == "sha") {
                                 const targets = (event.result.targets || []).filter(target => target?.isIn());
                                 if (!targets.length) {
                                     return;
                                 }
                                 for (const target of targets) {
-                                    target.addSkill("xinxchizhan_damage");
+                                    target.addTempSkill("xinxchizhan_damage");
                                     target.addMark("xinxchizhan_damage", 1, false);
                                 }
                             }
                           
                             else if (cardName == "shan") {
-                                player.addSkill("xinxchizhan_defend");
+                                player.addTempSkill("xinxchizhan_defend");
                                 player.addMark("xinxchizhan_defend", 1, false);
-                            }
+                            } */
                         }
                     };
                 },
                 prompt(links, player) {
-                    return `将当前无法使用的牌当作${get.translation(links[0][3]) || ""}【${get.translation(links[0][2])}】使用`;
+                    return `###炽斩###将指定其他角色或无目标的牌当作${get.translation(links[0][3]) || ""}【${get.translation(links[0][2])}】使用`;
                 },
             },
             ai: {
@@ -1182,6 +4182,13 @@ export let info = {
                     if (arg === "respond") {
                         return false;
                     }
+                },
+                effect: {
+                    target(card, player, target) {
+                        if (card.name == "shunshou") {
+                            return "zeroplayertarget";
+                        }
+                    },
                 },
                 result: {
                     player: 1,
@@ -1556,7 +4563,6 @@ export let info = {
             onremove(player, skill) {
                 lib.skill[skill].removeTao(player.getStorage(skill).slice(0), player);
             },
-            group: ["xinxxiangyan_audio"],
             subSkill: {
                 audio: {
                     charlotte: true,
@@ -1679,13 +4685,16 @@ export let info = {
             },
         },
         xinxchengsui: {
-            audio: "ext:永夜之境/audio:8",
-            logAudio: (links) => {
-                if (!Array.isArray(links)) return false;
-                if (links.includes("lose")) {
-                    return "ext:永夜之境/audio/xinxchengsui" + (get.rand(1, 4)) + ".mp3";
-                }
-                return "ext:永夜之境/audio/xinxchengsui" + (get.rand(5, 8)) + ".mp3";
+            audio: "ext:永夜之境/audio:10",
+            logAudio: key => {
+                if (typeof key !== "string") return false;
+                const map = {
+                    lose: [9, 10],
+                    gain: [7, 8],
+                };
+                const list = map[key];
+                if (!list) return false;
+                return list.map(i => `ext:永夜之境/audio/xinxchengsui${i}.mp3`);
             },
             trigger: {
                 global: "damageBegin4",
@@ -1728,7 +4737,7 @@ export let info = {
                 }
                 const num = get.cardNameLength(card, player);
                 await player.draw(num);
-                game.trySkillAudio("xinxchengsui", player, true, null, null, [[num > 2 ? "gain" : "lose"]]);
+                game.trySkillAudio("xinxchengsui", player, true, null, null, [num > 2 ? "gain" : "lose"]);
                 if (num > 2) {
                     trigger.cancel();
                 }
@@ -1775,6 +4784,7 @@ export let info = {
                         async content(event, trigger, player2) {
                             const nature = lib.skill.xinxxinian_backup.nature;
                             const target = event.target;
+                            //await playXinianEffect(target);
                             await target.damage(1, nature, player2);
                             if (!target.isIn()) {
                                 return;
@@ -1850,7 +4860,7 @@ export let info = {
             async cost(event, trigger, player) {
                 const discarded = lib.skill.xinxlueren.getCards();
                 if (discarded?.length) {
-                    const result = await player.chooseCardButton("###掠刃###是否使用其中一张【杀】，并令受伤角色出血", discarded)
+                    const result = await player.chooseCardButton("###掠刃###是否使用其中一张【杀】，并令受伤的目标角色出血", discarded)
                         .set("filterButton", (button) => {
                             return get.player().hasUseTarget(button.link, false);
                         }).forResult();
@@ -1913,7 +4923,6 @@ export let info = {
                 if (!Array.isArray(links)) return false;
             },
             forced: true,
-            locked: true,
             logTarget: "player",
             //在阶段生成前替换阶段列表：把目标的出牌/摸牌阶段改成“跳过”
             trigger: { global: "phaseChange" },
@@ -1955,7 +4964,6 @@ export let info = {
                        
                     }); */
             },
-            group: ["xinxlixi_audio"],
             subSkill: {
                 audio: {
                     charlotte: true,
@@ -2003,7 +5011,7 @@ export let info = {
                         /* if (val < 10 && ui.selected.buttons.length > 0) {
                             return -1;
                         } */
-                        return val;
+                        return val + 5;
                     })
                     .forResult();
                 if (result?.bool && result.links?.length) {
@@ -2287,7 +5295,7 @@ export let info = {
         xinxzhongqu: {
             audio: "ext:永夜之境/audio:10",
             logAudio: () => "ext:永夜之境/audio/xinxzhongqu" + get.rand(1, 4) + ".mp3",
-            group: ["xinxzhongqu_die", 'xinxzhongqu_audio'],
+            group: ["xinxzhongqu_die"],
             trigger: {
                 player: "useCardToPlayered",
             },
@@ -2533,6 +5541,9 @@ export let info = {
             async content(event, trigger, player) {
                 const info = lib.skill.xinxyuren;
                 const { len, index } = info.roundInfo(player);
+                //发动时即转换状态，避免视为使用牌的结算中打出同花色牌（如无懈可击）重入同一段并吞掉下一段
+                player.changeZhuanhuanji("xinxyuren");
+                info.applySkin(player);
                 //先视为使用当前项
                 if (player.hasUseTarget(info.getViewAs(index))) {
                     const result = await player.chooseUseTarget(info.getViewAs(index), false, true).forResult();
@@ -2580,12 +5591,6 @@ export let info = {
                         player.chat("点星，开幕！");
                     }
                 }
-                /* else if (!result.bool) {
-                    //本轮内未成功使用则不转换
-                    return;
-                } */
-                player.changeZhuanhuanji("xinxyuren");
-                info.applySkin(player);
             },
             mod: {
                 //AI：优先使用与当前花色状态相同的牌
@@ -2822,7 +5827,7 @@ export let info = {
             async cost(event, trigger, player) {
                 if (!player.storage.xinxyuzhanx) {
                     event.result = await player
-                        .chooseTarget(get.prompt(event.skill), `是否为${get.translation(trigger.card)}额外指定一名目标？`, (card, player2, target) => {
+                        .chooseTarget(get.prompt(event.skill), `为${get.translation(trigger.card)}额外指定一名目标？`, (card, player2, target) => {
                             const trigger2 = get.event().getTrigger();
                             if (trigger2.targets.includes(target)) {
                                 return false;
@@ -3569,14 +6574,34 @@ export let info = {
                     )
                     .set('ai', target => {
                         const player = get.player();
-                        if (get.attitude(player, target) > 0) return 0;
-                        //自身可凑出的花色数多于对方才发动
-                        const num1 = player.getCards('he').map(card => get.suit(card)).unique().length;
-                        const num2 = target.getCards('he').map(card => get.suit(card)).unique().length;
-                        if (num1 <= num2) return 0;
-                        /* const info = get.info('xinxshichang').getAiSuitNum(player);
-                        if (info <= info.getAiSuitNum(target)) return 0; */
-                        return get.damageEffect(target, player, player);
+                        if (get.attitude(player, target) >= 0) return 0;
+                        const myCards = player.getCards('he').filter(card => lib.filter.cardDiscardable(card, player));
+                        const mySuitNum = myCards
+                            .map(card => get.suit(card))
+                            .filter(suit => suit && suit != 'none')
+                            .unique().length;
+                        if (!mySuitNum) return 0;
+                        const targetCards = target.getCards('he').filter(card => lib.filter.cardDiscardable(card, target));
+                        const targetSuitNum = targetCards
+                            .map(card => get.suit(card))
+                            .filter(suit => suit && suit != 'none')
+                            .unique().length;
+                        // 己方花色数低于目标保底弃置花色数时必输，不发动
+                        if (mySuitNum < Math.min(2, targetSuitNum)) return 0;
+                        // 至少有3种花色、比目标花色多、或比目标牌多时才发动
+                        if (mySuitNum < 3 && mySuitNum <= targetSuitNum && myCards.length <= targetCards.length) {
+                            return 0;
+                        }
+                        let score = get.damageEffect(target, player, player);
+                        if (score <= 0) return 0;
+                        if (player.isDamaged()) {
+                            score += get.recoverEffect(player, player, player);
+                        }
+                        // 优先选择花色数能稳压目标的对象
+                        if (mySuitNum > Math.min(2, targetSuitNum)) {
+                            score *= 1.5;
+                        }
+                        return score;
                     })
                     .forResult();
             },
@@ -3636,35 +6661,35 @@ export let info = {
                     ai(card) {
                         const player = get.player();
                         const sourcex = get.event().sourcex, targetx = get.event().targetx;
-                        //同一花色重复弃置不增加花色数
-                        if (ui.selected.cards.some(cardx => get.suit(cardx) == get.suit(card))) {
+                        const other = player == sourcex ? targetx : sourcex;
+                        const val = get.value(card);
+                        // 单调递减且恒大于0的评分：避免因牌价值>=6返回<=0导致未弃满目标张数就停手，同时优先弃价值最低的牌
+                        const score = val >= 0 ? 1000 / (val + 1) : 1000 - val;
+                        if (get.attitude(player, other) >= 0) {
+                            return ui.selected.cards.length ? 0 : score;
+                        }
+                        const suit = get.suit(card);
+                        // 无花色牌不计入花色数：已选牌时不再选，未选牌时仅作兜底
+                        if (!suit || suit == 'none') {
+                            return ui.selected.cards.length ? 0 : -val - 1;
+                        }
+                        // 同一花色重复弃置不增加花色数
+                        if (ui.selected.cards.some(cardx => get.suit(cardx) == suit)) {
                             return 0;
                         }
-                        //双方为友方：只弃置一张价值最低的牌
-                        if (get.attitude(sourcex, targetx) >= 0) {
-                            return ui.selected.cards.length ? 0 : 6 - get.value(card);
-                        }
-                        //敌方：凑不出比对方多的花色数就只弃一张，否则弃到刚好比对方多即可
-                        /* const enemy = player == sourcex ? targetx : sourcex;
-                        const enemyMax = enemy.getCards('he').map(cardx => get.suit(cardx)).unique().length;
-                        const myMax = player.getCards('he').map(cardx => get.suit(cardx)).unique().length;
-                        if (myMax <= enemyMax) {
-                            return ui.selected.cards.length ? 0 : 6 - get.value(card);
-                        }
-                        if (ui.selected.cards.length > enemyMax) {
-                            return 0;
-                        } */
-                        //敌方：自己手上有两张花色不同的牌时，保底弃置两张（不看对方的花色数）；否则只弃一张
-                        //（花色数与结算口径保持一致：无花色的牌不计入）
                         const mySuitNum = player
                             .getCards('he')
+                            .filter(cardx => lib.filter.cardDiscardable(cardx, player))
                             .map(cardx => get.suit(cardx))
-                            .filter(suit => suit && suit != 'none')
+                            .filter(suitx => suitx && suitx != 'none')
                             .unique().length;
-                        if (ui.selected.cards.length >= (mySuitNum >= 2 ? 2 : 1)) {
+                        // 发动者拥有3种及以上可弃置花色时弃3张，目标保底弃2张（不足则按可弃置花色数上限）
+                        const limit = player == sourcex ? 3 : 2;
+                        const targetNum = Math.min(limit, Math.max(1, mySuitNum));
+                        if (ui.selected.cards.length >= targetNum) {
                             return 0;
                         }
-                        return 6 - get.value(card);
+                        return score;
                     },
                 });
                 next.set('sourcex', source);
@@ -5508,7 +8533,7 @@ export let info = {
                     filterTarget: () => true,
                     ai1: (button) => {
                         // damage1/discard1 为仅有的负面选项
-                        const value = { hide: -1, draw2: 2, recover1: 1.5, damage1: -2, discard1: -1, damageDeal1: 1.5 };
+                        const value = { hide: -1, draw2: 2, recover1: 1.5, damage1: -2, discard1: -1, damageDeal1: 6 };
                         return value[button.link] ?? 0;
                     },
                     ai2: (target) => {
@@ -5518,7 +8543,7 @@ export let info = {
                         if (item === "damage1") {
                             return -get.attitude(player2, target);
                         }
-                        const value = { hide: -1, draw2: 2, recover1: target.isDamaged() ? 1.5 : 0.5, discard1: -1, damageDeal1: 1.5 };
+                        const value = { hide: -1, draw2: 2, recover1: target.isDamaged() ? 1.5 : 0.5, discard1: -1, damageDeal1: 6 };
                         const v = value[item] ?? 0;
                         return get.attitude(player2, target) * Math.max(v, 0.1);
                     },
@@ -5719,7 +8744,7 @@ export let info = {
                     const used = player.getStorage("xinxliangyi_used");
                     const usedStr = used.length ? `本轮已用花色：${used.map(s => get.translation(s)).join("、")}` : "";
                     const dialog = ui.create.dialog();
-                    dialog.addText(`两仪：选择一种花色，将其余花色的所有手牌当作一张无次数限制的基本牌使用<br>${usedStr}`);
+                    dialog.addText(`两仪：保留一种花色的手牌，将其余所有手牌当作一张无次数限制的基本牌使用<br>${usedStr}`);
                     dialog.add(list.map(item => [Array.isArray(item) ? item : [item], "addNewRow"]));
                     dialog.addText("选择基本牌");
                     dialog.add([vcardList, "vcard"]);
@@ -5862,8 +8887,8 @@ export let info = {
                     },
                     async content(event, trigger, player) {
                         let num = player.getStorage('xinxliangyi_effect');
-                        trigger.num += num;
-                        //trigger.num++;
+                        //trigger.num += 1;
+                        trigger.num++;
                     },
                 },
                 audio: {
@@ -6819,10 +9844,6 @@ export let info = {
                 player: ["useCardAfter", "useCard"],
             },
             forced: true,
-            /* logAudio: (event, player, name, indexedData, result) => {
-                if (name == "useCard") return false;
-                return "ext:永夜之境/audio/xinxtouying" + (get.rand(1, 4)) + ".mp3";
-            }, */
             logAudio: (links) => {
                 if (!Array.isArray(links)) return false;
                 return "ext:永夜之境/audio/xinxtouying" + (get.rand(1, 4)) + ".mp3";
@@ -8503,6 +11524,10 @@ export let info = {
                     player.storage.xinxchongfeng = target;
                     player.markSkill('xinxchongfeng');
                     game.log(player, "将〖重逢〗的", "#g其他角色", "改为", target);
+                    if (!player.storage?.xinxchongfengs) {
+                        ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/HOYO-MiX-若我不曾见过太阳 (伴奏).mp3`;
+                        player.storage.xinxchongfengs = true;
+                    }
                 } else if (!player.storage.xinxchongfengx) {
                     player.removeSkills("xinxchongfeng");
                 }
@@ -8702,7 +11727,7 @@ export let info = {
                     card: vcard,
                     //nodistance: true,
                     addCount: false,
-                    forced: false,
+                    forced: true,
                 });
                 actor.line(other);
                 //await other.draw(2);
@@ -9183,7 +12208,11 @@ export let info = {
                     }
                 }
             },
-            group: ["xinxxialang_init", "xinxxialang_effect", 'xinxxialang_use'],
+            /* init(player, skill) {
+                const num = lib.skill[skill].beginMarkCount;
+                player.addCharge(num, false);
+            }, */
+            group: ["xinxxialang_effect", 'xinxxialang_use'],
             subSkill: {
                 mark: {
                     charlotte: true,
@@ -10025,7 +13054,8 @@ export let info = {
                                     } 
                                 }
                             } */
-                            let num1 = player.getHistory("useSkill", evt => evt.skill == 'xinxcuixin').length;
+                            //let num1 = player.getHistory("useSkill", evt => evt.skill == 'xinxcuixin').length;
+                            let num1 = player.getRoundHistory("useSkill", evt => evt.skill == 'xinxcuixin').length;
                             let num = 2 - num1;
                             if (num < 1) {
                                 return;
@@ -10413,323 +13443,306 @@ export let info = {
         //欢愉
         xinxshuangjian: {
             audio: "ext:永夜之境/audio:14",
-            group: ["xinxshuangjian_effect"],
-            subSkill: {
-                effect: {
-                    trigger: {
-                        //player: "useCard",
-                        global: "useCard",
-                    },
-                    forced: true,
-                    popup: false,
-                    firstDo: true,
-                    filter(event, player) {
-                        if (event.player === player) {
-                            return true;
-                        }
-                        if (!event?.targets?.length) {//|| !get.is.damageCard(event.card)
-                            return false;
-                        }
-                        return event.targets.some(current => get.distance(player, current) <= 1);
-                    },
-                    async content(event, trigger, player) {
-                        player.addTempSkill("xinxshuangjian_buff");
-                        trigger.card.storage ??= {};
-                        trigger.card.storage.xinxshuangjian_data = {
-                            damageNum: 0,
-                            recoverNum: 0,
-                            drawNum: 0,
-                            gainNum: 0,
-                            discardSelfNum: 0, // 自己弃牌（如树上开花）
-                            discardOtherNum: 0
-                        };
-                    },
-                },
-                buff: {
-                    charlotte: true,
-                    trigger: {
-                        global: ["damageAfter", "recoverAfter", "gainAfter", "drawAfter", "discardAfter"],
-                    },
-                    filter(event, player) {
-                        /* const mainEvent = event.getParent();
-                        let card = mainEvent.card || mainEvent.getParent("useCard")?.card;
-                         */
-                        let card = event.card || event.getParent("useCard")?.card;
-                        if (!card || !card.storage || !card.storage.xinxshuangjian_data) return false;
-                        if (event.name === "gain") {
-                            if (event.getParent().name == "draw") return false;
-                        }
-                        return true;
-                    },
-                    forced: true,
-                    popup: false,
-                    firstDo: true,
-                    async content(event, trigger, player) {
-                        let card = trigger.card || trigger.getParent("useCard")?.card;
-                        let data = card.storage.xinxshuangjian_data;
+            logAudio: (event, player, name, indexedData, costResult) => {
+                const map = {
+                    damage: [7, 8, 9],
+                    draw: [1, 2],
+                    gain: [10, 11],
+                    discard: [3, 5, 6],
+                    recover: [13, 14],
+                };
+                const list = map[costResult?.cost_data?.type];
+                if (!list) return "ext:永夜之境/audio:14";
+                return list.map(i => `ext:永夜之境/audio/xinxshuangjian${i}.mp3`);
+            },
+            trigger: {
+                player: "useCardAfter",
+            },
+            /**
+             * 统计一张牌结算期间的五类效果数值，并过滤掉当前无合法目标的选项
+             * @param {GameEvent} event useCard 事件
+             * @param {boolean} [allowDamage=true] 是否允许包含伤害选项（同行调用时传 false）
+             * @returns {Array<[string, number, string]>} [类型, 数值, 按钮文案]
+             */
+            getChoices(event, allowDamage = true) {
+                // 判定事件发生在该 useCard 结算期间，且排除 useCardAfter 阶段自身触发的后续事件
+                const isInResolve = evt => {
+                    if (!evt.getParent(e => e == event, true)) return false;
+                    return !evt.getParent(
+                        e => e.name == "arrangeTrigger" && e.triggername == "useCardAfter" && e._trigger == event,
+                        true
+                    );
+                };
 
-                        let useCardEvent = trigger.getParent("useCard");
-                        let cardUser = useCardEvent?.player;
-                        if (!data) return;
-                        if (trigger.name === "damage") data.damageNum += trigger.num || 0;
-                        if (trigger.name === "recover") data.recoverNum += trigger.num || 0;
-                        if (trigger.name === "draw") data.drawNum += trigger.num || 0;
-                        if (trigger.name === "gain") data.gainNum += trigger.cards ? trigger.cards.length : (trigger.num || 0);
-                        if (trigger.name === "discard") {
-                            let discardCount = trigger.cards ? trigger.cards.length : (trigger.num || 0);
-                            if (trigger.player === cardUser) {
-                                //自己弃牌
-                                data.discardSelfNum += discardCount;
-                            } else {
-                                data.discardOtherNum += discardCount;
+                const counts = {
+                    damage: 0,
+                    draw: 0,
+                    gain: 0,
+                    discard: 0,
+                    recover: 0,
+                };
+
+                // 使用 filterPlayer2 包含结算期间已阵亡的角色
+                const allPlayers = game.filterPlayer2();
+                for (const current of allPlayers) {
+                    // 1. 受到伤害
+                    if (allowDamage) {
+                        for (const evt of current.getHistory("damage", isInResolve)) {
+                            counts.damage += evt.num || 0;
+                        }
+                    }
+                    // 2. 获得牌（区分摸牌 / 从角色处获得牌）
+                    for (const evt of current.getHistory("gain", isInResolve)) {
+                        if (!evt.cards?.length) continue;
+                        if (evt.getParent().name == "draw") {
+                            counts.draw += evt.cards.length;
+                        } else if (evt.losing_map) {
+                            for (const id in evt.losing_map) {
+                                counts.gain += evt.losing_map[id][0].filter(c => evt.cards.includes(c)).length;
                             }
                         }
-                    },
+                    }
+                    // 3. 弃置牌
+                    for (const evt of current.getHistory("lose", e => e.type == "discard" && isInResolve(e))) {
+                        counts.discard += evt.cards?.length || 0;
+                    }
                 }
-            },
-            logAudio: index => (typeof index === "number" ? "ext:永夜之境/audio/xinxshuangjian" + index + ".mp3" : 2),
-            trigger: {
-                player: 'useCardAfter',
-                //global: "useCardAfter",
-            },
-            firstDo: true,
-            getChoices(trigger) {
-                let choices = [];
-                let data = trigger.card?.storage?.xinxshuangjian_data;
-                if (!data) return choices;
-                if (data.damageNum > 0) choices.push({ link: "damage", text: `令其受到${data.damageNum}点伤害`, num: data.damageNum });
-                if (data.recoverNum > 0) choices.push({ link: "recover", text: `令其回复${data.recoverNum}点体力`, num: data.recoverNum });
-                if (data.drawNum > 0) choices.push({ link: "draw", text: `令其摸${data.drawNum}张牌`, num: data.drawNum });
-                if (data.gainNum > 0) choices.push({ link: "gain", text: `令其获得其他角色${data.gainNum}张牌`, num: data.gainNum });
-                if (data.discardSelfNum > 0) choices.push({ link: "discardSelf", text: `令其弃置${data.discardSelfNum}张牌`, num: data.discardSelfNum });
-                if (data.discardOtherNum > 0) choices.push({ link: "discardOther", text: `令其弃置其他角色${data.discardOtherNum}张牌`, num: data.discardOtherNum });
-                return choices;
+
+                // 4. 回复体力（用 changeHp + parent=="recover" 兼容濒死回复到 0 体力的情况）
+                for (const evt of game.getGlobalHistory(
+                    "changeHp",
+                    e => e.getParent().name == "recover" && e.num > 0 && isInResolve(e)
+                )) {
+                    counts.recover += evt.num;
+                }
+
+                const list = [];
+                if (allowDamage && counts.damage > 0 && game.hasPlayer(lib.filter.all)) {
+                    list.push(["damage", counts.damage, `令一名角色受到${get.cnNumber(counts.damage)}点伤害`]);
+                }
+                if (counts.draw > 0 && game.hasPlayer(lib.filter.all)) {
+                    list.push(["draw", counts.draw, `令一名角色摸${get.cnNumber(counts.draw)}张牌`]);
+                }
+                if (
+                    counts.gain > 0 &&
+                    game.hasPlayer(t => game.hasPlayer(cur => cur != t && cur.countGainableCards(t, "he") > 0))
+                ) {
+                    list.push(["gain", counts.gain, `令一名角色获得一名其他角色${get.cnNumber(counts.gain)}张牌`]);
+                }
+                if (counts.discard > 0 && game.hasPlayer(t => t.countDiscardableCards(t, "he") > 0)) {
+                    list.push(["discard", counts.discard, `令一名角色弃置${get.cnNumber(counts.discard)}张牌`]);
+                }
+                if (counts.recover > 0 && game.hasPlayer(t => t.isDamaged())) {
+                    list.push(["recover", counts.recover, `令一名角色回复${get.cnNumber(counts.recover)}点体力`]);
+                }
+                return list;
             },
             filter(event, player) {
-                return lib.skill.xinxshuangjian.getChoices(event).length > 0;
+                return get.info("xinxshuangjian").getChoices(event, true).length > 0;
             },
-            popup: false,
             async cost(event, trigger, player) {
-                const choices = lib.skill.xinxshuangjian.getChoices(trigger);
-                const dialogList = choices.map(c => [c.link, c.text]);
-                //textbutton没有buttonid，引擎check的目标缓存键恒为0，切换选项后不会重新执行filterTarget
-                const dialog = ui.create.dialog("###双剑###你可选择一名角色执行此牌造成的一项效果", [dialogList, "textbutton"], "hidden");
-                dialog.buttons.forEach(button => button.buttonid ??= get.id());
-                event.result = await player.chooseButtonTarget({
-                    dialog: dialog,
-                    filterButton: button => true,
-                    filterTarget: (card, player, target) => {
-                        const link = ui.selected.buttons[0]?.link;
-                        if (!link) return false;
-                        if (link === "recover") {
-                            return target.isDamaged();
-                        }
-                        if (link === "gain") {
-                            return game.hasPlayer(current => current !== target && current.countCards('he') > 0);
-                        }
-                        if (link === "discardSelf") {
-                            return target.countDiscardableCards(target, "he") > 0;
-                        }
-                        if (link === "discardOther") {
-                            return game.hasPlayer(current => current !== target && current.countCards('he') > 0);
-                        }
-                        return true;
-                    },
-                    ai1: button => {
-                        const player = get.player();
-                        const currentChoice = choices.find(c => c.link === button.link);
-                        const num = currentChoice ? currentChoice.num : 1;
-                        switch (button.link) {
-                            case "damage": return game.hasPlayer(t => get.attitude(player, t) < 0) ? 7 * num : 0;
-                            case "recover": return game.hasPlayer(t => get.attitude(player, t) > 0 && t.isDamaged()) ? 2 * num : 0;
-                            case "draw": return 3 * num;
-                            case "gain": return 4 * num;
-                            case "discardSelf": return game.hasPlayer(t => get.attitude(player, t) < 0 && t.countCards('he') > 0) ? 2 * num : 0;
-                            case "discardOther": return 3.5 * num;
-                        }
-                        return 1;
-                    },
-                    ai2: target => {
-                        const link = ui.selected.buttons[0]?.link;
-                        const player = get.player();
-                        const att = get.attitude(player, target);
-                        if (!link) return 0;
-                        if (["recover", "draw", "gain"].includes(link)) return att;
-                        if (["damage", "discardSelf"].includes(link)) return -att;
-                        return 0;
-                    }
-                }).forResult();
-                if (event.result.bool) {
-                    const selectedChoice = choices.find(c => c.link === event.result.links[0]);
-                    event.result.cost_data = {
-                        link: selectedChoice.link,
-                        num: selectedChoice.num,
-                        target: event.result.targets[0]
+                const allowDamage = !event.noDamage;
+                const choices = get.info("xinxshuangjian").getChoices(trigger, allowDamage);
+                if (!choices.length) return;
+
+                const choiceMap = {};
+                const buttons = choices.map(([type, num, text]) => {
+                    choiceMap[type] = num;
+                    return [type, text];
+                });
+
+                const result = await player
+                    .chooseButtonTarget({
+                        createDialog: [
+                            `${get.translation(event.skill)}：选择一项效果并指定目标`,
+                            [buttons, "textbutton"],
+                        ],
+                        choiceMap,
+                        complexSelect: true,
+                        complexTarget: true,
+                        selectButton: 1,
+                        selectTarget() {
+                            if (!ui.selected.buttons.length) return 0;
+                            return ui.selected.buttons[0].link == "gain" ? 2 : 1;
+                        },
+                        filterTarget(card, player, target) {
+                            const type = ui.selected.buttons?.[0]?.link;
+                            if (!type) return false;
+                            switch (type) {
+                                case "damage":
+                                case "draw":
+                                    return true;
+                                case "gain":
+                                    if (ui.selected.targets.length == 0) {
+                                        // 先选“得牌”角色：需存在至少一名其他角色有其可获得的牌
+                                        return game.hasPlayer(cur => cur != target && cur.countGainableCards(target, "he") > 0);
+                                    }
+                                    // 再选“被得牌”角色
+                                    return target != ui.selected.targets[0] && target.countGainableCards(ui.selected.targets[0], "he") > 0;
+                                case "discard":
+                                    return target.countDiscardableCards(target, "he") > 0;
+                                case "recover":
+                                    return target.isDamaged();
+                                default:
+                                    return false;
+                            }
+                        },
+                        targetprompt(target) {
+                            if (ui.selected.buttons?.[0]?.link == "gain") {
+                                return ui.selected.targets.indexOf(target) == 0 ? "得牌" : "被得牌";
+                            }
+                            return "";
+                        },
+                        ai1(button) {
+                            const { player, choiceMap } = get.event();
+                            const type = button.link;
+                            const num = choiceMap[type] || 0;
+                            if (!num) return 0;
+                            switch (type) {
+                                case "damage":
+                                    return Math.max(0, ...game.filterPlayer().map(t => get.damageEffect(t, player, player) * num));
+                                case "draw":
+                                    return Math.max(0, ...game.filterPlayer().map(t => get.effect(t, { name: "draw" }, player, player) * num));
+                                case "gain": {
+                                    let best = 0;
+                                    const players = game.filterPlayer();
+                                    for (const getter of players) {
+                                        const gainEff = get.effect(getter, { name: "draw" }, player, player);
+                                        if (gainEff <= 0) continue;
+                                        for (const loser of players) {
+                                            if (getter == loser) continue;
+                                            const cnt = Math.min(num, loser.countGainableCards(getter, "he"));
+                                            if (!cnt) continue;
+                                            const loseEff = get.effect(loser, { name: "guohe_copy2" }, player, player);
+                                            if (loseEff > 0) {
+                                                best = Math.max(best, (gainEff + loseEff) * cnt);
+                                            }
+                                        }
+                                    }
+                                    return best;
+                                }
+                                case "discard":
+                                    return Math.max(
+                                        0,
+                                        ...game
+                                            .filterPlayer(t => t.countDiscardableCards(t, "he") > 0)
+                                            .map(t => get.effect(t, { name: "guohe_copy2" }, player, player) * Math.min(num, t.countDiscardableCards(t, "he")))
+                                    );
+                                case "recover":
+                                    return Math.max(
+                                        0,
+                                        ...game
+                                            .filterPlayer(t => t.isDamaged())
+                                            .map(t => get.recoverEffect(t, player, player) * Math.min(num, t.getDamagedHp()))
+                                    );
+                                default:
+                                    return 0;
+                            }
+                        },
+                        ai2(target) {
+                            const { player, choiceMap } = get.event();
+                            const type = ui.selected.buttons?.[0]?.link;
+                            const num = choiceMap[type] || 0;
+                            if (!type || !num) return 0;
+                            switch (type) {
+                                case "damage":
+                                    return get.damageEffect(target, player, player) * num;
+                                case "draw":
+                                    return get.effect(target, { name: "draw" }, player, player) * num;
+                                case "gain":
+                                    if (ui.selected.targets.length == 0) {
+                                        return get.effect(target, { name: "draw" }, player, player);
+                                    }
+                                    return (
+                                        get.effect(target, { name: "guohe_copy2" }, player, player) *
+                                        Math.min(num, target.countGainableCards(ui.selected.targets[0], "he"))
+                                    );
+                                case "discard":
+                                    return (
+                                        get.effect(target, { name: "guohe_copy2" }, player, player) *
+                                        Math.min(num, target.countDiscardableCards(target, "he"))
+                                    );
+                                case "recover":
+                                    return get.recoverEffect(target, player, player) * Math.min(num, target.getDamagedHp());
+                                default:
+                                    return 0;
+                            }
+                        },
+                    })
+                    .forResult();
+
+                if (result.bool && result.links?.length && result.targets?.length) {
+                    const type = result.links[0];
+                    event.result = {
+                        bool: true,
+                        targets: result.targets,
+                        cost_data: {
+                            type,
+                            num: choiceMap[type],
+                        },
                     };
-                    //delete trigger.card.storage.xinxshuangjian_data;
                 }
             },
             async content(event, trigger, player) {
-                const target = event.cost_data.target;
-                const link = event.cost_data.link;
-                const num = event.cost_data.num;
-                player.line(target, "green");
-                switch (link) {
-                    case "damage": {
-                        if (event.xinxtongxing) {
-                            player.logSkill("xinxtongxing", target, null, null, [get.rand(1, 6)]);
-                        } else {
-                            player.logSkill("xinxshuangjian", target, null, null, [get.rand(7, 9)]);
-                        }
-                        await target.damage(num, "nocard");
+                const { type, num } = event.cost_data || {};
+                const targets = event.targets;
+                if (!type || !num || !targets?.length) return;
+
+                switch (type) {
+                    case "damage":
+                        await targets[0].damage(num, "nocard");
                         break;
-                    }
-                    case "recover": {
-                        if (event.xinxtongxing) {
-                            player.logSkill("xinxtongxing", target, null, null, [get.rand(1, 6)]);
-                        } else {
-                            player.logSkill("xinxshuangjian", target, null, null, [get.rand(12, 14)]);
-                        }
-                        await target.recover(num);
+                    case "draw":
+                        await targets[0].draw(num);
                         break;
-                    }
-                    case "draw": {
-                        if (event.xinxtongxing) {
-                            player.logSkill("xinxtongxing", target, null, null, [get.rand(1, 6)]);
-                        } else {
-                            player.logSkill("xinxshuangjian", target, null, null, [get.rand(1, 4)]);
-                        }
-                        await target.draw(num);
-                        break;
-                    }
                     case "gain": {
-                        if (!game.hasPlayer(current => current !== target && current.countCards('he') > 0)) {
-                            break;
-                        }
-                        const result = await target.chooseTarget(get.prompt('xinxshuangjian'),
-                            `选择一名角色，获得其${num}张牌`,
-                            true,
-                            (card, player, t) => t.countGainableCards(target, "he") > 0
-                        ).set('ai', t => -get.attitude(target, t)).forResult();
-                        if (result.bool && result.targets?.length) {
-                            player.logSkill("xinxshuangjian", target, null, null, [[7, 8, 10].randomGet()]);
-                            await target.gainPlayerCard(result.targets[0], num, "he", true);
-                        }
-                        break;
-                    }
-                    case "discardSelf": {
-                        if (event.xinxtongxing) {
-                            player.logSkill("xinxtongxing", target, null, null, [get.rand(1, 6)]);
-                        } else {
-                            player.logSkill("xinxshuangjian", target, null, null, [get.rand(5, 6)]);
-                        }
-                        await target.chooseToDiscard("he", num, true);
-                        break;
-                    }
-                    case "discardOther": {
-                        if (!game.hasPlayer(current => current !== target && current.countCards('he') > 0)) break;
-                        const result = await target.chooseTarget(
-                            get.prompt('xinxshuangjian'),
-                            `选择一名角色，弃置其${num}张牌`,
-                            true,
-                            (card, player, t) => t !== player && t.countCards("he") > 0
-                        ).set('ai', t => -get.attitude(target, t)).forResult();
-                        if (result.bool && result.targets?.length) {
-                            if (event.xinxtongxing) {
-                                player.logSkill("xinxtongxing", target, null, null, [get.rand(1, 6)]);
-                            } else {
-                                player.logSkill("xinxshuangjian", target, null, null, [[7, 8, 10].randomGet()]);
+                        const [getter, loser] = targets;
+                        if (getter?.isIn() && loser?.isIn()) {
+                            getter.line(loser, "green");
+                            const gainNum = Math.min(num, loser.countGainableCards(getter, "he"));
+                            if (gainNum > 0) {
+                                await getter.gainPlayerCard(loser, "he", gainNum, true);
                             }
-                            await target.discardPlayerCard(result.targets[0], "he", num, true);
                         }
                         break;
                     }
+                    case "discard":
+                        await targets[0].chooseToDiscard(num, "he", true);
+                        break;
+                    case "recover":
+                        await targets[0].recover(num);
+                        break;
                 }
-                //player.removeSkill("xinxshuangjian_buff");
             },
         },
         xinxtongxing: {
             audio: "ext:永夜之境/audio:6",
+            logAudio: (event, player, name, indexedData, costResult) => {
+                const map = {
+                    draw: [1, 2, 3],
+                    gain: [4],
+                    discard: [6],
+                    recover: [5],
+                };
+                const list = map[costResult?.cost_data?.type];
+                if (!list) return "ext:永夜之境/audio:6";
+                return list.map(i => `ext:永夜之境/audio/xinxtongxing${i}.mp3`);
+            },
             trigger: {
                 global: "useCardAfter",
             },
             filter(event, player) {
-                if (event.player === player) {
-                    return false;
-                }
-                /* if (!get.is.damageCard(event.card)) {
-                    return false;
-                } */
-                if (!event.targets || !event.targets.some(current => get.distance(player, current) <= 1)) {
-                    return false;
-                }
-                return lib.skill.xinxtongxing.getChoices(event).length > 0;;
-            },
-            popup: false,
-            getChoices(trigger) {
-                /* return [
-                    { link: "damage", text: `令其受到1点伤害`, num: 1 },
-                    { link: "recover", text: `令其回复1点体力`, num: 1 },
-                    { link: "draw", text: `令其摸1张牌`, num: 1 },
-                    { link: "gain", text: `令其获得其他角色1张牌`, num: 1 },
-                    { link: "discardSelf", text: `令其弃置1张牌`, num: 1 },
-                    { link: "discardOther", text: `令其弃置其他角色1张牌`, num: 1 }
-                ]; */
-                let choices = [];
-                let data = trigger.card?.storage?.xinxshuangjian_data;
-                if (!data) return choices;
-                // if (data.damageNum > 0) choices.push({ link: "damage", text: `令其受到1点伤害`, num: 1 });
-                if (data.recoverNum > 0) choices.push({ link: "recover", text: `令其回复${data.recoverNum}点体力`, num: data.recoverNum });
-                if (data.drawNum > 0) choices.push({ link: "draw", text: `令其摸${data.drawNum}张牌`, num: data.drawNum });
-                if (data.gainNum > 0) choices.push({ link: "gain", text: `令其获得其他角色${data.gainNum}张牌`, num: data.gainNum });
-                if (data.discardSelfNum > 0) choices.push({ link: "discardSelf", text: `令其弃置${data.discardSelfNum}张牌`, num: data.discardSelfNum });
-                if (data.discardOtherNum > 0) choices.push({ link: "discardOther", text: `令其弃置其他角色${data.discardOtherNum}张牌`, num: data.discardOtherNum });
-                return choices;
+                if (event.player == player) return false;
+                if (!event.targets?.some(target => target.isIn() && get.distance(player, target) == 1)) return false;
+                return get.info("xinxshuangjian").getChoices(event, false).length > 0;
             },
             async cost(event, trigger, player) {
-                const choices = lib.skill.xinxtongxing.getChoices(trigger);
-                const dialogList = choices.map(c => [c.link, c.text]);
-                //textbutton没有buttonid，引擎check的目标缓存键恒为0，切换选项后不会重新执行filterTarget
-                const dialog = ui.create.dialog(`###同行###<div class="text center">你可发动一次${get.poptip('xinxshuangjian')}</div>`, [dialogList, "textbutton"], "hidden");
-                dialog.buttons.forEach(button => button.buttonid ??= get.id());
-                event.result = await player.chooseButtonTarget({
-                    dialog: dialog,
-                    filterButton: button => true,
-                    //filterTarget: lib.skill.xinxshuangjian.cost.filterTarget,
-                    filterTarget: (card, player, target) => {
-                        const link = ui.selected.buttons[0]?.link;
-                        if (!link) return false;
-                        if (link === "recover") {
-                            return target.isDamaged();
-                        }
-                        if (link === "gain") {
-                            return game.hasPlayer(current => current !== target && current.countCards('he') > 0);
-                        }
-                        if (link === "discardSelf") {
-                            return target.countDiscardableCards(target, "he") > 0;
-                        }
-                        if (link === "discardOther") {
-                            return game.hasPlayer(current => current !== target && current.countCards('he') > 0);
-                        }
-                        return true;
-                    },
-                    ai1: lib.skill.xinxshuangjian.cost.ai1,
-                    ai2: lib.skill.xinxshuangjian.cost.ai2
-                }).forResult();
-
-                if (event.result.bool) {
-                    const selectedChoice = choices.find(c => c.link === event.result.links[0]);
-                    event.result.cost_data = {
-                        link: selectedChoice.link, num: selectedChoice.num, target: event.result.targets[0]
-                    };
-                }
+                event.noDamage = true;
+                await lib.skill.xinxshuangjian.cost(event, trigger, player);
             },
             async content(event, trigger, player) {
-                event.xinxtongxing = true;
-                return lib.skill.xinxshuangjian.content(event, trigger, player);
-
-            }
-
+                await lib.skill.xinxshuangjian.content(event, trigger, player);
+            },
         },
         //火花
         xinxkuanghuan: {
@@ -12550,208 +15563,142 @@ export let info = {
         //海瑟音
         xinxanliu: {
             audio: "ext:永夜之境/audio:4",
-            trigger: {
-                player: "useCardToPlayered",
-            },
             forced: true,
-            filter(event, player) {
-                return get.type(event.card) === "trick" || event.card.name === "sha";
+            locked: true,
+            trigger: {
+                player: "useCardToBegin",
             },
-            logTarget: "target",
+            group: ["xinxanliu_ban"],
+            mod: {
+                wuxieRespondable(card, player, target, current) {
+                    if (get.type(card) === "trick" && !get.info(card)?.notarget) {
+                        return false;
+                    }
+                },
+            },
+            filter(event, player) {
+                const isSha = event.card.name === "sha";
+                const isTrick = get.type(event.card) === "trick" && !get.info(event.card)?.notarget;
+                if (!isSha && !isTrick) {
+                    return false;
+                }
+                if (isSha) {
+                    if (event.directHit || event.directHit2) {
+                        return false;
+                    }
+                    if (event.card.storage?.nowuxie || event.getParent().nowuxie) {
+                        return false;
+                    }
+                    if (player.hasSkillTag("playernowuxie", false, event.card)) {
+                        return false;
+                    }
+                    return Boolean(event.target?.isIn());
+                }
+                if (!event.target?.isIn() || event.target === player) {
+                    return false;
+                }
+                if (
+                    event.directHit ||
+                    event.getParent().directHit?.includes(event.target) ||
+                    event.card.storage?.nowuxie ||
+                    event.getParent().nowuxie ||
+                    player.hasSkillTag("playernowuxie", false, event.card) ||
+                    get.info(event.card)?.wuxieable === false
+                ) {
+                    return false;
+                }
+                return true;
+            },
             async content(event, trigger, player) {
+                if (trigger.card.name === "sha") {
+                    const next = game.createEvent("_wuxie");
+                    next.player = player;
+                    next._trigger = trigger;
+                    next.triggername = "useCardToBegin";
+                    next.setContent(lib.skill._wuxie.content);
+                    await next;
+                    return;
+                }
+
                 const target = trigger.target;
-                const card = trigger.card;
-                if (card.name === 'sha') {
-                    const next = target.chooseToUse('【暗流】：是否使用一张【无懈可击】抵消此【杀】');
-                    next.set('xinxanliu_defensive_wuxie', true);
-                    // 塞入一个带有伪造方法和属性的 _trigger 对象。
-                    // 当【无懈可击】的源码去读 event.getParent(2)._trigger 时，拿到的就是这个对象
-                    next.set('_trigger', {
-                        name: "fake_wuxie",
-                        card: card,
-                        targets: [target],
-                        target: target,
-                        neutralize: function () { },
-                        getParent: function () {
-                            return { excluded: { addArray: function () { } } };
+                let shanRequired = 2;
+                let neutralized = false;
+                while (shanRequired > 0) {
+                    if (!target.isIn()) {
+                        break;
+                    }
+                    if (!_status.connectMode && lib.config.skip_shan && !target.hasShan()) {
+                        break;
+                    }
+                    const next = target.chooseToUse(
+                        `${get.translation(event.name)}：请使用一张【闪】以抵消${get.translation(player)}的${get.translation(trigger.card)}`
+                    );
+                    next.set("type", "respondShan");
+                    next.set("prompt2", `（还需使用${get.cnNumber(shanRequired)}张【闪】）`);
+                    next.set("filterCard", (card, player2) => {
+                        if (get.name(card) !== "shan") {
+                            return false;
                         }
+                        return lib.filter.cardEnabled(card, player2, "forceEnable");
                     });
-                    next.set('filterCard', function (c, p) {
-                        return get.name(c) === 'wuxie';
-                    });
-                    next.set('sourcePlayer', player);
-                    next.set('sourceCard', card);
-                    next.set('ai1', function (c) {
-                        const evt = _status.event;
-                        if (get.effect(evt.player, evt.sourceCard, evt.sourcePlayer, evt.player) >= 0) return 0;
-                        return 1;
-                    });
+                    next.set("respondTo", [player, trigger.card]);
+                    next.set("shanRequired", shanRequired);
+                    next.set(
+                        "toUse",
+                        (() => {
+                            if (target.hasSkillTag("noShan", null, "use")) {
+                                return false;
+                            }
+                            if (target.hasSkillTag("useShan", null, "use")) {
+                                return true;
+                            }
+                            if (get.effect(target, trigger.card, player, target) >= 0) {
+                                return false;
+                            }
+                            if (
+                                shanRequired > 1 &&
+                                !target.hasSkillTag("freeShan", null, {
+                                    player,
+                                    card: trigger.card,
+                                    type: "use",
+                                }) &&
+                                target.mayHaveShan(target, "use", true, "count") < shanRequired
+                            ) {
+                                return false;
+                            }
+                            return true;
+                        })()
+                    );
+                    next.set("ai1", card => (get.event().toUse ? get.order(card) : 0));
+
                     const result = await next.forResult();
-                    if (result.bool) {
-                        game.log(target, '使用了【无懈可击】抵消了', card);
-                        /* trigger.untrigger();
-                        trigger.getParent().targets.remove(target);
-                        trigger.neutralize(); */
-                        /* target.addTempSkill("xinxanliu_skip_shan");
-                        target.markAuto("xinxanliu_skip_shan",card); */
-                        target
-                            .when({ target: "shaBegin" })
-                            .filter(evt => evt.card == trigger.card)
-                            .step(async (event, trigger, player) => {
-                                trigger.neutralize();
-                            });
-
-                    } else {
-                        game.log(target, '未能使用【无懈可击】，此【杀】生效');
-                        trigger.getParent().directHit.add(target);
+                    if (!result?.bool || result.result !== "shaned") {
+                        break;
                     }
-                } else if (get.type(card) === 'trick') {
-                    if (target === player) {
-                        return;
-                    }
-                    let shaned = 0;
-                    for (let i = 0; i < 2; i++) {
-                        const next = target.chooseToUse(`【暗流】：是否使用第${i + 1}【闪】抵消对${get.translation(target)}锦囊，共需${2 - i}张闪`);
-                        // 告诉引擎这是一个“响应杀”性质的闪，八卦阵触发属性
-                        next.set('type', 'respondShan');
-                        next.set('respondTo', [player, card]);
-                        /* next.set('filterCard', function (c, p) {
-                            return get.name(c) === 'shan' && lib.filter.cardEnabled(c, p, 'forceEnable');
-                        }); */
-                        next.set('filterCard', function (c, p) {
-                            return get.name(c) === 'shan';
-                        });
-
-                        next.set('sourcePlayer', player);
-                        next.set('sourceCard', card);
-                        next.set('totalShanRequired', 2 - i);
-
-                        const smartAI = function (c) {
-                            const evt = _status.event;
-                            if (evt.sourcePlayer === evt.player || get.effect(evt.player, evt.sourceCard, evt.sourcePlayer, evt.player) >= 0) {
-                                return 0;
-                            }
-                            if (evt.totalShanRequired > 1) {
-                                // 盘点真实闪、技能、八卦阵的综合数量
-                                let shanCount = evt.player.mayHaveShan(evt.player, "use", true, "count");
-                                // 如果发现闪数量不达标，直接放弃
-                                if (shanCount < evt.totalShanRequired) {
-                                    return 0;
-                                }
-                            }
-                            return 11 - get.value(c);
-                        };
-                        /* next.set('ai1', function (c) {
-                            const evt = _status.event;
-                            const effect = get.effect(evt.player, evt.sourceCard, evt.sourcePlayer, evt.player);
-                            if (effect >= 0) {
-                                return 0;
-                            }
-                            return 1;
-                        }); */
-                        next.set('ai', smartAI);
-                        next.set('ai1', smartAI);
-
-                        const result = await next.forResult();
-                        if (result.bool) {
-                            shaned++;
-                        } else {
-                            break;
-                        }
-                    }
-                    if (shaned === 2) {
-                        game.log(target, '使用了两张【闪】抵消了', card);
-                        /* trigger.getParent().targets.remove(target);
-                        trigger.untrigger();
-                        trigger.neutralize(); */
-                        /* target.addTempSkill("xinxanliu_trick_neutralize");
-                        target.markAuto("xinxanliu_trick_neutralize",card); */
-                        target
-                            .when({ global: "useCardToBegin" })
-                            .filter(evt => evt.card == trigger.card)
-                            .step(async (event, trigger, player) => {
-                                trigger.neutralize();
-                            });
-                    } else {
-                        game.log(target, '未使用两张【闪】，无法抵消', card);
+                    shanRequired--;
+                    if (shanRequired === 0) {
+                        neutralized = true;
                     }
                 }
+
+                if (neutralized) {
+                    game.log(trigger.card, "被", target, "抵消");
+                    await trigger.neutralize();
+                }
             },
-            ai: {
-                "directHit_ai": true,
-                skillTagFilter(player, tag, arg) {
-                    if (get.type(arg.card) !== "trick" || arg.target.countCards("h", "shan") > 1) {
-                        return false;
-                    }
-                },
-            },
-            group: ["xinxanliu_nowuxie", "xinxanliu_protect"],
             subSkill: {
-                protect: {
-                    trigger: { global: "useCard1" },
-                    forced: true,
+                ban: {
                     silent: true,
-                    popup: false,
-                    filter(event, player) {
-                        const p = event.getParent("chooseToUse");
-                        if (p && p.xinxanliu_defensive_wuxie && event.card && event.card.name === 'wuxie') {
-                            return true;
-                        }
-                        return false;
+                    forced: true,
+                    locked: true,
+                    trigger: {
+                        player: "shaBegin",
                     },
                     async content(event, trigger, player) {
-                        trigger.nowuxie = true;
-                    }
-                },
-                nowuxie: {
-                    trigger: { player: "useCard1" },
-                    forced: true,
-                    silent: true,
-                    popup: false,
-                    filter(event, player) {
-                        return get.type(event.card) === "trick";
+                        trigger.directHit2 = true;
                     },
-                    async content(event, trigger, player) {
-                        // 贴上“封印无懈”的标签
-                        // 让全场都不会再弹出无懈询问框
-                        trigger.nowuxie = true;
-                    }
                 },
-                skip_shan: {
-                    trigger: { target: "shaBegin" },
-                    forced: true,
-                    silent: true,
-                    popup: false,
-                    filter(event, player) {
-                        return player.storage.xinxanliu_skip_shan && player.storage.xinxanliu_skip_shan.includes(event.card);
-                    },
-                    async content(event, trigger, player) {
-                        trigger.skipShan = true;
-                        player.storage.xinxanliu_skip_shan.remove(trigger.card);
-                        if (player.storage.xinxanliu_skip_shan.length === 0) {
-                            delete player.storage.xinxanliu_skip_shan;
-                            player.removeSkill("xinxanliu_skip_shan");
-                        }
-                    }
-                },
-                trick_neutralize: {
-                    trigger: { global: "useCardToBegin" },
-                    forced: true,
-                    silent: true,
-                    popup: false,
-                    filter(event, player) {
-                        return player.storage.xinxanliu_trick_neutralize && player.storage.xinxanliu_trick_neutralize.includes(event.card);
-                    },
-                    async content(event, trigger, player) {
-                        trigger.neutralize();
-                        player.storage.xinxanliu_trick_neutralize.remove(trigger.card);
-                        if (player.storage.xinxanliu_trick_neutralize.length === 0) {
-                            delete player.storage.xinxanliu_trick_neutralize;
-                            player.removeSkill("xinxanliu_trick_neutralize");
-                        }
-                    }
-                },
-            }
+            },
         },
         xinxjiange: {
             audio: "ext:永夜之境/audio:4",
@@ -12772,7 +15719,7 @@ export let info = {
             selectCard() {
                 const player = get.player();
                 let num = get.info('xinxjiange')?.getNum(player);
-                return 4 - num;
+                return [1, 4 - num];
             },
             getNum(player) {
                 return get.discarded()
@@ -12808,7 +15755,8 @@ export let info = {
                 await player.recast(event.cards);
                 const num = get.info('xinxjiange')?.getNum(player);
 
-                await player.draw(num);
+                //await player.draw(num);
+                await player.draw();
                 player.markAuto("xinxjiange", cards);
 
                 //转换数组
@@ -15025,49 +17973,6 @@ export let info = {
                 }
             },
         },
-        //月茧庇佑
-        xinxyuejianbiyou_effect: {
-            mark: true,
-            marktext: "🦋",
-            intro: {
-                name: "月茧",
-                markcount(storage, player) {
-                    return (storage || 0).toString();
-                },
-                content(storage, player) {
-                    return "使用的下" + (storage || 0).toString() + `张${get.poptip('xinx_jishipai')}将被附加${get.poptip('xinx_jiyi')}效果`;
-                },
-            },
-            charlotte: true,
-            onremove: true,
-            trigger: {
-                player: "useCardAfter",
-            },
-            filter(event, player) {
-                if (get.info(event.card)?.xinx_jiyi || get.name(event.card) == 'xinxyuejianbiyou') {
-                    return false;
-                }
-                return player.countMark("xinxyuejianbiyou_effect") > 0 && event.cards && event.cards.length > 0 && ['basic', 'trick'].includes(get.type(event.card));
-            },
-            forced: true,
-            popup: false,
-            firstDo: true,
-            async content(event, trigger, player) {
-                const cards = trigger.cards;
-                //player.addGaintag(cards, "eternal_xinx_jiyi_tag");
-                for (const card of cards) {
-                    card.xinx_jiyi = true;
-                    if (card.addGaintag) {
-                        card.addGaintag('eternal_xinx_jiyi_tag');
-                    }
-                }
-                game.log(cards, '被附上【记忆】效果');
-                await player.removeMark("xinxyuejianbiyou_effect", 1, false);
-                if (player.countMark("xinxyuejianbiyou_effect") < 1) {
-                    await player.removeSkill("xinxyuejianbiyou_effect");
-                }
-            },
-        },
         //花火
         xinxhuaqianyi: {
             popup: false,
@@ -15319,6 +18224,7 @@ export let info = {
                             }
 
                             if (matchCount < 3) {
+                                await player.draw(2);
                                 game.playAudio("../extension/永夜之境/audio/", 'xinxhuaqianyi' + [get.rand(10, 12)] + '.mp3');
                                 player.addTempSkill("xinxhuaqianyi_used");
                                 game.log(player, "本回合", "#g【千役】", "失效");
@@ -20919,6 +23825,31 @@ export let info = {
 
 
         xinxzhanshu: {
+            //专属牌堆（初始卡组）：[花色, 点数, 牌名, 属性(可选)]
+            //属性用于伤害类牌，如 ['spade', 7, 'sha', 'thunder'] 即雷【杀】
+            deckConfig: [
+                // --- 基本牌 ---
+                ['heart', 9, 'tao'], ['diamond', 9, 'jiu'],
+                ['spade', 7, 'sha', "thunder"], ['diamond', 8, 'sha'], ['heart', 13, 'sha', "fire"], ['club', 6, 'sha', "ice"],
+                ['heart', 5, 'shan'], ['diamond', 13, 'xinxkanpo'], ['heart', 2, 'xinxwangshizhiyue'],
+                // --- 锦囊牌 ---
+                ['diamond', 12, 'xinxyishenweiju'], ['club', 12, 'wuxie'], ['heart', 7, 'xinxmingxinzhiyue'], ['spade', 7, 'xinxyuheiyongwen'], ['heart', 8, 'xinxruwosuoshu'],
+                ['diamond', 12, 'shunshou'], ['spade', 12, 'guohe'], ['club', 12, 'xinxguiji'], ['heart', 4, 'xinxjiyibiaoben'], ['spade', 6, 'xinxyuejianbiyou'],
+                ['diamond', 7, 'xinxnilin'],
+                // --- 装备牌 ---
+                ['spade', 2, 'bagua'], ['diamond', 1, 'xinxqinchen'],
+                //['spade', 8, 'xinxpojun'],['heart', 13, 'xinxzhanmadao'],
+            ],
+            //专属牌库（〖大师〗从中随机三张）：[花色, 点数, 牌名, 属性(可选)]
+            pool: [
+                //锦囊
+                ['spade', 12, 'xinxxuanshi'], ['club', 11, 'xinxnalaibani'], ['diamond', 10, 'xinxchenghuihupo'],
+                ['heart', 7, 'juedou'], ['spade', 13, 'xinxjinshouzhi'],
+                //基本
+                ['heart', 9, 'tao'], ['spade', 8, 'sha'], ['diamond', 8, 'sha'],
+                //装备
+                ["heart", 9, "mb_qingnangshu"],
+            ],
             onremove(player, skill) {
                 player.removeSkill("xinxzhanshu_ui");
             },
@@ -20986,26 +23917,10 @@ export let info = {
                     return;
                 }
 
-                // === 自定义初始卡组配置区域 ===
-                // 格式: [花色, 点数, 牌名]
-                // ================================== ['diamond', 7, 'xinxnilin'],
-                const deckConfig = [
-                    // --- 基本牌 ---
-                    ['heart', 9, 'tao'], ['diamond', 9, 'jiu'],
-                    ['spade', 7, 'sha', "thunder"], ['diamond', 8, 'sha'], ['heart', 13, 'sha', "fire"],
-                    ['heart', 5, 'shan'], ['diamond', 13, 'xinxkanpo'], ['heart', 2, 'xinxwangshizhiyue'],
-                    // --- 锦囊牌 ---
-                    ['diamond', 12, 'xinxyishenweiju'], ['club', 12, 'wuxie'], ['heart', 7, 'xinxmingxinzhiyue'], ['spade', 7, 'xinxyuheiyongwen'],
-                    ['diamond', 12, 'shunshou'], ['spade', 12, 'guohe'], ['club', 12, 'xinxguiji'], ['heart', 4, 'xinxjiyibiaoben'], ['spade', 6, 'xinxyuejianbiyou'],
-                    ['diamond', 7, 'xinxnilin'],
-                    // --- 装备牌 ---
-                    ['spade', 2, 'bagua'], ['diamond', 1, 'xinxqinchen'], ['spade', 8, 'xinxpojun'],
-                ];
-
+                // 初始卡组统一配置在 lib.skill.xinxzhanshu.deckConfig（格式: [花色, 点数, 牌名, 属性?]）
                 const cards = [];
-                // 使用 for...of 遍历配置生成卡牌
-                for (const info of deckConfig) {
-                    const card = lib.skill.xinxzhanshu.createSpecialCard(info[0], info[1], info[2]);
+                for (const info of lib.skill.xinxzhanshu.deckConfig) {
+                    const card = lib.skill.xinxzhanshu.createSpecialCard(info[0], info[1], info[2], info[3]);
                     cards.push(card);
                 }
 
@@ -21026,8 +23941,8 @@ export let info = {
              * 创建特殊卡牌 (核心逻辑：绑定回收事件)
              * 让这张牌被打出/弃置后，自动回到专属弃牌堆，而不是系统弃牌堆
              */
-            createSpecialCard(suit, number, name) {
-                const card = game.createCard2(name, suit, number);
+            createSpecialCard(suit, number, name, nature) {
+                const card = game.createCard2(name, suit, number, nature);
                 card.isXinxCard = true; // 标记这张牌属于该技能体系
 
                 game.broadcastAll((c) => {
@@ -21282,27 +24197,17 @@ export let info = {
             firstDo: true,
             async content(event, trigger, player) {
                 await player.draw();
-                // if (event.triggername == "phaseZhunbeiBegin") {
-                //const pool = lib.skill.xinxdashi.cardPool;
-                //if (!pool?.length) return;
-
-                const pool = [
-                    //锦囊  ['heart', 13, 'suijiyingbian'],['heart', 4, 'xinxjiyibiaoben'],
-                    ['spade', 12, 'xinxxuanshi'], ['club', 11, 'xinxnalaibani'], ['diamond', 10, 'xinxchenghuihupo'],
-                    ['heart', 7, 'juedou'], ['spade', 13, 'xinxjinshouzhi'], ['heart', 8, 'xinxruwosuoshu'],
-                    //基本
-                    ['heart', 9, 'tao'], ['spade', 8, 'sha'],
-                    //装备
-                    ["heart", 9, "mb_qingnangshu"],
-                ];
+                // 专属牌库统一配置在 lib.skill.xinxzhanshu.pool（格式: [花色, 点数, 牌名, 属性?]）
+                const pool = lib.skill.xinxzhanshu.pool;
+                if (!pool?.length) return;
                 const picks = pool.randomGets(Math.min(3, pool.length));
                 const dialogCards = [];
                 for (let i = 0; i < picks.length; i++) {
                     const info = picks[i];
                     if (!info) continue; // 如果抽到空值直接跳过
 
-                    // 参数顺序：name(info[2]), suit(info[0]), number(info[1])
-                    const c = game.createCard(info[2], info[0], info[1]);
+                    // 参数顺序：name(info[2]), suit(info[0]), number(info[1]), nature(info[3])
+                    const c = game.createCard(info[2], info[0], info[1], info[3]);
                     c._db_info = info;
                     dialogCards.push(c);
                 }
@@ -21310,7 +24215,7 @@ export let info = {
                 if (dialogCards.length === 0) return;
 
                 const result = await player.chooseButton(
-                    ui.create.dialog('【大师】是否获得一张卡牌', dialogCards),
+                    ui.create.dialog('大师：是否获得一张牌', dialogCards),
                 ).set('ai', (button) => {
                     const player = _status.event.player;
                     const card = button.link;
@@ -21326,14 +24231,13 @@ export let info = {
                     if (link && link._db_info) {
                         const info = link._db_info;
                         // 使用核心技能的方法创建真正的“功能卡”
-                        const card = lib.skill.xinxzhanshu.createSpecialCard(info[0], info[1], info[2]);
+                        const card = lib.skill.xinxzhanshu.createSpecialCard(info[0], info[1], info[2], info[3]);
                         ui.special.appendChild(card);
                         await player.gain(card, 'gain2');
                         //game.log(player, '将', card, '加入专属牌堆');
                     }
                 }
                 //   } 
-
                 //   else if (event.triggername == "phaseJieshuBegin") {
                 /*
                 // 1. 获取场外堆叠区的牌
@@ -21369,7 +24273,7 @@ export let info = {
                 const totalCards = candidates.length + handCards.length + fieldCards.length;
                 if (totalCards > 0) {
 
-                    const dialog = ui.create.dialog('【大师】是否选择一张卡牌永久移除');
+                    const dialog = ui.create.dialog('大师：是否选择一张卡牌永久移除');
 
                     if (candidates.length || xcandidates.length) {
                         dialog.addText('<b>▼ 牌堆和弃牌堆</b>');
@@ -21379,7 +24283,7 @@ export let info = {
                         //dialog.add(candidates);
                     }
                     if (handCards.length) {
-                        dialog.addText('<b>▼ 当前手牌区域</b>');
+                        dialog.addText('<b>▼ 手牌区</b>');
                         dialog.add(handCards);
                     }
                     if (fieldCards.length) {
@@ -21424,7 +24328,6 @@ export let info = {
                     player.logSkill("xinxdashi", null, null, null, [get.rand(5, 8)]);
 
                     if (result1.bool && result1.links?.length) {
-
                         const c = result1.links[0];
                         // === CRITICAL: 解除绑定 ===
                         // 在物理移除前，必须先将 isXinxCard 设为 false。
@@ -21445,7 +24348,6 @@ export let info = {
                         game.log(player, '从牌堆移除了', c);
                     }
                 }
-                //  }
                 // 更新UI计数
                 if (lib.skill.xinxzhanshu.update) lib.skill.xinxzhanshu.update();
             }
@@ -22944,338 +25846,481 @@ export let info = {
                 },
             }
         },
-        xinxyilian_phase: {
-            trigger: {
-                player: "phaseBefore",
-            },
-            mark: true,
-            markimage: 'extension/永夜之境/image/mark/xinxyilian_phase.png',
-            intro: {
-                name: "阶段",
-                /* content(storage, player) {
-                    const phaseMap = {
-                        phaseZhunbei: '准备',
-                        phaseJudge: '判定',
-                        phaseDraw: '摸牌',
-                        phaseUse: '出牌',
-                        phaseDiscard: '弃牌',
-                        phaseJieshu: '结束',
-                    };
-                    // 获取当前的阶段列表
-                    let list = player.storage.xinxyilian_phaseList;
-                    if (!list || list.length === 0) return "标准阶段顺序";
-                    // 转换为中文并用箭头连接
-                    let str = list.map(name => {
-                        let nameStr = phaseMap[name] || get.translation(name);
-                        if (name === 'phaseUse') return '<span style="color:#ff6666">' + nameStr + '</span>';//FCACD4
-                        if (name === 'phaseDraw') return '<span style="color:#66ccff">' + nameStr + '</span>';//57FFFF
-                        return nameStr;
-                    }).join(" → ");
-    
-                    return "当前阶段顺序：<br>" + str;
-                } */
-                content(storage, player) {
-                    let list = player.storage.xinxyilian_phaseList;
-                    if (!list || list.length === 0) return "标准阶段顺序";
-                    let str = list.map(name => {
-                        let nameStr = get.translation(name).replace('阶段', '');
-                        if (name === 'phaseUse') return '<span style="color:#ff6666">' + nameStr + '</span>';
-                        if (name === 'phaseDraw') return '<span style="color:#66ccff">' + nameStr + '</span>';
-                        return nameStr;
-                    }).join(" → ");
-                    return "当前阶段顺序：<br>" + str;
-                }
-            },
-            charlotte: true,
-            superCharlotte: true,
-            forced: true,
-            silent: true,
-            filter(event, player) {
-                return player.storage.xinxyilian_phaseList && player.storage.xinxyilian_phaseList.length > 0;
-            },
-            async content(event, trigger, player) {
-                trigger.phaseList = player.storage.xinxyilian_phaseList.slice();
-            },
-        },
+
         xinxyilian: {
             audio: "ext:永夜之境/audio:17",
             logAudio: index => (typeof index === "number" ? "ext:永夜之境/audio/xinxyilian" + index + ".mp3" : 2),
-            init(player) {
-                player.addSkill("xinxyilian_phase");
-                if (!player.storage.xinxyilian_phaseList) {
-                    player.storage.xinxyilian_phaseList = ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"];
+            enable: "chooseToUse",
+            usable: 1,
+            popup: false,
+            defaultPhases: ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"],
+            enemyBadPhases: ["phaseDiscard", "phaseJudge"],
+            supportPhases: ["phaseZhunbei", "phaseJieshu"],
+            friendOrderPriority: ["phaseZhunbei", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu", "phaseJudge"],
+            copyPhasePriority: ["phaseDraw", "phaseUse", "phaseZhunbei", "phaseJieshu", "phaseJudge", "phaseDiscard"],
+            getPhaseList(target) {
+                return Array.isArray(target.storage.xinxyilian_phaseList)
+                    ? target.storage.xinxyilian_phaseList
+                    : lib.skill.xinxyilian.defaultPhases.slice();
+            },
+            ensurePhaseSkill(target) {
+                if (!Array.isArray(target.storage.xinxyilian_phaseList)) {
+                    const defaultPhases = lib.skill.xinxyilian.defaultPhases.slice();
+                    game.broadcastAll(
+                        (p, list) => {
+                            p.storage.xinxyilian_phaseList = list;
+                        },
+                        target,
+                        defaultPhases
+                    );
+                    target.syncStorage("xinxyilian_phaseList");
+                }
+                if (!target.hasSkill("xinxyilian_phase")) {
+                    target.addSkill("xinxyilian_phase");
+                }
+                target.markSkill("xinxyilian_phase");
+            },
+            setPhaseList(target, phases) {
+                const list = phases.slice();
+                game.broadcastAll(
+                    (p, nextList) => {
+                        p.storage.xinxyilian_phaseList = nextList;
+                    },
+                    target,
+                    list
+                );
+                if (!target.hasSkill("xinxyilian_phase")) {
+                    target.addSkill("xinxyilian_phase");
+                }
+                target.syncStorage("xinxyilian_phaseList");
+                target.markSkill("xinxyilian_phase");
+                game.log(
+                    target,
+                    "的阶段顺序调整为：",
+                    list.length ? `#y${list.map(p => get.translation(p)).join(" → ")}` : "#y无"
+                );
+                const turnEvent = _status.event.getParent("phase", true, true);
+                if (turnEvent && turnEvent.player === target) {
+                    if (typeof turnEvent.num === "number" && turnEvent.num >= 0 && Array.isArray(turnEvent.phaseList)) {
+                        const phaseEvt = _status.event.getParent(e => typeof e.phaseIndex === "number", true, true);
+                        const executedCount =
+                            phaseEvt && phaseEvt.getParent("phase", true) === turnEvent
+                                ? Math.min(turnEvent.num + 1, turnEvent.phaseList.length)
+                                : Math.min(turnEvent.num, turnEvent.phaseList.length);
+                        const done = turnEvent.phaseList.slice(0, executedCount);
+                        const doneCounts = {};
+                        const getBasePhase = p => {
+                            const raw = String(p).split("|")[0].split("-")[0];
+                            return raw.startsWith("skip") ? `phase${raw.slice(4)}` : raw;
+                        };
+                        for (const p of done) {
+                            const base = getBasePhase(p);
+                            doneCounts[base] = (doneCounts[base] || 0) + 1;
+                        }
+                        const remaining = [];
+                        for (const p of list) {
+                            const base = getBasePhase(p);
+                            if (doneCounts[base] > 0) {
+                                doneCounts[base]--;
+                            } else {
+                                remaining.push(p);
+                            }
+                        }
+                        turnEvent.phaseList = [...done, ...remaining];
+                    } else {
+                        turnEvent.phaseList = list.slice();
+                    }
+                    game.log(target, "已即时更新本回合阶段顺序");
                 }
             },
-            hiddenCard(player, name) {
-                if ((player.getStat("skill")?.xinxyilian ?? 0) > 0) {
+            sortPhasesByPriority(phases, priority) {
+                const fallback = ["phaseZhunbei", "phaseJieshu"];
+                const getRank = phase => {
+                    const idx = priority.indexOf(phase);
+                    if (idx !== -1) return idx;
+                    const fbIdx = fallback.indexOf(phase);
+                    return priority.length + (fbIdx !== -1 ? fbIdx : fallback.length);
+                };
+                return phases.slice().sort((a, b) => getRank(a) - getRank(b));
+            },
+            sortEnemyPhases(phases) {
+                const zhunbeis = phases.filter(p => p === "phaseZhunbei");
+                const judges = phases.filter(p => p === "phaseJudge");
+                const draws = phases.filter(p => p === "phaseDraw");
+                const discards = phases.filter(p => p === "phaseDiscard");
+                const uses = phases.filter(p => p === "phaseUse");
+                const jieshus = phases.filter(p => p === "phaseJieshu");
+                const others = phases.filter(
+                    p => !["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseDiscard", "phaseUse", "phaseJieshu"].includes(p)
+                );
+                // 弃牌与出牌交替排布：弃牌 → 出牌 → 弃牌 → ...
+                const middle = [];
+                while (discards.length || uses.length) {
+                    if (discards.length) middle.push(discards.shift());
+                    if (uses.length) middle.push(uses.shift());
+                }
+                return [...zhunbeis, ...judges, ...draws, ...middle, ...others, ...jieshus];
+            },
+            getUnusedInstantVCardList(player) {
+                const used = player.getStorage("xinxyilian_used");
+                return get.inpileVCardList(info => {
+                    const name = info[2];
+                    return ["basic", "trick"].includes(get.type(name)) && !used.includes(name);
+                });
+            },
+            hasNormalGiveOption(player) {
+                const info = lib.skill.xinxyilian;
+                const myPhases = info.getPhaseList(player);
+                if (!myPhases.length || !game.hasPlayer(current => current !== player)) {
                     return false;
                 }
-                return ["basic", "trick"].includes(get.type(name)) && !player.getStorage("xinxyilian_used").includes(name);
+                const hasEnemy = game.hasPlayer(current => current !== player && get.attitude(player, current) < 0);
+                const hasFriend = game.hasPlayer(current => current !== player && get.attitude(player, current) > 0);
+                if (hasEnemy && myPhases.some(p => info.enemyBadPhases.includes(p))) {
+                    return true;
+                }
+                if (myPhases.some(p => info.supportPhases.includes(p))) {
+                    return true;
+                }
+                return hasFriend;
             },
-            popup: false,
-            enable: "chooseToUse",
-            filter(event, player) {
-                //if(player.hasSkill('xinxyilian_round')){return false};
-                return get
-                    .inpileVCardList(info => {
-                        const name = info[2];
-                        if (!["basic", "trick"].includes(get.type(name))) {
+            canEmergencySaveSelf(player, evt) {
+                if (!player.isDying()) {
+                    return false;
+                }
+                if (evt && evt.dying !== player) {
+                    return false;
+                }
+                // 手牌/可用区已有可用的实体【桃】或【酒】时，不送阶段
+                const hasUsableSaveCard =
+                    player.countCards("hs", card => {
+                        const name = get.name(card, player);
+                        if (name !== "tao" && name !== "jiu") {
                             return false;
                         }
-                        return !player.getStorage("xinxyilian_used").includes(name);
-                    })
-                    .some(card => event.filterCard(new lib.element.VCard({ name: card[2], nature: card[3], isCard: true }), player, event));
+                        return evt?.filterCard ? evt.filterCard(card, player, evt) : lib.filter.cardEnabled(card, player, "forceEnable");
+                    }) > 0;
+                if (hasUsableSaveCard) {
+                    return false;
+                }
+                // 仅在【桃】或【酒】尚未记录且当前可用时，才允许濒死自救
+                const used = player.getStorage("xinxyilian_used");
+                return ["tao", "jiu"].some(name => {
+                    if (used.includes(name) || !lib.inpile.includes(name)) {
+                        return false;
+                    }
+                    const vcard = get.autoViewAs({ name, isCard: true }, "unsure");
+                    return evt?.filterCard ? evt.filterCard(vcard, player, evt) : lib.filter.cardEnabled(vcard, player, "forceEnable");
+                });
             },
-            usable: 1,
+            init(player) {
+                lib.skill.xinxyilian.ensurePhaseSkill(player);
+            },
+            onremove(player) {
+                player.removeSkill("xinxyilian_used");
+                game.broadcastAll(p => {
+                    p.node?.avatar?.classList.remove("water-ripple-effect");
+                }, player);
+            },
+            hiddenCard(player, name) {
+                if (player.isTempBanned("xinxyilian") || (player.getStat("skill")?.xinxyilian ?? 0) > 0) {
+                    return false;
+                }
+                if (!lib.inpile.includes(name) || !["basic", "trick"].includes(get.type(name))) {
+                    return false;
+                }
+                if (player.getStorage("xinxyilian_used").includes(name)) {
+                    return false;
+                }
+                const info = lib.skill.xinxyilian;
+                if (!info.getPhaseList(player).length) {
+                    return false;
+                }
+                return game.hasPlayer(current => current !== player);
+            },
+            filter(event, player) {
+                const info = lib.skill.xinxyilian;
+                if (!info.getPhaseList(player).length) {
+                    return false;
+                }
+                if (!game.hasPlayer(current => current !== player)) {
+                    return false;
+                }
+                return info
+                    .getUnusedInstantVCardList(player)
+                    .some(card => event.filterCard(get.autoViewAs({ name: card[2], nature: card[3], isCard: true }, "unsure"), player, event));
+            },
             chooseButton: {
                 dialog(event, player) {
-                    return ui.create.dialog("漪涟", [get.inpileVCardList(info => ["basic", "trick"].includes(get.type(info[2]))), "vcard"]);
+                    const list = get.inpileVCardList(info => ["basic", "trick"].includes(get.type(info[2])));
+                    return ui.create.dialog("漪涟", [list, "vcard"], "hidden");
                 },
                 filter(button, player) {
-                    const event = get.event().getParent();
+                    const parent = get.event().getParent();
                     if (player.getStorage("xinxyilian_used").includes(button.link[2])) {
                         return false;
                     }
-                    return event.filterCard(new lib.element.VCard({ name: button.link[2], nature: button.link[3], isCard: true }), player, event);
+                    const card = get.autoViewAs({ name: button.link[2], nature: button.link[3], isCard: true }, "unsure");
+                    return parent.filterCard(card, player, parent);
                 },
                 check(button) {
-                    const event = get.event().getParent();
-                    if (event.type !== "phase") {
+                    const parent = get.event().getParent();
+                    const player = get.player();
+                    const info = lib.skill.xinxyilian;
+                    const card = get.autoViewAs({ name: button.link[2], nature: button.link[3], isCard: true }, "unsure");
+                    if (!info.hasNormalGiveOption(player)) {
+                        if (info.canEmergencySaveSelf(player, parent)) {
+                            if (card.name === "tao") return 2;
+                            if (card.name === "jiu") return 1;
+                        }
+                        return 0;
+                    }
+                    if (parent.type !== "phase") {
+                        if (parent.dying) {
+                            return card.name === "tao" ? 2 : 1;
+                        }
                         return 1;
                     }
-                    return get.player().getUseValue(new lib.element.VCard({ name: button.link[2], nature: button.link[3], isCard: true }));
+                    return player.getUseValue(card);
                 },
                 prompt(links) {
-                    return '###漪涟###<div class="text center">视为使用' + (get.translation(links[0][3]) || "") + "【" + get.translation(links[0][2]) + "】</div>";
+                    return `###漪涟###<div class="text center">视为使用${get.translation(links[0][3]) || ""}【${get.translation(links[0][2])}】</div>`;
                 },
                 backup(links) {
                     return {
                         filterCard: () => false,
                         selectCard: -1,
+                        popname: true,
                         log: false,
-                        viewAs: { name: links[0][2], nature: links[0][3], isCard: true },
+                        viewAs: {
+                            name: links[0][2],
+                            nature: links[0][3],
+                            isCard: true,
+                        },
                         async precontent(event, trigger, player) {
-                            //player.addTempSkill('xinxyilian_round',"roundStart");
-                            player.addSkill("xinxyilian_used");
-                            player.markAuto("xinxyilian_used", [event.result.card.name]);
-                            player.logSkill("xinxyilian", null, null, null, [get.rand(1, 4)]);
-                            // 获取当前玩家的阶段列表
-                            if (!player.storage.xinxyilian_phaseList) {
-                                player.storage.xinxyilian_phaseList = ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"];
+                            const info = lib.skill.xinxyilian;
+                            const cancelUse = () => {
+                                event.result.cancel = true;
+                                const parent = event.getParent();
+                                delete parent._aiexcludeclear;
+                                parent._aiexclude?.add("xinxyilian");
+                            };
+
+                            info.ensurePhaseSkill(player);
+                            let myPhases = info.getPhaseList(player).slice();
+                            if (!myPhases.length || !game.hasPlayer(current => current !== player)) {
+                                cancelUse();
+                                return;
                             }
-                            let myPhases = player.storage.xinxyilian_phaseList.slice();
+                            game.trySkillAudio("xinxyilian", player, true, false, null, [get.rand(1, 4)]);
 
-                            const result = await player.chooseButtonTarget({
-                                createDialog: [
-                                    `###漪涟###是否选择将一个阶段交给一名其他角色`,
-                                    [myPhases.map(i => ["", "", i]), "vcard"],
-                                ],
-                                selectButton: 1,
-                                selectTarget: 1,
-                                filterTarget(card, player, target) {
-                                    return target !== player;
-                                },
-                                ai1(button) {
-                                    const player = get.player();
-                                    const phase = button.link[2];
-                                    const isEnemyTarget = _status.event.controls && _status.event.controls.target && get.attitude(player, _status.event.controls.target) < 0;
-                                    // 核心优先级逻辑
-                                    const enemyBadPhases = ["phaseDiscard", "phaseJudge", "phaseZhunbei", "phaseJieshu"];
-                                    if (enemyBadPhases.includes(phase)) {
-                                        // 返回权值为 10 - (在数组中的索引)，即 弃牌(10) > 判定(9) > 准备(8) > 结束(7)
-                                        return 10 - enemyBadPhases.indexOf(phase);
-                                    }
-                                    if (phase == "phaseDraw") return 1; // 摸牌优先级最低
-                                    return 0;
-
-                                },
-                                ai2(target) {
-                                    const player = get.player();
-                                    const myPhases = player.storage.xinxyilian_phaseList || [];
-                                    const att = get.attitude(player, target);
-                                    // 有“坏阶段”想给出去，优先选敌人
-                                    const hasBadPhase = myPhases.some(p => ["phaseDiscard", "phaseJudge", "phaseZhunbei", "phaseJieshu"].includes(p));
-                                    if (hasBadPhase) return -att;
-                                    // 只有摸牌出牌，优先给队友
-                                    return att;
-                                }
-                            }).forResult();
-                            if (result.bool) {
-                                if (!player.storage?.xinxyilians) {
-                                    ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/再度和你 With You Once More.mp3`;
-                                    player.storage.xinxyilians = true;
-                                }
-                                const target = result.targets[0];
-                                const handedPhase = result.links[0][2];
-
-                                player.node.avatar.classList.add('water-ripple-effect');
-
-                                /* target.node.avatar.classList.add('charm-infinity-effect');
-                                setTimeout(() => {
-                                    if (target.node.avatar) {
-                                        target.node.avatar.classList.remove('charm-infinity-effect');
-                                    }
-                                }, 2000); */
-
-
-                                // 从自己列表中移除该阶段
-                                myPhases.splice(myPhases.indexOf(handedPhase), 1);
-                                game.log(player, '将', '#y' + get.translation(handedPhase), '交给', target);
-
-                                if (['phaseUse', 'phaseDraw'].includes(handedPhase)) {
-                                    player.logSkill("xinxyilian", [target], null, null, [get.rand(9, 11)]);
-                                }
-                                else {
-                                    player.logSkill("xinxyilian", [target], null, null, [get.rand(5, 6)]);
-                                }
-                                /* else if (['phaseZhunbei', 'phaseJieshu'].includes(handedPhase)) {
-        
-                                } 
-                                else if (['phaseDiscard', 'phaseJudge'].includes(handedPhase)) {
-                                    
-                                } */
-
-                                // 目标获得阶段，玩家调整其顺序
-                                target.addSkill('xinxyilian_phase');
-                                if (!target.storage.xinxyilian_phaseList) {
-                                    target.storage.xinxyilian_phaseList = ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"];
-                                }
-                                let targetPhases = target.storage.xinxyilian_phaseList.slice();
-                                targetPhases.push(handedPhase);
-
-
-                                const moveResultTarget = await player.chooseToMove(`漪涟：调整${get.translation(target)}阶段顺序`, true)
-                                    .set('list', [['新阶段顺序', [targetPhases.map(i => ['', '', i]), 'vcard']]])
-                                    .set('target', target)
-                                    .set('processAI', () => {
-                                        let list = targetPhases.slice();
-                                        const isFriend = get.attitude(player, target) >= 0;
-                                        if (!isFriend) {
-                                            // 敌人的排序
-                                            let order = ["phaseJudge", "phaseDraw", "phaseDiscard", "phaseUse"];
-                                            let sorted = [];
-                                            for (let p of order) {
-                                                if (list.includes(p)) {
-                                                    sorted.push(p);
-                                                    list.splice(list.indexOf(p), 1);
-                                                }
-                                            }
-                                            return [sorted.concat(list).map(i => ['', '', i])];
-                                        } else {
-                                            // 队友的排序
-                                            let order = ["phaseDraw", "phaseUse", "phaseDiscard", "phaseJudge"];
-                                            let sorted = [];
-                                            for (let p of order) {
-                                                if (list.includes(p)) {
-                                                    sorted.push(p);
-                                                    list.splice(list.indexOf(p), 1);
-                                                }
-                                            }
-                                            return [sorted.concat(list).map(i => ['', '', i])];
+                            const giveResult = await player
+                                .chooseButtonTarget({
+                                    createDialog: [
+                                        "###漪涟###是否选择将一个阶段交给一名其他角色",
+                                        [myPhases.map(p => ["", "", p]), "vcard"],
+                                    ],
+                                    selectButton: 1,
+                                    selectTarget: 1,
+                                    filterTarget: lib.filter.notMe,
+                                    ai1(button) {
+                                        const player = get.player();
+                                        const skillInfo = lib.skill.xinxyilian;
+                                        const phase = button.link[2];
+                                        const hasEnemy = game.hasPlayer(current => current !== player && get.attitude(player, current) < 0);
+                                        const hasFriend = game.hasPlayer(current => current !== player && get.attitude(player, current) > 0);
+                                        // 优先将弃牌、判定交给敌方
+                                        const badIdx = skillInfo.enemyBadPhases.indexOf(phase);
+                                        if (hasEnemy && badIdx !== -1) {
+                                            return 20 - badIdx;
                                         }
-                                    })
-                                    .forResult();
+                                        // 弃牌、判定交完后，准备、结束优先交给队友
+                                        const supportIdx = skillInfo.supportPhases.indexOf(phase);
+                                        if (supportIdx !== -1) {
+                                            return 15 - supportIdx;
+                                        }
+                                        // 仅剩摸牌、出牌时：有队友优先给队友摸牌；无队友（如濒死自救被迫给敌人）优先给出牌阶段
+                                        if (phase === "phaseDraw") {
+                                            return hasFriend ? 8 : 5;
+                                        }
+                                        if (phase === "phaseUse") {
+                                            return hasFriend ? 5 : 8;
+                                        }
+                                        return badIdx !== -1 ? 1 - badIdx * 0.2 : 2;
+                                    },
+                                    ai2(target) {
+                                        const player = get.player();
+                                        const skillInfo = lib.skill.xinxyilian;
+                                        const att = get.attitude(player, target);
+                                        const selectedPhase = ui.selected.buttons[0]?.link?.[2];
+                                        if (skillInfo.enemyBadPhases.includes(selectedPhase)) {
+                                            return -att;
+                                        }
+                                        const hasFriend = game.hasPlayer(current => current !== player && get.attitude(player, current) > 0);
+                                        if (skillInfo.supportPhases.includes(selectedPhase)) {
+                                            return hasFriend ? att : att + 100;
+                                        }
+                                        if (hasFriend) {
+                                            return att;
+                                        }
+                                        // 无友方且仅剩摸牌/出牌：仅濒死无实体桃/酒且可印桃/酒自救时交给敌方
+                                        const useEvt = get.event().getParent("chooseToUse", true);
+                                        return skillInfo.canEmergencySaveSelf(player, useEvt) ? att + 100 : att;
+                                    },
+                                })
+                                .forResult();
 
-                                if (moveResultTarget.bool) {
-                                    target.storage.xinxyilian_phaseList = moveResultTarget.moved[0].map(i => i[2]);
-                                } else {
-                                    target.storage.xinxyilian_phaseList = targetPhases;
-                                }
+                            if (!giveResult?.bool || !giveResult.targets?.length || !giveResult.links?.length) {
+                                cancelUse();
+                                return;
+                            }
 
-                                // game.playAudio("../extension/永夜之境/audio/", 'xinxyilian' + [7,8,16,17].randomGet() + '.mp3');
+                            const target = giveResult.targets[0];
+                            const handedPhase = giveResult.links[0][2];
+                            const cardName = event.result?.card?.name || links[0][2];
 
-                                let copyPool = [];
-                                let seen = new Set();
-                                myPhases.forEach(p => {
-                                    if (!seen.has(p)) {
-                                        seen.add(p);
-                                        copyPool.push(['', '', p]);
+                            // 确认交出阶段后再记录牌名、日志与特效（仅记录一次）
+                            player.addSkill("xinxyilian_used");
+                            player.markAuto("xinxyilian_used", [cardName]);
+                            const handedAudio = ["phaseUse", "phaseDraw"].includes(handedPhase) ? get.rand(9, 11) : get.rand(5, 6);
+                            player.logSkill("xinxyilian", [target], null, null, [handedAudio]);
+
+                            if (!player.storage.xinxyilians) {
+                                player.storage.xinxyilians = true;
+                                game.broadcastAll(() => {
+                                    if (ui.backgroundMusic) {
+                                        ui.backgroundMusic.src = `${lib.assetURL}extension/永夜之境/audio/music/再度和你 With You Once More.mp3`;
                                     }
                                 });
+                            }
+                            game.broadcastAll(p => {
+                                p.node?.avatar?.classList.add("water-ripple-effect");
+                            }, player);
 
+                            // 从自己列表中移除该阶段
+                            const handedIdx = myPhases.indexOf(handedPhase);
+                            if (handedIdx !== -1) {
+                                myPhases.splice(handedIdx, 1);
+                            }
+                            game.log(player, "将", `#y${get.translation(handedPhase)}`, "交给", target);
 
-                                game.playAudio("../extension/永夜之境/audio/", 'xinxyilian' + [12, 13, 14, 15].randomGet() + '.mp3');
+                            // 目标获得阶段，玩家调整其顺序
+                            info.ensurePhaseSkill(target);
+                            let targetPhases = info.getPhaseList(target).slice();
+                            targetPhases.push(handedPhase);
+                            if (targetPhases.length > 1) {
+                                const moveResultTarget = await player
+                                    .chooseToMove(`漪涟：调整${get.translation(target)}阶段顺序`, true)
+                                    .set("list", [["新阶段顺序", [targetPhases.map(p => ["", "", p]), "vcard"]]])
+                                    .set("target", target)
+                                    .set("filterOk", () => true)
+                                    .set("processAI", list => {
+                                        const { player, target } = get.event();
+                                        const skillInfo = lib.skill.xinxyilian;
+                                        const phases = list[0][1][0].map(item => item[2]);
+                                        const sorted =
+                                            get.attitude(player, target) < 0
+                                                ? skillInfo.sortEnemyPhases(phases)
+                                                : skillInfo.sortPhasesByPriority(phases, skillInfo.friendOrderPriority);
+                                        return [sorted.map(p => ["", "", p])];
+                                    })
+                                    .forResult();
+                                if (moveResultTarget?.bool && moveResultTarget.moved?.[0]?.length) {
+                                    targetPhases = moveResultTarget.moved[0].map(item => item[2]);
+                                }
+                            }
+                            info.setPhaseList(target, targetPhases);
 
-                                const moveResultMe = await player.chooseToMove('漪涟：从上方拖入一个阶段至下方区域并重排顺序', true)
-                                    .set('list', [
-                                        ['可复制阶段 (拖动或点击其移动)', [copyPool, 'vcard']],
-                                        ['你的阶段顺序 (拖动可调整)', [myPhases.map(i => ['', '', i]), 'vcard']]
+                            // 复制自己的一个剩余阶段并重排顺序
+                            if (myPhases.length) {
+                                const copyPool = [...new Set(myPhases)].map(p => ["", "", p, "", "copy"]);
+                                const ownList = myPhases.map(p => ["", "", p, "", "own"]);
+                                game.trySkillAudio("xinxyilian", player, true, false, null, [get.rand(12, 15)]);
+
+                                const moveResultMe = await player
+                                    .chooseToMove("漪涟：从上方拖入一个阶段至下方区域并重排顺序", true)
+                                    .set("list", [
+                                        ["可复制阶段 (拖动或点击其移动)", [copyPool, "vcard"]],
+                                        ["你的阶段顺序 (拖动可调整)", [ownList, "vcard"]],
                                     ])
-                                    .set('filterMove', (from, to) => {
-                                        // 限制：只能从区域 0 移到 区域 1，或者在 区域 1 内部调整
-                                        // 禁止将下方阶段移回上方池子
-                                        if (from == 1 && to == 0) return false;
-                                        return true;
-                                    })
-                                    .set('filterOk', (moved) => {
-                                        // 判定条件：下方区域的阶段数量必须比原来多一个（即完成了一次复制）
-                                        return moved[1].length == myPhases.length + 1;
-                                    })
-                                    .set('processAI', function () {
-                                        let pool = copyPool.map(i => i[2]);
-                                        let current = myPhases.slice();
-                                        //  AI 决定复制哪一个
-                                        let drawCount = current.filter(p => p == 'phaseDraw').length;
-                                        let useCount = current.filter(p => p == 'phaseUse').length;
-                                        let toCopy = 'phaseDraw'; // 默认复制摸牌
-                                        if (drawCount > 2 && useCount < 2 && pool.includes('phaseUse')) {
-                                            toCopy = 'phaseUse';
-                                        } else if (!pool.includes('phaseDraw')) {
-                                            toCopy = pool[0];
+                                    .set("origLength", myPhases.length)
+                                    .set("filterMove", (from, to, moved) => {
+                                        if (typeof to === "number") {
+                                            if (to === 0) {
+                                                // 禁止将原有阶段移回池子，但允许退回已拖入的复制阶段
+                                                return from.link?.[4] === "copy";
+                                            }
+                                            if (to === 1 && moved[0].includes(from.link)) {
+                                                // 最多从上方池子拖入一个复制阶段
+                                                return !moved[1].some(item => item[4] === "copy");
+                                            }
+                                            return true;
                                         }
-                                        current.push(toCopy);
-                                        //  AI 决定重排顺序 (双摸一出)
-                                        let draws = current.filter(p => p == "phaseDraw");
-                                        let uses = current.filter(p => p == "phaseUse");
-                                        let others = current.filter(p => p != "phaseDraw" && p != "phaseUse");
-                                        let final = [];
-                                        while (draws.length > 0 || uses.length > 0) {
-                                            for (let i = 0; i < 2; i++) { if (draws.length > 0) final.push(draws.shift()); }
-                                            if (uses.length > 0) final.push(uses.shift());
+                                        // 同区域内自由交换；跨区域仅允许复制阶段之间互换（方便反悔更换）
+                                        if (from.parentElement === to.parentElement) {
+                                            return true;
                                         }
-                                        let resultList = final.concat(others);
-                                        // 返回结果格式：[ [区域0剩余内容], [区域1新排布内容] ]
-                                        return [[], resultList.map(i => ['', '', i])];
+                                        return from.link?.[4] === "copy" && to.link?.[4] === "copy";
+                                    })
+                                    .set("filterOk", moved => {
+                                        const { origLength } = get.event();
+                                        return (
+                                            moved[1].length === origLength + 1 &&
+                                            moved[1].filter(item => item[4] === "copy").length === 1 &&
+                                            !moved[0].some(item => item[4] === "own")
+                                        );
+                                    })
+                                    .set("processAI", list => {
+                                        const skillInfo = lib.skill.xinxyilian;
+                                        const pool = list[0][1][0].map(item => item[2]);
+                                        const current = list[1][1][0].map(item => item[2]);
+                                        const onlyDrawAndUse = current.every(p => p === "phaseDraw" || p === "phaseUse");
+                                        const remainDraws = current.filter(p => p === "phaseDraw").length;
+                                        const remainUses = current.filter(p => p === "phaseUse").length;
+                                        let toCopy;
+                                        if (onlyDrawAndUse && pool.includes("phaseDraw")) {
+                                            toCopy = "phaseDraw";
+                                        } else if (remainDraws > 2 && remainUses < 2 && pool.includes("phaseUse")) {
+                                            toCopy = "phaseUse";
+                                        } else {
+                                            toCopy = skillInfo.copyPhasePriority.find(p => pool.includes(p)) || pool[0];
+                                        }
+                                        const remainingPool = pool.filter(p => p !== toCopy).map(p => ["", "", p, "", "copy"]);
+                                        const nextList = [...current.map(p => ["", "", p, "", "own"]), ["", "", toCopy, "", "copy"]];
+                                        // 自身重排：双摸一出，其余阶段按友方优先级排布
+                                        const draws = nextList.filter(item => item[2] === "phaseDraw");
+                                        const uses = nextList.filter(item => item[2] === "phaseUse");
+                                        const otherNames = skillInfo.sortPhasesByPriority(
+                                            nextList.filter(item => item[2] !== "phaseDraw" && item[2] !== "phaseUse").map(item => item[2]),
+                                            skillInfo.friendOrderPriority
+                                        );
+                                        const otherPool = nextList.filter(item => item[2] !== "phaseDraw" && item[2] !== "phaseUse");
+                                        const others = otherNames.map(name => {
+                                            const idx = otherPool.findIndex(item => item[2] === name);
+                                            return otherPool.splice(idx, 1)[0];
+                                        });
+                                        const final = [];
+                                        while (draws.length || uses.length) {
+                                            for (let i = 0; i < 2; i++) {
+                                                if (draws.length) final.push(draws.shift());
+                                            }
+                                            if (uses.length) final.push(uses.shift());
+                                        }
+                                        return [remainingPool, final.concat(others)];
                                     })
                                     .forResult();
 
-                                if (moveResultMe.bool) {
-                                    player.storage.xinxyilian_phaseList = moveResultMe.moved[1].map(i => i[2]);
-                                    game.log(player, '重排了阶段序列，当前为：', '#y' + player.storage.xinxyilian_phaseList.map(p => get.translation(p)).join(' → '));
-                                } else {
-                                    player.storage.xinxyilian_phaseList = myPhases;
+                                if (moveResultMe?.bool && moveResultMe.moved?.[1]?.length) {
+                                    myPhases = moveResultMe.moved[1].map(item => item[2]);
                                 }
-
-
-                                // 实时更新当前回合的阶段列表
-                                if (_status.event.name == 'phase' && _status.event.player == player) {
-                                    _status.event.phaseList = player.storage.xinxyilian_phaseList.slice();
-                                }
-
-
-                                let turnEvent = _status.event.getParent('phase');
-                                //  如果找到了当前玩家的回合事件（说明技能是在自己回合内发动的）
-                                if (turnEvent && turnEvent.player == player) {
-                                    // 强行覆盖当前回合剩下的阶段列表
-                                    turnEvent.phaseList = player.storage.xinxyilian_phaseList.slice();
-                                    game.log(player, '已即时更新本回合阶段顺序');
-                                }
-
-                                //  如果是给别人调整了阶段，且是别人的回合
-                                if (target && target.storage.xinxyilian_phaseList) {
-                                    let targetTurn = _status.event.getParent('phase');
-                                    if (targetTurn && targetTurn.player == target) {
-                                        targetTurn.phaseList = target.storage.xinxyilian_phaseList.slice();
-                                    }
-                                }
-
-
                             }
-                        }
-                    }
+                            info.setPhaseList(player, myPhases);
+                        },
+                    };
                 },
             },
             ai: {
+                save: true,
                 fireAttack: true,
                 respondSha: true,
                 respondShan: true,
@@ -23283,122 +26328,147 @@ export let info = {
                     if (arg === "respond") {
                         return false;
                     }
-                    return (() => {
-                        switch (tag) {
-                            case "fireAttack":
-                                return ["sha", "huogong"];
-                            default:
-                                return [tag.slice("respond".length).toLowerCase()];
-                        }
-                    })().some(name => get.info("xinxyilian").hiddenCard(player, name));
+                    const info = lib.skill.xinxyilian;
+                    if (tag === "save") {
+                        return info.hiddenCard(player, "tao") || (arg === player && info.hiddenCard(player, "jiu"));
+                    }
+                    const names = tag === "fireAttack" ? ["sha", "huogong"] : [tag.slice("respond".length).toLowerCase()];
+                    return names.some(name => info.hiddenCard(player, name));
                 },
                 order(item, player) {
-                    if (player && _status.event.type === "phase") {
-                        let max = 0,
-                            names = get.inpileVCardList(info => {
-                                const name = info[2];
-                                if (!["basic", "trick"].includes(get.type(name))) {
-                                    return false;
-                                }
-                                return !player.getStorage("xinxyilian_used").includes(name);
-                            });
-                        names = names.map(namex => new lib.element.VCard({ name: namex[2], nature: namex[3] }));
-                        names.forEach(card => {
+                    if (!player) {
+                        return 0;
+                    }
+                    const evt = _status.event;
+                    const info = lib.skill.xinxyilian;
+                    if (!info.hasNormalGiveOption(player)) {
+                        return info.canEmergencySaveSelf(player, evt) ? 0.5 : 0;
+                    }
+                    if (evt.type === "phase") {
+                        let max = 0;
+                        for (const entry of info.getUnusedInstantVCardList(player)) {
+                            const card = get.autoViewAs({ name: entry[2], nature: entry[3], isCard: true }, "unsure");
                             if (player.getUseValue(card) > 0) {
-                                let temp = get.order(card);
-                                if (temp > max) {
-                                    max = temp;
+                                const ord = get.order(card, player);
+                                if (ord > max) {
+                                    max = ord;
                                 }
                             }
-                        });
-                        return max + (max > 0 ? 0.2 : 0);
+                        }
+                        return max > 0 ? max + 0.2 : 0;
                     }
                     return 10;
                 },
                 result: {
                     player(player) {
-                        if (_status.event.dying) {
-                            return get.attitude(player, _status.event.dying);
+                        const evt = get.event();
+                        const info = lib.skill.xinxyilian;
+                        if (!info.hasNormalGiveOption(player)) {
+                            return info.canEmergencySaveSelf(player, evt) ? 1 : 0;
+                        }
+                        if (evt.dying) {
+                            return get.attitude(player, evt.dying);
                         }
                         return 1;
                     },
                 },
             },
             subSkill: {
-                backup: {
-                    "skill_id": "xinxyilian_backup",
-                    sub: true,
-                    sourceSkill: "xinxyilian",
-                    "_priority": 0,
+                backup: {},
+                phase: {
+                    trigger: {
+                        player: "phaseBefore",
+                    },
+                    mark: true,
+                    markimage: "extension/永夜之境/image/mark/xinxyilian_phase.png",
+                    intro: {
+                        name: "阶段",
+                        content(storage, player) {
+                            const list = player.storage.xinxyilian_phaseList;
+                            if (!Array.isArray(list)) return "标准阶段顺序";
+                            if (!list.length) return "当前阶段顺序：<br>无阶段";
+                            const str = list
+                                .map(name => {
+                                    const baseName = String(name).split("|")[0];
+                                    const nameStr = get.translation(baseName).replace("阶段", "");
+                                    if (baseName === "phaseUse") return `<span style="color:#ff6666">${nameStr}</span>`;
+                                    if (baseName === "phaseDraw") return `<span style="color:#66ccff">${nameStr}</span>`;
+                                    return nameStr;
+                                })
+                                .join(" → ");
+                            return `当前阶段顺序：<br>${str}`;
+                        },
+                    },
+                    charlotte: true,
+                    superCharlotte: true,
+                    forced: true,
+                    silent: true,
+                    priority: 100,
+                    init(player) {
+                        if (!Array.isArray(player.storage.xinxyilian_phaseList)) {
+                            const defaultPhases = lib.skill.xinxyilian.defaultPhases.slice();
+                            game.broadcastAll(
+                                (p, list) => {
+                                    p.storage.xinxyilian_phaseList = list;
+                                },
+                                player,
+                                defaultPhases
+                            );
+                            player.syncStorage("xinxyilian_phaseList");
+                        }
+                    },
+                    filter(event, player) {
+                        return Array.isArray(player.storage.xinxyilian_phaseList);
+                    },
+                    async content(event, trigger, player) {
+                        trigger.phaseList = player.storage.xinxyilian_phaseList.slice();
+                    },
                 },
                 used: {
-                    markimage: 'extension/永夜之境/image/mark/xinxyilian_used.png',
+                    markimage: "extension/永夜之境/image/mark/xinxyilian_used.png",
                     charlotte: true,
                     onremove: true,
-                    /* intro: {
-                        content: "已使用牌名：$",
-                    }, */
                     intro: {
                         markcount(storage, player) {
                             return (storage || []).length;
                         },
-                        mark(dialog, storage, player) {
+                        mark(dialog, storage) {
                             dialog.css({ width: "50%" });
                             if (get.is.phoneLayout()) {
                                 dialog.classList.add("fullheight");
                             }
-                            dialog.addText('<div class="text center" style="font-size:18px; font-weight:bold; padding:5px; margin-top:15px; border-bottom:1px solid rgba(128,128,128,0.3)">♾️已用牌名</div>');
-
-                            const allCards = lib.inpile.filter(name => {
-                                const type = get.type(name);
-                                return type === "basic" || type === "trick";
-                            });
+                            dialog.addText(
+                                '<div class="text center" style="font-size:18px; font-weight:bold; padding:5px; margin-top:15px; border-bottom:1px solid rgba(128,128,128,0.3)">♾️已用牌名</div>'
+                            );
+                            const allCards = lib.inpile.filter(name => ["basic", "trick"].includes(get.type(name)));
                             const recorded = storage || [];
                             if (allCards.length) {
-                                // 将所有目标牌画到面板上
-                                dialog.addSmall([allCards, 'vcard']);
-                                // 遍历刚刚画上去的所有卡牌UI节点（存放在 dialog.buttons 里）
+                                dialog.addSmall([allCards, "vcard"]);
                                 dialog.buttons.forEach(btn => {
-                                    // 生成 vcard 时，牌名信息存放在 btn.link 中
-                                    let cardName = '';
-                                    if (typeof btn.link === 'string') {
+                                    let cardName = "";
+                                    if (typeof btn.link === "string") {
                                         cardName = btn.link;
                                     } else if (btn.link && btn.link.name) {
                                         cardName = btn.link.name;
                                     } else if (Array.isArray(btn.link)) {
-                                        cardName = btn.link[2]; // vcard 的标准底层结构: [suit, number, name]
+                                        cardName = btn.link[2];
                                     }
-                                    //根据是否收集，赋予不同的视觉样式
                                     if (recorded.includes(cardName)) {
-                                        btn.style.opacity = '1';
-                                        btn.style.filter = 'none';
-                                        btn.style.boxShadow = '0 0 8px rgba(255, 215, 0, 0.8)';
+                                        btn.style.opacity = "1";
+                                        btn.style.filter = "none";
+                                        btn.style.boxShadow = "0 0 8px rgba(255, 215, 0, 0.8)";
                                     } else {
-                                        // 【未解锁】：半透明、降低亮度
-                                        btn.style.opacity = '0.5';
-                                        //btn.style.filter = 'grayscale(100%) brightness(0.6)'; //全黑白滤镜、
-                                        btn.style.boxShadow = 'none';
+                                        btn.style.opacity = "0.5";
+                                        btn.style.boxShadow = "none";
                                     }
                                 });
-                            }
-                            else {
+                            } else {
                                 dialog.addText('<div class="text center" style="opacity:0.6">暂无卡牌</div>');
                             }
-                        }
+                        },
                     },
-                    "skill_id": "xinxyilian_used",
-                    sub: true,
-                    sourceSkill: "xinxyilian",
-                    "_priority": 0,
                 },
-                round: {
-                    charlotte: true,
-                    onremove: true,
-                }
             },
-            "skill_id": "xinxyilian",
-            "_priority": 0,
-
         },
         xinxguiren: {
             audio: "ext:永夜之境/audio:2",
@@ -23497,7 +26567,6 @@ export let info = {
                     }
                 },
             },
-
             subSkill: {
                 effect: {
                     trigger: {
@@ -23558,8 +26627,6 @@ export let info = {
                     }
                 },
             },
-            "skill_id": "xinxguiren",
-            "_priority": 0,
         },
         xinxzaixian: {
             audio: "ext:永夜之境/audio:6",
@@ -24106,6 +27173,9 @@ export let info = {
             mark: true,
             intro: {
                 markcount(storage, player) {
+                    if (game.online && storage !== undefined) {
+                        return storage;
+                    }
                     const centerCount = get.discarded().filterInD("d").length;
                     return centerCount;
                 },
@@ -24139,6 +27209,42 @@ export let info = {
                         dialog.addText('<div class="text center" style="opacity:0.6">暂无卡牌</div>');
                     }
                 }
+            },
+            group: ["xinxliuduan_sync"],
+            subSkill: {
+                sync: {
+                    trigger: {
+                        global: [
+                            "cardsDiscardAfter",
+                            "loseAfter",
+                            "loseAsyncAfter",
+                            "gainAfter",
+                            "equipAfter",
+                            "addJudgeAfter",
+                            "addToExpansionAfter",
+                            "cardsGotoPileAfter",
+                            "cardsGotoOrderingAfter",
+                            "cardsGotoSpecialAfter",
+                            "phaseBeforeStart",
+                        ],
+                    },
+                    silent: true,
+                    charlotte: true,
+                    firstDo: true,
+                    filter(event, player) {
+                        const next = get.discarded().filterInD("d").length;
+                        const cur = Number(player.marks.xinxliuduan?.markcount?.innerHTML || 0);
+                        return cur !== next;
+                    },
+                    async content(event, trigger, player) {
+                        if (_status.connectMode) {
+                            player.storage.xinxliuduan = get.discarded().filterInD("d").length;
+                            player.markSkill("xinxliuduan");
+                        } else {
+                            player.updateMark("xinxliuduan");
+                        }
+                    },
+                },
             },
         },
         xinxangang: {

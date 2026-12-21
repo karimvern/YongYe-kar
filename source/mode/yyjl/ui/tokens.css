@@ -1,0 +1,96 @@
+/**
+ * 《永夜将临》UI 重构统一设计变量（v3 永夜暗黑体系 · 60-30-10 · 低饱和暗金）
+ * 第一批（入口大厅）及后续批次界面统一复用此文件中的 :root 变量。
+ */
+
+:root {
+	/* === 60% 哑光深炭灰底色 === */
+	--yyjl-bg-base: #111214;
+	--yyjl-bg-elevated: #17181c;
+	--yyjl-bg-scrim-edge: rgba(17, 18, 20, 0.72);
+	--yyjl-bg-scrim-mid: rgba(17, 18, 20, 0.16);
+
+	/* === 30% 低对比度半透明深灰次级面板 === */
+	--yyjl-surface: rgba(24, 26, 30, 0.74);
+	--yyjl-surface-hover: rgba(34, 37, 43, 0.86);
+	--yyjl-surface-active: rgba(42, 45, 52, 0.92);
+	--yyjl-surface-subtle: rgba(255, 255, 255, 0.03);
+
+	/* === 10% 单一克制强调色（低饱和暗金，仅用于主操作按钮与激活态） === */
+	--yyjl-accent: #c8b38a;
+	--yyjl-accent-hover: #d7c5a1;
+	--yyjl-accent-active: #b8a176;
+	--yyjl-accent-subtle: rgba(200, 179, 138, 0.12);
+	--yyjl-accent-ink: #12110e;
+	--yyjl-border-accent: 1px solid rgba(200, 179, 138, 0.44);
+
+	/* === 语义警示色（低饱和暗绯红，仅用于高风险代价/扣血警示） === */
+	--yyjl-danger: #a85c62;
+	--yyjl-danger-hover: #be7278;
+	--yyjl-danger-subtle: rgba(168, 92, 98, 0.08);
+	--yyjl-danger-hover-subtle: rgba(168, 92, 98, 0.13);
+	--yyjl-border-danger: 1px solid rgba(168, 92, 98, 0.36);
+	--yyjl-border-danger-strong: 1px solid rgba(168, 92, 98, 0.62);
+
+	/* === 三级灰度文字 === */
+	--yyjl-text-primary: #eceef1;
+	--yyjl-text-secondary: #9aa1ac;
+	--yyjl-text-muted: #5f6672;
+
+	/* === 1px 极细描边（禁用发光阴影） === */
+	--yyjl-border-hairline: 1px solid rgba(255, 255, 255, 0.07);
+	--yyjl-border-subtle: 1px solid rgba(255, 255, 255, 0.10);
+	--yyjl-border-default: 1px solid rgba(255, 255, 255, 0.15);
+	--yyjl-border-strong: 1px solid rgba(255, 255, 255, 0.26);
+
+	/* === 字体体系 === */
+	--yyjl-font-display: "shousha", "xinwei", "STXinwei", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
+	--yyjl-font-body: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+	--yyjl-font-num: "Bahnschrift", "DIN Alternate", "Segoe UI", "PingFang SC", sans-serif;
+
+	/* === 字号阶梯 === */
+	--yyjl-fs-2xs: 11px;
+	--yyjl-fs-xs: 12px;
+	--yyjl-fs-sm: 13px;
+	--yyjl-fs-md: 15px;
+	--yyjl-fs-lg: 18px;
+	--yyjl-fs-xl: 22px;
+	--yyjl-fs-title: clamp(32px, 3.1vw, 44px);
+	--yyjl-fs-hero-num: clamp(46px, 4.4vw, 64px);
+
+	/* === 圆角（克制锐利） === */
+	--yyjl-radius-none: 0px;
+	--yyjl-radius-xs: 2px;
+	--yyjl-radius-sm: 4px;
+	--yyjl-radius-md: 6px;
+
+	/* === 间距阶梯 === */
+	--yyjl-space-1: 4px;
+	--yyjl-space-2: 8px;
+	--yyjl-space-3: 12px;
+	--yyjl-space-4: 16px;
+	--yyjl-space-5: 24px;
+	--yyjl-space-6: 32px;
+	--yyjl-space-7: 44px;
+
+	/* === 16:9 视口安全边距与侧栏宽度 === */
+	--yyjl-safe-x: clamp(28px, 3.6vw, 56px);
+	--yyjl-safe-y: clamp(24px, 4vh, 44px);
+	--yyjl-left-col-w: clamp(236px, 19.5vw, 296px);
+	--yyjl-right-col-w: clamp(268px, 23.5vw, 344px);
+
+	/* === 动效时长 === */
+	--yyjl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--yyjl-dur-fast: 140ms;
+	--yyjl-dur-base: 220ms;
+}
+
+/* 强调色变体：冷月银（Cold Moon Silver） */
+[data-accent="silver"] {
+	--yyjl-accent: #cfd6e0;
+	--yyjl-accent-hover: #e1e6ee;
+	--yyjl-accent-active: #b6c0ce;
+	--yyjl-accent-subtle: rgba(207, 214, 224, 0.11);
+	--yyjl-accent-ink: #111317;
+	--yyjl-border-accent: 1px solid rgba(207, 214, 224, 0.42);
+}

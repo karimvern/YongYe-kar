@@ -25,6 +25,9 @@
 	transform:translate(-50%, -50%);
 	transition:none;
 	border: 1.5px solid #e3d88b;
+	background-size: cover;
+	background-repeat: no-repeat;
+	background-position: center top;
 }
 .mvpBg>.mvpPlayerBg>.skinLevel{/*皮肤等级*/
     height:70px;
@@ -78,7 +81,9 @@
     height:60px;
     width:60px;
     top:50%;
-    background-size:100% 100%;
+    background-size:cover;
+    background-repeat:no-repeat;
+    background-position:center top;
     transform:translateY(-50%);
     border: 1px solid #e3b88b;
 }
@@ -243,6 +248,9 @@
     top:50%;
     transform:translateY(-50%);
     border: 1px solid #e3b88b;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center top;
 }
 .mvpCharBg>.mvpTouxiang2 {/*双将2头像*/
     left: calc(5% + 90px);
@@ -253,6 +261,9 @@
     border: 1px solid #e3b88b;
     position: absolute;
     z-index: 1;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center top;
 }
 .mvpCharBg>.guanjie{/*官阶图标*/
     top:13px;

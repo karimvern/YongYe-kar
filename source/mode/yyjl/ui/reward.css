@@ -1,0 +1,682 @@
+/**
+ * 《永夜将临》第四批重构生产样式表：战后奖励三选一界面
+ *
+ * 严格复用 tokens.css 设计变量与第三批通用顶部状态栏（.yyjl-topbar）：
+ * - 16:9 固定视口、零整页滚动、零居中套娃弹窗、零卡片套卡片
+ * - 零新增独立色值、零发光阴影（box-shadow）、零 Emoji
+ * - 完全隔离无名杀本体全局样式（:where 低权重重置）
+ */
+
+/* ==========================================================================
+   全屏舞台壳层（无缝承接 48px 通用顶部状态栏）
+   ========================================================================== */
+.yyjl-overlay.yyjl-reward-viewport {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	padding-top: 48px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	background: var(--yyjl-bg-base);
+	background-color: var(--yyjl-bg-base);
+	color: var(--yyjl-text-primary);
+	font-family: var(--yyjl-font-body);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	user-select: none;
+	box-sizing: border-box;
+}
+
+/* 隔离无名杀本体全局 div/button/img 默认样式（权重严格维持在 (0,1,0)） */
+.yyjl-reward-viewport :where(div, section, article, aside, main, header, footer, nav, h1, h2, p, span, strong, button, svg, img) {
+	position: static;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	box-shadow: none;
+	transition: none;
+}
+
+.yyjl-reward-viewport :where(button) {
+	appearance: none;
+	background: none;
+	border: none;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.yyjl-reward-viewport :where(button, [role="radio"]):focus-visible {
+	outline: var(--yyjl-border-accent);
+	outline-offset: 2px;
+}
+
+.yyjl-reward-viewport .is-hidden {
+	display: none !important;
+}
+
+/* ==========================================================================
+   战后奖励三选一主舞台（标题引导区 + 三卡阵 + 底部操作栏）
+   ========================================================================== */
+.yyjl-reward-viewport .yyjl-reward-stage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	padding: clamp(20px, 3.6vh, 40px) var(--yyjl-safe-x) clamp(26px, 4.4vh, 44px);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	gap: clamp(12px, 2vh, 24px);
+	overflow: visible;
+}
+
+/* --------------------------------------------------------------------------
+   1. 标题引导区（顶栏下方居中，极简克制）
+   -------------------------------------------------------------------------- */
+.yyjl-reward-viewport .yyjl-reward-header {
+	flex-shrink: 0;
+	width: min(948px, 100%);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: var(--yyjl-space-2);
+}
+
+.yyjl-reward-viewport .yyjl-reward-title {
+	font-family: var(--yyjl-font-display);
+	font-size: var(--yyjl-fs-title);
+	font-weight: 500;
+	line-height: 1.15;
+	letter-spacing: 0.12em;
+	text-indent: 0.12em;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-reward-viewport .yyjl-reward-subtitle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.05em;
+	line-height: 1.5;
+}
+
+.yyjl-reward-viewport .yyjl-reward-subtitle-dot {
+	color: var(--yyjl-text-muted);
+	opacity: 0.65;
+}
+
+.yyjl-reward-viewport .yyjl-reward-slot-num {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-reward-viewport .yyjl-reward-slot-num.is-full {
+	color: var(--yyjl-accent);
+}
+
+/* 精英 / Boss 额外战利品自动入库轻提示（仅存在遗物 / 战备道具 / 跨幕晶钻时显示） */
+.yyjl-reward-viewport .yyjl-reward-drops {
+	margin-top: 2px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 4px 12px;
+	background-color: var(--yyjl-surface-subtle);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-label {
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-sep {
+	width: 0;
+	height: 10px;
+	border-left: var(--yyjl-border-subtle);
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-item svg {
+	width: 12px;
+	height: 12px;
+	flex-shrink: 0;
+	color: var(--yyjl-accent);
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-term {
+	color: var(--yyjl-accent);
+	border-bottom: var(--yyjl-border-accent);
+	border-bottom-style: dashed;
+	padding-bottom: 1px;
+	cursor: help;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-term:hover,
+.yyjl-reward-viewport .yyjl-reward-drop-term.is-active {
+	color: var(--yyjl-accent-hover);
+	border-bottom-style: solid;
+	background-color: var(--yyjl-accent-subtle);
+}
+
+/* --------------------------------------------------------------------------
+   2. 中央三选一卡阵（绝对视觉焦点，预留顶部空间防上浮与菱形锚点裁切）
+   -------------------------------------------------------------------------- */
+.yyjl-reward-viewport .yyjl-reward-grid-wrap {
+	flex: 1;
+	min-height: 0;
+	width: min(948px, 100%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: visible;
+}
+
+.yyjl-reward-viewport .yyjl-reward-grid {
+	width: 100%;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(20px, 2.4vw, 32px);
+	/* 预留顶部空间：容纳选中态 translateY(-4px) 与顶部居中菱形锚点，严禁 overflow: hidden */
+	padding-top: 14px;
+	padding-bottom: 6px;
+	overflow: visible;
+}
+
+.yyjl-reward-viewport .yyjl-reward-grid.is-count-1 {
+	max-width: 312px;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.yyjl-reward-viewport .yyjl-reward-grid.is-count-2 {
+	max-width: 636px;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.yyjl-reward-viewport .yyjl-reward-empty {
+	width: 100%;
+	padding: var(--yyjl-space-6) var(--yyjl-space-5);
+	text-align: center;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.04em;
+}
+
+/* 单张竖版长卡片（严禁卡片套卡片、严禁发光阴影、严禁 overflow: hidden 切边） */
+.yyjl-reward-viewport .yyjl-reward-card {
+	position: relative;
+	height: clamp(354px, 53vh, 464px);
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	cursor: pointer;
+	overflow: visible;
+	transition:
+		transform var(--yyjl-dur-base) var(--yyjl-ease),
+		opacity var(--yyjl-dur-base) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card:hover {
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card:active {
+	background-color: var(--yyjl-surface-active);
+}
+
+/* 顶部居中极简菱形锚点（仅选中态浮现，无发光） */
+.yyjl-reward-viewport .yyjl-card-anchor {
+	position: absolute;
+	top: -6px;
+	left: 50%;
+	width: 11px;
+	height: 11px;
+	background-color: var(--yyjl-bg-base);
+	border: var(--yyjl-border-accent);
+	transform: translateX(-50%) rotate(45deg) scale(0.6);
+	opacity: 0;
+	pointer-events: none;
+	z-index: 3;
+	transition:
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-card-anchor::after {
+	content: "";
+	position: absolute;
+	inset: 2px;
+	background-color: var(--yyjl-accent);
+}
+
+/* 选中态：1px 强调色描边 + 顶部居中菱形锚点 + 轻微上浮 4px */
+.yyjl-reward-viewport .yyjl-reward-card.is-selected {
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-surface-hover);
+	transform: translateY(-4px);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-anchor {
+	opacity: 1;
+	transform: translateX(-50%) rotate(45deg) scale(1);
+}
+
+/* 当已有选中卡时，其余卡片略微降透明度突出焦点 */
+.yyjl-reward-viewport .yyjl-reward-grid.has-selection .yyjl-reward-card:not(.is-selected) {
+	opacity: 0.72;
+}
+
+.yyjl-reward-viewport .yyjl-reward-grid.has-selection .yyjl-reward-card:not(.is-selected):hover {
+	opacity: 0.92;
+}
+
+/* === 卡片分层 1：上部标题区（约占卡高 38%） === */
+.yyjl-reward-viewport .yyjl-card-head {
+	flex: 0 0 38%;
+	min-height: 152px;
+	padding: 16px 20px 14px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	background-color: var(--yyjl-surface-subtle);
+	border-radius: calc(var(--yyjl-radius-sm) - 1px) calc(var(--yyjl-radius-sm) - 1px) 0 0;
+	transition: background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-head {
+	background-color: var(--yyjl-accent-subtle);
+}
+
+/* 圆形来源徽章：直径 68px 实心圆框 + 4px 间距 + 1px 极细外装饰环（零发光阴影） */
+.yyjl-reward-viewport .yyjl-card-badge {
+	position: relative;
+	width: 78px;
+	height: 78px;
+	padding: 4px;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	border: var(--yyjl-border-hairline);
+	transition: border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge,
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-badge {
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-reward-viewport .yyjl-card-badge-core {
+	position: relative;
+	width: 68px;
+	height: 68px;
+	border-radius: 50%;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-subtle);
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge-core,
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-badge-core {
+	border: var(--yyjl-border-default);
+}
+
+/* 来源武将头像 / 装备卡牌图：默认施加轻微色调收束，悬停或选中恢复清晰通透 */
+.yyjl-reward-viewport .yyjl-card-badge-img {
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	object-position: 50% 20%;
+	filter: saturate(0.82) brightness(0.9);
+	transition:
+		filter var(--yyjl-dur-base) var(--yyjl-ease),
+		transform var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-card-badge-img.is-card {
+	object-position: 50% 72%;
+	transform: scale(1.18);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge-img,
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-badge-img {
+	filter: none;
+}
+
+/* 图片缺失或加载失败时的兜底：同等 68px 圆形哑光衬底内显示单色线性 SVG */
+.yyjl-reward-viewport .yyjl-card-badge-fallback {
+	display: none;
+	width: 30px;
+	height: 30px;
+	color: var(--yyjl-text-secondary);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-card-badge-fallback svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.yyjl-reward-viewport .yyjl-card-badge.is-fallback .yyjl-card-badge-img {
+	display: none;
+}
+
+.yyjl-reward-viewport .yyjl-card-badge.is-fallback .yyjl-card-badge-fallback {
+	display: block;
+}
+
+.yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge.is-fallback .yyjl-card-badge-fallback {
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-badge.is-fallback .yyjl-card-badge-fallback {
+	color: var(--yyjl-accent);
+}
+
+/* 居中大号卡名 */
+.yyjl-reward-viewport .yyjl-card-name {
+	font-family: var(--yyjl-font-display);
+	font-size: var(--yyjl-fs-xl);
+	font-weight: 500;
+	line-height: 1.25;
+	letter-spacing: 0.08em;
+	text-indent: 0.08em;
+	color: var(--yyjl-text-primary);
+	text-align: center;
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-name {
+	color: var(--yyjl-accent-hover);
+}
+
+/* 极克制稀有度几何菱形标：普通 1 枚弱灰 / 罕见 2 枚次级灰 / 稀有 2 枚强调色（严禁彩虹色） */
+.yyjl-reward-viewport .yyjl-rarity-marks {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	height: 10px;
+}
+
+.yyjl-reward-viewport .yyjl-rarity-diamond {
+	width: 5px;
+	height: 5px;
+	transform: rotate(45deg);
+	background-color: var(--yyjl-text-muted);
+}
+
+.yyjl-reward-viewport .yyjl-rarity-marks.is-uncommon .yyjl-rarity-diamond {
+	background-color: var(--yyjl-text-secondary);
+}
+
+.yyjl-reward-viewport .yyjl-rarity-marks.is-rare .yyjl-rarity-diamond {
+	background-color: var(--yyjl-accent);
+}
+
+/* === 卡片分层 2：中部正文区（约占卡高 50%） === */
+.yyjl-reward-viewport .yyjl-card-body {
+	flex: 1 1 50%;
+	min-height: 0;
+	padding: 20px 22px 16px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: var(--yyjl-space-3);
+}
+
+.yyjl-reward-viewport .yyjl-card-desc-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-right: 4px;
+	margin-right: -4px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--yyjl-text-muted) transparent;
+}
+
+.yyjl-reward-viewport .yyjl-card-desc-scroll::-webkit-scrollbar {
+	width: 3px;
+}
+
+.yyjl-reward-viewport .yyjl-card-desc-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.yyjl-reward-viewport .yyjl-card-desc-scroll::-webkit-scrollbar-thumb {
+	background-color: var(--yyjl-text-muted);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-reward-viewport .yyjl-card-desc {
+	font-size: var(--yyjl-fs-sm);
+	line-height: 1.85;
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+	text-align: left;
+}
+
+/* 附加提示（弱灰度小字置于正文底部） */
+.yyjl-reward-viewport .yyjl-card-note {
+	flex-shrink: 0;
+	padding-top: 10px;
+	border-top: var(--yyjl-border-hairline);
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.55;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.02em;
+}
+
+/* === 卡片分层 3：底部标签栏（约占卡高 12%） === */
+.yyjl-reward-viewport .yyjl-card-foot {
+	flex: 0 0 12%;
+	min-height: 38px;
+	padding: 0 16px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.yyjl-reward-viewport .yyjl-card-category {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.1em;
+	text-indent: 0.1em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-category {
+	color: var(--yyjl-text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   3. 底部操作栏（与三张卡总宽严格对齐，底部留足安全边距）
+   -------------------------------------------------------------------------- */
+.yyjl-reward-viewport .yyjl-reward-footer {
+	flex-shrink: 0;
+	width: min(948px, 100%);
+	padding-top: var(--yyjl-space-4);
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--yyjl-space-4);
+}
+
+.yyjl-reward-viewport .yyjl-footer-status {
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.5;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-reward-viewport .yyjl-footer-status-mark {
+	width: 5px;
+	height: 5px;
+	flex-shrink: 0;
+	transform: rotate(45deg);
+	background-color: var(--yyjl-text-muted);
+	transition: background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-footer-status.has-selection .yyjl-footer-status-mark {
+	background-color: var(--yyjl-accent);
+}
+
+.yyjl-reward-viewport .yyjl-footer-status-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yyjl-reward-viewport .yyjl-footer-status-strong {
+	color: var(--yyjl-text-primary);
+	font-weight: 500;
+}
+
+.yyjl-reward-viewport .yyjl-footer-status-warn {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-reward-viewport .yyjl-footer-actions {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--yyjl-space-3);
+}
+
+/* 低调 1px 描边次级按钮：跳过并返回地图 */
+.yyjl-reward-viewport .yyjl-secondary-btn {
+	height: 40px;
+	padding: 0 18px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: var(--yyjl-border-default);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.05em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-secondary-btn:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-strong);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-reward-viewport .yyjl-secondary-btn:active {
+	background-color: var(--yyjl-surface-active);
+}
+
+/* 唯一强调色主按钮：确认领取 →（未选中时清晰置灰禁用，选中后点亮） */
+.yyjl-reward-viewport .yyjl-primary-btn {
+	height: 40px;
+	padding: 0 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	border: 1px solid transparent;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-primary-btn svg {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	transition: transform var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-primary-btn:hover:not(:disabled) {
+	background-color: var(--yyjl-accent-hover);
+}
+
+.yyjl-reward-viewport .yyjl-primary-btn:hover:not(:disabled) svg {
+	transform: translateX(3px);
+}
+
+.yyjl-reward-viewport .yyjl-primary-btn:active:not(:disabled) {
+	background-color: var(--yyjl-accent-active);
+}
+
+.yyjl-reward-viewport .yyjl-primary-btn:disabled {
+	background-color: var(--yyjl-surface-subtle);
+	color: var(--yyjl-text-muted);
+	border: var(--yyjl-border-subtle);
+	cursor: not-allowed;
+	opacity: 0.72;
+}

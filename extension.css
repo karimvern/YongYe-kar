@@ -926,3 +926,128 @@
 .xinxchuxue-bleed-hit {
 	animation: xinxchuxue-hit-shake 0.24s linear;
 }
+
+/* =========================================
+   选将框底部留白修复（配合 source/versusPatch.js）
+   防止“选择座位（一二三四）”“选择身份（随机/地主/农民）”等 .add-setting
+   按钮紧贴选将框下边界或滚动到底部时被裁切遮挡。
+========================================= */
+#window #arena.choose-character > .dialog:not(.noupdate):not(.fullheight):not(.prompt) > .content-container > .content {
+	padding-bottom: 14px;
+	box-sizing: border-box;
+}
+#window #arena.choose-character > .dialog:not(.noupdate):not(.fullheight):not(.prompt) .add-setting {
+	margin-bottom: 2px;
+}
+
+/* =========================================
+   自由选将框：常用势力单行工具栏 + 更多势力折叠面板（配合 source/versusPatch.js）
+   使用 #window #arena 双ID压过十周年UI的 #arena.decadeUI > .dialog .tdnode { padding: 0 !important; }
+========================================= */
+#window #arena .dialog .yongye-group-toolbar {
+	margin-top: 4px !important;
+	line-height: 1.25;
+}
+#window #arena .dialog .yongye-group-toolbar > span:not(.tdnode) {
+	margin: 0 4px !important;
+}
+#window #arena .dialog .yongye-group-more-btn {
+	padding-left: 10px !important;
+	padding-right: 10px !important;
+	white-space: nowrap;
+}
+#window #arena .dialog .yongye-group-more-panel {
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	margin: 6px 10px 4px;
+	padding: 8px 6px;
+	max-height: 155px;
+	overflow-y: auto;
+	background: rgba(0, 0, 0, 0.36);
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: 8px;
+	box-sizing: border-box;
+}
+#window #arena .dialog .yongye-group-more-panel > .yongye-group-extra-item {
+	margin: 3px !important;
+	padding-left: 8px !important;
+	padding-right: 8px !important;
+	white-space: nowrap;
+}
+#window #arena .dialog.yongye-free-choose-dialog > .content-container > .content {
+	padding-bottom: 14px;
+	box-sizing: border-box;
+}
+
+/* =========================================
+   扩展设置页：可折叠彩色分栏（配合 source/config.js）
+========================================= */
+.menu.main > .menu-content > div > .right.pane > div > .config.yyzj-cfg-collapsed-item,
+.config.yyzj-cfg-collapsed-item {
+	display: none !important;
+}
+
+.yyzj-cfg-section {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 5px 10px 5px 9px;
+	margin: 4px 0 2px;
+	border-radius: 6px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-left: 3px solid var(--yyzj-sec-color, #f6c453);
+	background: linear-gradient(90deg, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.14));
+	cursor: pointer;
+	user-select: none;
+	transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+#window:not(.nopointer) .yyzj-cfg-section:hover {
+	background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.18));
+	border-color: rgba(255, 255, 255, 0.22);
+	border-left-color: var(--yyzj-sec-color, #f6c453);
+}
+
+.yyzj-cfg-section-arrow {
+	display: inline-block;
+	flex: 0 0 auto;
+	font-size: 0.78em;
+	line-height: 1;
+	color: var(--yyzj-sec-color, #f6c453) !important;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+	transition: transform 0.18s ease;
+}
+
+.yyzj-cfg-section-title {
+	flex: 0 0 auto;
+	font-size: 1.02em;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	color: var(--yyzj-sec-color, #f6c453) !important;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.35);
+}
+
+.yyzj-cfg-section-line {
+	flex: 1 1 auto;
+	height: 1px;
+	min-width: 16px;
+	background: linear-gradient(90deg, var(--yyzj-sec-color, #f6c453), transparent);
+	opacity: 0.45;
+	transition: opacity 0.16s ease;
+}
+
+.yyzj-cfg-section.is-collapsed .yyzj-cfg-section-line {
+	opacity: 0.25;
+}
+
+.yyzj-cfg-section-hint {
+	flex: 0 0 auto;
+	font-size: 0.76em;
+	color: var(--yyzj-sec-color, #f6c453) !important;
+	opacity: 0.82;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+	white-space: nowrap;
+}

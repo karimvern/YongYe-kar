@@ -2,6 +2,80 @@ import { lib, game, ui, get, ai, _status } from '../../../../../noname.js';
 
 export default {
     skill: {
+        //慈母护符（卡牌xinxcimuhufu的装备技能）
+        xinxcimuhufu_skill: {
+            equipSkill: true,
+            group: ["xinxcimuhufu_skill_hand", "xinxcimuhufu_skill_dying"],
+            subSkill: {
+                hand: {
+                    equipSkill: true,
+                    forced: true,
+                    trigger: {
+                        player: "loseAfter",
+                        global: ["equipAfter", "addJudgeAfter", "gainAfter", "loseAsyncAfter", "addToExpansionAfter"],
+                    },
+                    filter(event, player) {
+                        if (player.hasSkillTag("unequip2")) {
+                            return false;
+                        }
+                        if (!player.isDamaged() || player.countCards("h") >= player.maxHp) {
+                            return false;
+                        }
+                        const gained = event.getg?.(player)?.length || 0;
+                        const lost = event.getl?.(player)?.hs?.length || 0;
+                        if (gained === lost) {
+                            return false;
+                        }
+                        return !player.getRoundHistory("useSkill", evt => evt.skill === "xinxcimuhufu_skill_hand").length;
+                    },
+                    async content(event, trigger, player) {
+                        await player.recover(1);
+                    },
+                },
+                dying: {
+                    equipSkill: true,
+                    forced: true,
+                    trigger: {
+                        player: "dying",
+                    },
+                    filter(event, player) {
+                        if (player.hasSkillTag("unequip2")) {
+                            return false;
+                        }
+                        const damageEvt = event.getParent();
+                        if (
+                            damageEvt?.name === "damage" &&
+                            damageEvt.source?.hasSkillTag("unequip", false, {
+                                name: damageEvt.card ? damageEvt.card.name : null,
+                                target: player,
+                                card: damageEvt.card,
+                            })
+                        ) {
+                            return false;
+                        }
+                        if (!player.isDamaged()) {
+                            return false;
+                        }
+                        return !player.getRoundHistory("useSkill", evt => evt.skill === "xinxcimuhufu_skill_dying").length;
+                    },
+                    async content(event, trigger, player) {
+                        await player.recover(1);
+                    },
+                },
+            },
+        },
+        //神奇刀鞘（卡牌xinxshenqidaoqiao的装备技能）
+        xinxshenqidaoqiao_skill: {
+            equipSkill: true,
+            forced: true,
+            trigger: {
+                player: "xinxyingrenSwap",
+            },
+            async content(event, trigger, player) {
+                await player.draw(2);
+                await player.chooseToDiscard("he", true);
+            },
+        },
         //破军（卡牌xinxpojun的装备技能）
         xinxpojun_skill: {
             equipSkill: true,
@@ -16,7 +90,7 @@ export default {
             trigger: {
                 player: "useCard",
             },
-            //usable:1,
+            usable:1,
             filter(event, player) {
                 if (!event.targets || event.targets.length != 1) {
                     return false;
@@ -151,6 +225,272 @@ export default {
                 }
             },
         },
+        //残钢刃（卡牌xinxcangangren的装备技能）
+        xinxcangangren_skill: {
+            equipSkill: true,
+            forced: true,
+            trigger: {
+                player: "useCardToPlayer",
+            },
+            filter(event, player) {
+                return event.card?.name === "sha" && event.target?.isIn();
+            },
+            logTarget: "target",
+            async content(event, trigger, player) {
+                lib.skill._xinxchuxue.apply(trigger.target, player, "xinxcangangren_skill");
+            },
+        },
+        //乱莺剑（卡牌xinxluanyingjian的装备技能）
+        xinxluanyingjian_skill: {
+            equipSkill: true,
+            trigger: {
+                player: ["phaseUseBegin", "xinxyingrenSwitchMain"],
+            },
+            filter(event, player, name) {
+                if (name === "xinxyingrenSwitchMain") {
+                    return (event.vcard?.name || event.card?.name) === "xinxluanyingjian";
+                }
+                return true;
+            },
+            async cost(event, trigger, player) {
+                event.result = await player
+                    .chooseTarget(get.prompt("xinxluanyingjian_skill"), "令一名角色本轮受到的伤害+1")
+                    .set("ai", target => {
+                        const player = get.player();
+                        const att = -get.attitude(player, target);
+                        if (att <= 0) {
+                            return 0;
+                        }
+                        return att * (2 + 1 / Math.max(1, target.hp));
+                    })
+                    .forResult();
+            },
+            async content(event, trigger, player) {
+                const target = event.targets[0];
+                if (!target?.isIn()) {
+                    return;
+                }
+                target.addTempSkill("xinxluanyingjian_skill_effect", "roundStart");
+                target.addMark("xinxluanyingjian_skill_effect", 1, false);
+                game.log(target, "本轮受到的伤害+1");
+            },
+            subSkill: {
+                effect: {
+                    charlotte: true,
+                    mark: true,
+                    marktext: "莺",
+                    onremove: true,
+                    intro: {
+                        name: "乱莺剑",
+                        content(storage) {
+                            return `本轮受到的伤害+${storage || 0}`;
+                        },
+                    },
+                    trigger: {
+                        player: "damageBegin3",
+                    },
+                    forced: true,
+                    async content(event, trigger, player) {
+                       trigger.num += player.countMark(event.name);
+                    },
+                },
+            },
+        },
+        //亡命斩马刀（卡牌xinxzhanmadao的装备技能）
+        xinxzhanmadao_skill: {
+            equipSkill: true,
+            zhuanhuanji: true,
+            mark: true,
+            marktext: "☯",
+            init(player, skill) {
+                player.storage[skill] ??= false;
+                if (lib.skill.xinxzhuhun?.isShadowWeaponBlocked?.(player)) {
+                    player.unmarkSkill(skill);
+                    return;
+                }
+                player.markSkill(skill);
+                if (player.storage[skill]) {
+                    game.broadcastAll(
+                        (p, s) => {
+                            const mark = p.marks?.[s];
+                            if (mark?.firstChild) {
+                                mark.firstChild.reversed = 180;
+                                mark.firstChild.style.transform = "rotate(180deg)";
+                            }
+                        },
+                        player,
+                        skill
+                    );
+                }
+            },
+            intro: {
+                name: "亡命斩马刀",
+                content(storage, player) {
+                    const num = player.storage.xinxzhanmadao_maxHp || 0;
+                    return `转换技。你造成伤害后，${storage ? "阴：回复1点体力" : "阳：增加1点体力上限"}。<br>当前因此武器获得的体力上限：${num}`;
+                },
+            },
+            trigger: {
+                source: "damageSource",
+            },
+            forced: true,
+            locked: false,
+            async content(event, trigger, player) {
+                const isYin = Boolean(player.storage.xinxzhanmadao_skill);
+                player.changeZhuanhuanji("xinxzhanmadao_skill");
+                if (!isYin) {
+                    const next = await player.gainMaxHp(1);
+                    if (next?.changedMaxHp > 0) {
+                        player.storage.xinxzhanmadao_maxHp = (player.storage.xinxzhanmadao_maxHp || 0) + next.changedMaxHp;
+                        player.markSkill("xinxzhanmadao_skill");
+                    }
+                } else if (player.isDamaged()) {
+                    await player.recover(1);
+                }
+            },
+            subSkill: {
+                lose: {
+                    audio: "xinxzhanmadao_skill",
+                    forced: true,
+                    locked: false,
+                    charlotte: true,
+                    equipSkill: true,
+                    trigger: {
+                        player: "loseAfter",
+                        global: "loseAsyncAfter",
+                    },
+                    getIndex(event, player) {
+                        if (event.type !== "discard") {
+                            return [];
+                        }
+                        const evt = event.getl(player);
+                        if (!evt?.es?.length) {
+                            return [];
+                        }
+                        const lostCards = [];
+                        evt.es.forEach(card => {
+                            const VEquip = evt.vcard_map.get(card);
+                            if (VEquip?.name === "xinxzhanmadao" && VEquip._xinxzhanmadaoDiscardEvent === event) {
+                                lostCards.add(VEquip);
+                            }
+                        });
+                        return lostCards;
+                    },
+                    filter(event, player, name, card) {
+                        if (!card || card.name !== "xinxzhanmadao") {
+                            return false;
+                        }
+                        return (player.storage.xinxzhanmadao_maxHp || 0) > 0;
+                    },
+                    async content(event, trigger, player) {
+                        const num = player.storage.xinxzhanmadao_maxHp || 0;
+                        if (num <= 0) {
+                            return;
+                        }
+                        player.storage.xinxzhanmadao_maxHp = 0;
+                        let target = null;
+                        if (game.hasPlayer(current => current !== player)) {
+                            const { bool, targets } = await player
+                                .chooseTarget(
+                                    `亡命斩马刀：选择一名其他角色，令你与其各失去${get.cnNumber(num)}点体力上限`,
+                                    lib.filter.notMe,
+                                    true
+                                )
+                                .set("ai", target => {
+                                    const player = get.player();
+                                    const num = get.event().num;
+                                    return -get.attitude(player, target) * (target.maxHp <= num ? 3 : 1);
+                                })
+                                .set("num", num)
+                                .forResult();
+                            if (bool && targets?.length) {
+                                target = targets[0];
+                            }
+                        }
+                        if (target) {
+                            player.line(target, "fire");
+                        }
+                        await player.loseMaxHp(num);
+                        if (target?.isIn()) {
+                            await target.loseMaxHp(num);
+                        }
+                    },
+                },
+            },
+        },
+        //月茧庇佑
+        xinxyuejianbiyou_effect: {
+            charlotte: true,
+            forced: true,
+            trigger: {
+                player: "damageBegin4",
+            },
+            filter(event, player) {
+              return event.num > 0;
+            },
+            logTarget: "player",
+            mark: true,
+            marktext: "🦋",
+            intro: {
+                name:'月茧庇佑',
+                content: "防止你下次受到的伤害",
+            },
+            async content(event, trigger, player) {
+                game.playAudio("../extension/永夜之境/audio/card", 'xinxyuejianbiyou' + [get.rand(1, 2)] + '.mp3');
+                let color = get.groupnature(player.group, "raw");
+                player.$fullscreenpop("破茧而生", color);
+                player.removeSkill(event.name);
+                trigger.cancel();
+            },
+            ai: {
+                filterDamage: true,
+                skillTagFilter(player, tag, arg) {
+                    if (tag === "filterDamage") {
+                      return true;
+                    }
+                  },
+            },
+            /* mark: true,
+            marktext: "🦋",
+            intro: {
+                name: "月茧",
+                markcount(storage, player) {
+                    return (storage || 0).toString();
+                },
+                content(storage, player) {
+                    return "使用的下" + (storage || 0).toString() + `张${get.poptip('xinx_jishipai')}将被附加${get.poptip('xinx_jiyi')}效果`;
+                },
+            },
+            charlotte: true,
+            onremove: true,
+            trigger: {
+                player: "useCardAfter",
+            },
+            filter(event, player) {
+                if (get.info(event.card)?.xinx_jiyi || get.name(event.card) == 'xinxyuejianbiyou') {
+                    return false;
+                }
+                return player.countMark("xinxyuejianbiyou_effect") > 0 && event.cards && event.cards.length > 0 && ['basic', 'trick'].includes(get.type(event.card));
+            },
+            forced: true,
+            popup: false,
+            firstDo: true,
+            async content(event, trigger, player) {
+                const cards = trigger.cards;
+                //player.addGaintag(cards, "eternal_xinx_jiyi_tag");
+                for (const card of cards) {
+                    card.xinx_jiyi = true;
+                    if (card.addGaintag) {
+                        card.addGaintag('eternal_xinx_jiyi_tag');
+                    }
+                }
+                game.log(cards, '被附上【记忆】效果');
+                await player.removeMark("xinxyuejianbiyou_effect", 1, false);
+                if (player.countMark("xinxyuejianbiyou_effect") < 1) {
+                    await player.removeSkill("xinxyuejianbiyou_effect");
+                }
+            }, */
+        },
     },
     card: {
         xinxcuixin_card: {
@@ -177,9 +517,104 @@ export default {
                 result: { target: 1 },
             },
         },
+        xinxciguhundun:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "club",
+            type: "equip",
+            subtype: "equip1",
+            skills: ["xinxciguhundun_skill"],
+            image: 'ext:永夜之境/image/card/xinxciguhundun.png',
+            distance: {
+                attackFrom: -2,
+            },
+            ai: {
+                equipValue: 6,
+                basic: {
+                    equipValue: 3.5,
+                },
+            },
+        },
+        xinxcanporongqi:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "club",
+            type: "equip",
+            subtype: "equip5",
+            skills: ["xinxcanporongqi_skill"],
+            image: 'ext:永夜之境/image/card/xinxcanporongqi.png',
+            ai: {
+                equipValue: 6,
+                basic: {
+                    equipValue: 4,
+                },
+            },
+        },
+        xinxgujiacanpian:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "spade",
+            type: "equip",
+			subtype: "equip2",
+			skills: ["xinxgujiacanpian_skill"],
+            image: 'ext:永夜之境/image/card/xinxgujiacanpian.png',
+			ai: {
+				basic: {
+					equipValue: 8,
+				},
+			},
+        },
+        xinxheimoshang:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "club",
+            type: "equip",
+            subtype: "equip1",
+            skills: ["xinxheimoshang_skill"],
+            image: 'ext:永夜之境/image/card/xinxheimoshang.png',
+            distance: {
+                attackFrom: -2,
+            },
+            ai: {
+                equipValue: 6,
+                basic: {
+                    equipValue: 3.5,
+                },
+            },
+        },
+        xinxshenqidaoqiao: {
+            fullimage: true,
+            fullface: true,
+            cardcolor: "club",
+            type: "equip",
+            subtype: "equip5",
+            skills: ["xinxshenqidaoqiao_skill"],
+            image: 'ext:永夜之境/image/card/xinxshenqidiaoqiao.png',
+            ai: {
+                equipValue: 6,
+                basic: {
+                    equipValue: 4,
+                },
+            },
+        },
+        xinxcimuhufu:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "spade",
+            type: "equip",
+			subtype: "equip2",
+			skills: ["xinxcimuhufu_skill"],
+            image: 'ext:永夜之境/image/card/xinxcimuhufu.png',
+			ai: {
+				basic: {
+					equipValue: 8,
+				},
+			},
+        },
         xinxpojun: {
             fullimage: true,
             fullface: true,
+            cardcolor: "club",
             type: "equip",
             subtype: "equip1",
             skills: ["xinxpojun_skill"],
@@ -191,6 +626,76 @@ export default {
                 equipValue: 6,
                 basic: {
                     equipValue: 3.5,
+                },
+            },
+        },
+        xinxluanyingjian:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "spade",
+            type: "equip",
+            subtype: "equip1",
+            skills: ["xinxluanyingjian_skill"],
+            image: 'ext:永夜之境/image/card/xinxluanyingjian.png',
+            distance: {
+                attackFrom: -1,
+            },
+            ai: {
+                equipValue: 6,
+                basic: {
+                    equipValue: 3.5,
+                },
+            },
+        },
+        xinxzhanmadao:{
+            fullimage: true,
+            fullface: true,
+            type: "equip",
+            cardcolor: "heart",
+            subtype: "equip1",
+            skills: ["xinxzhanmadao_skill"],
+            image: 'ext:永夜之境/image/card/xinxzhanmadao.png',
+            loseDelay: false,
+            async onLose(event, trigger, player) {
+                const isSub = Boolean(event.card?.storage?.xinxyingren_sub);
+                if (!player.countVCards("e", v => v.name === "xinxzhanmadao" && !v.storage?.xinxyingren_sub)) {
+                    player.unmarkSkill("xinxzhanmadao_skill");
+                }
+                if (isSub || lib.skill.xinxzhuhun?.isShadowWeaponBlocked?.(player)) {
+                    return;
+                }
+                const loseEvt = event.getParent("lose");
+                const loseAsyncEvt = event.getParent("loseAsync");
+                if (loseEvt?.type === "discard" || loseAsyncEvt?.type === "discard") {
+                    event.card._xinxzhanmadaoDiscardEvent = loseAsyncEvt || loseEvt;
+                    player.addTempSkill("xinxzhanmadao_skill_lose");
+                }
+            },
+            distance: {
+                attackFrom: -1,
+            },
+            ai: {
+                equipValue: 3,
+                basic: {
+                    equipValue: 3,
+                },
+            },
+        },
+        xinxcangangren:{
+            fullimage: true,
+            fullface: true,
+            cardcolor: "diamond",
+            type: "equip",
+            subtype: "equip1",
+            skills: ["xinxcangangren_skill"],
+            image: 'ext:永夜之境/image/card/xinxcangangren.png',
+            distance: {
+                attackFrom: -1,
+            },
+            ai: {
+                equipValue: 5,
+                basic: {
+                    equipValue: 3,
                 },
             },
         },
@@ -1121,90 +1626,109 @@ export default {
             },
             modTarget: true,
             async content(event, trigger, player) {
-                var player = event.target;
-                const cards = event.cards;
-                game.playAudio("../extension/永夜之境/audio/", 'xinxyilian' + [12, 13, 14, 15].randomGet() + '.mp3');
-                if (player.storage.xinxruwosuoshu_use) {
-                    player.draw(2);
-                }
-                else {
-                    player.storage.xinxruwosuoshu_use = true;
-                    player.addSkill('xinxyilian_phase');
-                    if (!player.storage.xinxyilian_phaseList) {
-                        player.storage.xinxyilian_phaseList = ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"];
-                    }
-                    let myPhases = player.storage.xinxyilian_phaseList.slice();
-                    //let copyPhases = myPhases.slice(1,5);
-                    let copyPhases = ["phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard"];
-                    let copyPool = [];
-                    let seen = new Set();
-                    copyPhases.forEach(p => {
-                        if (!seen.has(p)) {
-                            seen.add(p);
-                            copyPool.push(['', '', p]);
-                        }
-                    });
+                const target = event.target;
+                game.trySkillAudio("xinxyilian", target, true, false, null, [get.rand(12, 15)]);
+                if (target.storage.xinxruwosuoshu_use) {
+                    await target.draw(2);
+                } else {
+                    const defaultPhases = ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"];
+                    const syncPhaseList = (p, list) => {
+                        const nextList = list.slice();
+                        game.broadcastAll(
+                            (who, phases) => {
+                                who.storage.xinxyilian_phaseList = phases;
+                            },
+                            p,
+                            nextList
+                        );
+                        p.syncStorage("xinxyilian_phaseList");
+                        p.markSkill("xinxyilian_phase");
+                    };
 
-                    const moveResultMe = await player.chooseToMove('漪涟：从上方拖入一个阶段至下方区域并重排顺序', true)
-                        .set('list', [
-                            ['可复制阶段 (拖动或点击其移动)', [copyPool, 'vcard']],
-                            ['你的阶段顺序 (拖动可调整)', [myPhases.map(i => ['', '', i]), 'vcard']]
+                    target.storage.xinxruwosuoshu_use = true;
+                    target.addSkill("xinxyilian_phase");
+                    if (!Array.isArray(target.storage.xinxyilian_phaseList)) {
+                        syncPhaseList(target, defaultPhases);
+                    }
+                    const myPhases = target.storage.xinxyilian_phaseList.slice();
+                    const copyPhases = ["phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard"];
+                    const copyPool = [...new Set(copyPhases)].map(p => ["", "", p, "", "copy"]);
+                    const ownList = myPhases.map(p => ["", "", p, "", "own"]);
+
+                    const moveResultMe = await target
+                        .chooseToMove("漪涟：从上方拖入一个阶段至下方区域并重排顺序", true)
+                        .set("list", [
+                            ["可复制阶段 (拖动或点击其移动)", [copyPool, "vcard"]],
+                            ["你的阶段顺序 (拖动可调整)", [ownList, "vcard"]],
                         ])
-                        .set('filterMove', (from, to) => {
-                            // 限制：只能从区域 0 移到 区域 1，或者在 区域 1 内部调整
-                            // 禁止将下方阶段移回上方池子
-                            if (from == 1 && to == 0) return false;
-                            return true;
-                        })
-                        .set('filterOk', (moved) => {
-                            // 判定条件：下方区域的阶段数量必须比原来多一个（即完成了一次复制）
-                            return moved[1].length == myPhases.length + 1;
-                        })
-                        .set('processAI', function () {
-                            let pool = copyPool.map(i => i[2]);
-                            let current = myPhases.slice();
-                            // 1. AI 决定复制哪一个
-                            let drawCount = current.filter(p => p == 'phaseDraw').length;
-                            let useCount = current.filter(p => p == 'phaseUse').length;
-                            let toCopy = 'phaseDraw';
-                            if (drawCount > 2 && useCount < 2 && pool.includes('phaseUse')) {
-                                toCopy = 'phaseUse';
-                            } else if (!pool.includes('phaseDraw')) {
-                                toCopy = pool[0];
+                        .set("origLength", myPhases.length)
+                        .set("filterMove", (from, to, moved) => {
+                            if (typeof to === "number") {
+                                if (to === 0) {
+                                    // 禁止将原有阶段移回池子，但允许退回已拖入的复制阶段
+                                    return from.link?.[4] === "copy";
+                                }
+                                if (to === 1 && moved[0].includes(from.link)) {
+                                    // 最多从上方池子拖入一个复制阶段
+                                    return !moved[1].some(item => item[4] === "copy");
+                                }
+                                return true;
                             }
-                            current.push(toCopy);
-                            // 2. AI 决定重排顺序 (双摸一出)
-                            let draws = current.filter(p => p == "phaseDraw");
-                            let uses = current.filter(p => p == "phaseUse");
-                            let others = current.filter(p => p != "phaseDraw" && p != "phaseUse");
-                            let final = [];
+                            // 同区域内自由交换；跨区域仅允许复制阶段之间互换（方便反悔更换）
+                            if (from.parentElement === to.parentElement) {
+                                return true;
+                            }
+                            return from.link?.[4] === "copy" && to.link?.[4] === "copy";
+                        })
+                        .set("filterOk", moved => {
+                            const { origLength } = get.event();
+                            return (
+                                moved[1].length === origLength + 1 &&
+                                moved[1].filter(item => item[4] === "copy").length === 1 &&
+                                !moved[0].some(item => item[4] === "own")
+                            );
+                        })
+                        .set("processAI", list => {
+                            const pool = list[0][1][0].map(i => i[2]);
+                            const current = list[1][1][0].map(i => i[2]);
+                            const onlyDrawAndUse = current.length > 0 && current.every(p => p === "phaseDraw" || p === "phaseUse");
+                            const drawCount = current.filter(p => p === "phaseDraw").length;
+                            const useCount = current.filter(p => p === "phaseUse").length;
+                            let toCopy = "phaseDraw";
+                            if (onlyDrawAndUse && pool.includes("phaseDraw")) {
+                                toCopy = "phaseDraw";
+                            } else if (drawCount > 2 && useCount < 2 && pool.includes("phaseUse")) {
+                                toCopy = "phaseUse";
+                            } else if (!pool.includes("phaseDraw")) {
+                                toCopy = pool.includes("phaseUse") ? "phaseUse" : pool[0];
+                            }
+                            const remainingPool = pool.filter(p => p !== toCopy).map(p => ["", "", p, "", "copy"]);
+                            const nextList = [...current.map(p => ["", "", p, "", "own"]), ["", "", toCopy, "", "copy"]];
+                            // AI 重排顺序（双摸一出）
+                            const draws = nextList.filter(i => i[2] === "phaseDraw");
+                            const uses = nextList.filter(i => i[2] === "phaseUse");
+                            const others = nextList.filter(i => i[2] !== "phaseDraw" && i[2] !== "phaseUse");
+                            const final = [];
                             while (draws.length > 0 || uses.length > 0) {
-                                for (let i = 0; i < 2; i++) { if (draws.length > 0) final.push(draws.shift()); }
+                                for (let i = 0; i < 2; i++) {
+                                    if (draws.length > 0) final.push(draws.shift());
+                                }
                                 if (uses.length > 0) final.push(uses.shift());
                             }
-                            let resultList = final.concat(others);
-                            // 返回结果格式：[ [区域0剩余内容], [区域1新排布内容] ]
-                            return [[], resultList.map(i => ['', '', i])];
+                            return [remainingPool, final.concat(others)];
                         })
                         .forResult();
 
-                    if (moveResultMe.bool) {
-                        player.storage.xinxyilian_phaseList = moveResultMe.moved[1].map(i => i[2]);
-                        game.log(player, '重排了阶段序列，当前为：', '#y' + player.storage.xinxyilian_phaseList.map(p => get.translation(p)).join(' → '));
+                    const nextMyPhases = moveResultMe?.bool ? moveResultMe.moved[1].map(i => i[2]) : myPhases;
+                    if (lib.skill.xinxyilian?.setPhaseList) {
+                        lib.skill.xinxyilian.setPhaseList(target, nextMyPhases);
                     } else {
-                        player.storage.xinxyilian_phaseList = myPhases;
-                    }
-                    // 实时更新当前回合的阶段列表
-                    if (_status.event.name == 'phase' && _status.event.player == player) {
-                        _status.event.phaseList = player.storage.xinxyilian_phaseList.slice();
-                    }
-
-                    let turnEvent = _status.event.getParent('phase');
-                    // 2. 如果找到了当前玩家的回合事件（说明技能是在自己回合内发动的）
-                    if (turnEvent && turnEvent.player == player) {
-                        // 强行覆盖当前回合剩下的阶段列表
-                        turnEvent.phaseList = player.storage.xinxyilian_phaseList.slice();
-                        game.log(player, '已即时更新本回合阶段顺序');
+                        syncPhaseList(target, nextMyPhases);
+                        const turnEvent = event.getParent("phase", true);
+                        if (turnEvent && turnEvent.player === target) {
+                            turnEvent.phaseList = target.storage.xinxyilian_phaseList.slice();
+                            game.log(target, "已即时更新本回合阶段顺序");
+                        }
                     }
                 }
             },
@@ -1296,14 +1820,14 @@ export default {
                         return get.player().getUseValue(cardx);
                     })
                     .forResult();
-                if (next.bool) {
+                if (next.bool && next.links?.length) {
                     let realCards = next.links.filter(l => !Array.isArray(l));
                     let vCardInfo = next.links.find(l => Array.isArray(l));
                     allCards.removeArray(realCards);
                     let cardToUse = get.autoViewAs({ name: vCardInfo[2], nature: vCardInfo[3] }, realCards);
-                    if (player.hasUseTarget(cardToUse)) {
+                    if (player.hasUseTarget(cardToUse, true, false)) {
                         game.playAudio("../extension/永夜之境/audio/", 'xinxjiegou' + [get.rand(5, 6)] + '.mp3');
-                        await player.chooseUseTarget(cardToUse, true, realCards);
+                        await player.chooseUseTarget(cardToUse, true, false, realCards);
                     }
                 }
                 cards.forEach(card => {
@@ -1510,16 +2034,17 @@ export default {
             modTarget: true,
             async content(event, trigger, player) {
                 game.playAudio("../extension/永夜之境/audio/card", 'xinxyuejianbiyou' + [get.rand(1, 2)] + '.mp3');
-                player.$fullscreenpop("破茧而生", "key");
                 const target = event.target;
-                if (target.hasSkill('xinxyuejianbiyou_effect')) {
+                /* if (target.hasSkill('xinxyuejianbiyou_effect')) {
                     await target.removeSkill('xinxyuejianbiyou_effect');
                     await target.addSkill('xinxyuejianbiyou_effect');
                     await target.addMark('xinxyuejianbiyou_effect', 5, false);
                 } else {
                     target.addSkill('xinxyuejianbiyou_effect');
                     await target.addMark('xinxyuejianbiyou_effect', 5, false);
-                }
+                } */
+                await target.draw();
+                await target.addSkill('xinxyuejianbiyou_effect');
             },
             basic: {
                 order: (card, player) => {
@@ -1567,9 +2092,9 @@ export default {
                         const control = await player.chooseControl("手牌区", "装备区", "判定区", true).set("ai", function () {
                             const target2 = get.event().target;
                             if (target2.countCards("h") > target2.countCards("e")) {
-                                return 0;
+                                return "手牌区";
                             }
-                            return 1;
+                            return "装备区";
                         }).set("target", target).set("prompt", `获得${get.translation(target)}一个区域的所有牌`).forResult();
                         const choice = {
                             手牌区: "h",
@@ -1610,19 +2135,37 @@ export default {
             type: "basic",
             fullimage: true,
             fullface: true,
-
         },
     },
     translate: {
         xinxpojun: '破军',
         xinxpojun_skill: "破军",
-        xinxpojun_info: `你使用伤害牌指定唯一目标时，可以朝目标移动一个座次（相邻则不移动），然后若你与其相邻，此牌额外结算一次，其后移一个座次（无法移至一号位）。然后若其座次处于末尾，此牌无法被响应。`,
+        xinxpojun_info: `每回合限一次，你使用伤害牌指定唯一目标时，可以朝目标移动一个座次（相邻则不移动），然后若你与其相邻，此牌额外结算一次，其后移一个座次（无法移至一号位）。然后若其座次处于末尾，此牌无法被响应。`,
+        xinxcangangren: '残钢刃',
+        xinxcangangren_skill: '残钢刃',
+        xinxcangangren_info: `锁定技，你使用【杀】指定目标时，令其${get.poptip('xinx_chuxue')}。`,
+        xinxluanyingjian: '乱莺剑',
+        xinxluanyingjian_skill: '乱莺剑',
+        xinxluanyingjian_skill_effect: '乱莺剑',
+        xinxluanyingjian_info: `出牌阶段开始时或将主武器切换至此武器时，你可以令一名角色本轮受到的伤害+1。`,
+        xinxzhanmadao: '亡命斩马刀',
+        xinxzhanmadao_skill: '亡命斩马刀',
+        xinxzhanmadao_info: `转换技，你造成伤害后，阳：增加1点体力上限；阴：回复1点体力。你因弃置失去此牌后，令你与一名其他角色各失去X点体力上限（X为你因此武器获得的体力上限）。`,
+        xinxcimuhufu: '慈母护符',
+        xinxcimuhufu_skill: '慈母护符',
+        xinxcimuhufu_skill_hand: '慈母护符',
+        xinxcimuhufu_skill_dying: '慈母护符',
+        xinxcimuhufu_info: `每轮各限一次。当你的手牌数变化后，若小于体力上限/当你进入濒死时，你回复1点体力。`,
+        xinxshenqidaoqiao: '神奇刀鞘',
+        xinxshenqidaoqiao_skill: '神奇刀鞘',
+        xinxshenqidaoqiao_info: `当你切换主副武器时，你摸两张牌并弃置一张牌。`,
         dabaozha: '大爆炸',
         dabaozha_info: `出牌阶段，对一名其他角色使用。根据你本局游戏使用此牌的次数：①其将武将牌翻至背面；②你获得其一个区域的所有牌；③及以上，你杀死其。`,
         xinxcuixin_card: '刃',
         xinxcuixin_card_info: `无效果，不计入手牌上限。`,
         xinxyuejianbiyou: '月茧庇佑',
-        xinxyuejianbiyou_info: `${get.poptip('xinx_consume')}。出牌阶段，对自己使用。你使用的下五张非${get.poptip('xinx_jiyi')}标签的${get.poptip('xinx_jishipai')}结算后，为此实体牌附加可主动使用的记忆效果。`,
+        xinxyuejianbiyou_info: `${get.poptip('xinx_consume')}。出牌阶段，对自己使用。防止你下次受到的伤害并摸一张牌。`,
+        //xinxyuejianbiyou_info: `${get.poptip('xinx_consume')}。出牌阶段，对自己使用。你使用的下五张非${get.poptip('xinx_jiyi')}标签的${get.poptip('xinx_jishipai')}结算后，为此实体牌附加可主动使用的记忆效果。`,
         jinhuanren: '金焕刃',
         jinhuanren_info: "①每轮开始时，你视为使用一张无距离限制的【杀】。②当此牌离开你的装备区时，销毁之。",
         //qianjungongjin: '千军共进',

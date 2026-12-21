@@ -48,18 +48,58 @@ function playMvpVoice(player) {
         console.warn('MVP语音播放失败', e);
     }
 }
-//武将立绘：优先千幻聆音皮肤，没有就用本体/扩展立绘
+//当前形态id：多形态武将（characterSubstitute，如xinx_aha）changeSkin后记录在player.skin中
+function getFormName(player, index) {
+    const key = index == 2 ? 'name2' : 'name';
+    return (player.skin && player.skin[key]) || player[key] || player.name1;
+}
+//按形态设置背景：形态id通常不在lib.character中，临时注册后交给setBackground解析（皮肤/立绘/扩展图都能用）
+function setFormBackground(node, baseName, formName) {
+    if (!node || !formName) return;
+    const subEntry = (lib.characterSubstitute[baseName] || []).find(entry => entry[0] == formName);
+    const info = lib.character[formName];
+    const needTemp = subEntry && (!info || (!info.img && !(info.trashBin || []).length));
+    if (needTemp) lib.character[formName] = get.convertedCharacter(['', '', 0, [], subEntry[1] || []]);
+    try {
+        const directImg = !lib.config.skin?.[formName] && lib.character[formName]?.img;
+        if (directImg) node.setBackgroundImage(directImg);
+        else node.setBackground(formName, 'character');
+        //setBackgroundImage 不会设置 backgroundSize / backgroundPosition，统一按 cover + 顶部居中对齐本体头像裁切
+        node.style.backgroundSize = 'cover';
+        node.style.backgroundRepeat = 'no-repeat';
+        node.style.backgroundPosition = 'center top';
+    } finally {
+        if (needTemp) delete lib.character[formName];
+    }
+}
+//立绘下方的皮肤名：优先当前形态的皮肤，其次形态名/经典形象
+function getFormSkinLabel(player, formName) {
+    const saved = lib.config.skin?.[formName] || lib.config.skin?.[player.name1];
+    if (Array.isArray(saved) && saved[0]) return saved[0].replace(/\.[^.]+$/, '');
+    if (formName && formName != player.name1) {
+        const trans = lib.translate[formName];
+        if (typeof trans == 'string' && trans != formName) return get.plainText(trans);
+        return '特殊形态';
+    }
+    return '经典形象';
+}
+//武将立绘：优先当前形态的皮肤，没有就用本体/扩展立绘
 function loadPortrait(bg, player) {
-    const skin = (typeof game.qhly_getSkin == 'function' && game.qhly_getSkin(player.name1)) || `${player.name1}.jpg`;
+    const base = player.name1;
+    const form = getFormName(player);
+    const formSkin = lib.config.skin?.[form];
+    const baseSkin = lib.config.skin?.[base];
+    const skinName = formSkin?.[0] || baseSkin?.[0] || '';
+    const skin = (typeof game.qhly_getSkin == 'function' && (game.qhly_getSkin(form) || game.qhly_getSkin(base))) || skinName || `${base}.jpg`;
     const apply = img => {
         bg.style.backgroundSize = 'cover';
         bg.style.backgroundRepeat = 'no-repeat';
-        bg.style.backgroundPosition = 'center center';
+        bg.style.backgroundPosition = img.width > img.height ? 'center center' : 'center top';
         if (img.width > img.height) {
             bg.style.width = '667px';
             bg.style.left = '45%';
         }
-        bg.style.backgroundImage = `url(${img.src})`;
+        bg.style.backgroundImage = `url("${img.src}")`;
     };
     const tryLoad = (url, onFail) => {
         const img = new Image();
@@ -71,9 +111,37 @@ function loadPortrait(bg, player) {
         };
         img.src = url;
     };
-    tryLoad(`${lib.assetURL}extension/千幻聆音/sanguoyuanhua/${player.name1}/${skin}`, () =>
-        tryLoad(`${lib.assetURL}extension/千幻聆音/sanguoskin/${player.name1}/${skin}`, () => bg.setBackground(player.name1, 'character')),
-    );
+    const toUrl = src => (/^(https?:|blob:|data:)/.test(src) ? src : lib.assetURL + src);
+    //候选立绘：已装备皮肤 -> 皮肤目录下按形态拆分的图 -> 千幻聆音 -> 本体/扩展立绘
+    const candidates = [];
+    const stripExt = name => {
+        const dot = name.lastIndexOf('.');
+        return [dot > 0 ? name.slice(0, dot) : name, dot > 0 ? name.slice(dot + 1) : 'jpg'];
+    };
+    if (formSkin?.[1] && !formSkin[1].startsWith('db:')) candidates.push(formSkin[1]);
+    const [fold, ext] = stripExt(skinName || skin);
+    if (form != base) {
+        //皮肤文件按 <皮肤目录>/<皮肤名去后缀>/<形态名>.<后缀> 存放（参考applySkinSelection）
+        const baseSrc = baseSkin?.[1];
+        if (baseSrc && !baseSrc.startsWith('db:') && baseSrc.includes('/')) {
+            const dirBase = baseSrc.slice(0, baseSrc.lastIndexOf('/'));
+            candidates.push(`${dirBase}/${fold}/${form}.${ext}`);
+        }
+    }
+    for (const dir of ['sanguoyuanhua', 'sanguoskin']) {
+        if (form != base) candidates.push(`extension/千幻聆音/${dir}/${base}/${fold}/${form}.${ext}`);
+        candidates.push(`extension/千幻聆音/${dir}/${base}/${skin}`);
+    }
+    const directImg = !formSkin && lib.character[form]?.img;
+    if (directImg && !directImg.startsWith('db:')) candidates.push(directImg);
+    const next = index => {
+        if (index >= candidates.length) {
+            setFormBackground(bg, base, form);
+            return;
+        }
+        tryLoad(toUrl(candidates[index]), () => next(index + 1));
+    };
+    next(0);
 }
 //查看手牌（自带弹窗，层级高于MVP页面；不用game.openCardsDialog以免层级低于本页）
 function openHandCards(player) {
@@ -94,14 +162,13 @@ function openMvp(player, callback) {
     const portrait = ui.create.div('.mvpPlayerBg', bg);
     loadPortrait(portrait, player);
 
-    //稀有度角标
+    //稀有度角标（形态没有稀有度，取本体）
     const rarity = (typeof game.getRarity == 'function' && game.getRarity(player.name1)) || 'junk';
     const level = ui.create.div('.skinLevel', portrait);
     level.style.backgroundImage = `url("${lib.assetURL}${MVP_DIR}/level/dc_${rarity}.png")`;
 
     //皮肤名*武将名
-    const skinName = (lib.config.skin?.[player.name1]?.[0] || '').replace(/\.[^.]+$/, '') || '经典形象';
-    ui.create.div('.name', `${skinName}*${get.slimName(player.name1)}`, portrait);
+    ui.create.div('.name', `${getFormSkinLabel(player, getFormName(player))}*${get.slimName(player.name1)}`, portrait);
     ui.create.div('.bestBg', portrait); //全场最佳
 
     //玩家信息条
@@ -146,8 +213,9 @@ function openOverDialog(winners, losers) {
         const identity = ui.create.div('.identityBg', node);
         identity.style.backgroundImage = `url("${lib.assetURL}${MVP_DIR}/identity/${player.identity}.png")`;
 
-        ui.create.div('.mvpTouxiang', node).setBackground(player.name1, 'character');
-        if (player.name2) ui.create.div('.mvpTouxiang2', node).setBackground(player.name2, 'character');
+        //头像同样取当前形态，避免多形态武将显示成默认形态
+        setFormBackground(ui.create.div('.mvpTouxiang', node), player.name1, getFormName(player));
+        if (player.name2) setFormBackground(ui.create.div('.mvpTouxiang2', node), player.name2, getFormName(player, 2));
 
         const name = get.slimName(player.name1);
         const name2 = player.name2 ? get.slimName(player.name2) : '';
