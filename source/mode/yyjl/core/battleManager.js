@@ -6,11 +6,23 @@
  * - 胜负拦截、战后自动微回血与混合 3 选 1 奖励结算
  */
 
-import { buildEncounterConfig } from '../data/enemies.js';
-import { rollRewardBoons, getCharacterNativeSkills } from '../data/boons.js';
-import { rollRandomRelic } from '../data/relics.js';
+import { buildEncounterConfig, getBattleBountyDef } from '../data/enemies.js';
+import { rollSkillOffers, rollZhanfaOffers, getCharacterNativeSkills } from '../data/boons.js';
+import { rollRandomRelic, rollBossRelicChoices } from '../data/relics.js';
 import { rollRandomSupply } from '../data/supplies.js';
-import { getOwnedSkillIds } from './runState.js';
+import { resetEnchantMap } from '../data/enchantments.js';
+import {
+	getWeatherDef,
+	grantShadowCards,
+	pickEnabledEquipSlot,
+	disablePlayerEquipSlot,
+} from '../data/curses.js';
+import {
+	getOwnedSkillIds,
+	getOwnedZhanfaIds,
+	ensureSquadNormalized,
+	syncActiveSquadMember,
+} from './runState.js';
 
 export class YyjlBattleManager {
 	constructor(lib, game, ui, get, ai, _status) {
@@ -26,9 +38,58 @@ export class YyjlBattleManager {
 		this.lastOutcome = null;
 		this._currentPhaseEvent = null;
 		this._rootBattleParentEvent = null;
+		this._abortIgnoreErrorGuard = null;
 		// 延迟到首次 game.prepareArena() -> game.finishCards() 执行后再捕获基线全局技能，
 		// 避免把尚未注册进 lib.skill.global 的 _ 开头全局规则技能误删
 		this._baselineGlobalSkills = null;
+		this._installDecadeTargetEffectGuard();
+	}
+
+	/**
+	 * 兜底清理十周年UI在永夜将临战斗中因异步加载/延时竞态残留的选目标循环骨骼动画（不改动十周年UI本体）
+	 */
+	_installDecadeTargetEffectGuard() {
+		const { lib, _status } = this;
+		if (!lib?.hooks) return;
+		if (!Array.isArray(lib.hooks.uncheckTarget)) {
+			lib.hooks.uncheckTarget = [];
+		}
+		if (lib.hooks.uncheckTarget.some(fn => fn?._yyjlDecadeTargetGuard)) return;
+
+		const cleanupTargetSpines = target => {
+			if (!_status.yyjlBattleActive || !target) return;
+			const anim = window.decadeUI?.animation;
+			if (!anim) return;
+			const isSelectable = Boolean(target.classList?.contains?.('selectable'));
+			if (target.ChupaizhishiXid && !isSelectable) {
+				try {
+					anim.stopSpine?.(target.ChupaizhishiXid);
+				} catch {}
+				delete target.ChupaizhishiXid;
+			}
+			if (Array.isArray(anim.nodes)) {
+				for (const node of anim.nodes) {
+					if (!node || node.completed || !node.loop) continue;
+					const ref = node.referNode;
+					if (
+						(ref === target && !isSelectable) ||
+						(ref instanceof HTMLElement && !ref.isConnected)
+					) {
+						try {
+							anim.stopSpine?.(node);
+						} catch {}
+					}
+				}
+			}
+		};
+
+		const guardFn = function yyjlDecadeTargetEffectGuard(target) {
+			cleanupTargetSpines(target);
+			// 覆盖十周年UI 300ms 延时启动及首次按需异步加载窗口
+			setTimeout(() => cleanupTargetSpines(target), 360);
+		};
+		guardFn._yyjlDecadeTargetGuard = true;
+		lib.hooks.uncheckTarget.push(guardFn);
 	}
 
 	/**
@@ -97,6 +158,32 @@ export class YyjlBattleManager {
 		_status.yyjlThornCrownRound = -1;
 		_status.yyjlNightLanternUsedThisTurn = false;
 		_status.yyjlBossCardCountThisTurn = 0;
+		_status.yyjlPlayerCardCountThisTurn = 0;
+		_status.yyjlBloodCrownDmgUsedTurn = false;
+		_status.yyjlShadowLanternDmgUsedTurn = false;
+		_status.yyjlEmptyCodexUsedTurn = false;
+		_status.yyjlActiveWeather = null;
+		_status._yyjlBreakCrestRunning = false;
+		_status.yyjlRelayHappenedThisBattle = false;
+		_status.yyjlSquadSwapUsedThisBattle = false;
+		_status.yyjlPendingSquadSwap = false;
+		_status.yyjlArmorLostThisTurn = 0;
+		_status.yyjlAegisCoreUsedTurn = false;
+		_status.yyjlBastionSpikeCountTurn = 0;
+		_status.yyjlShatterLensUsedBattle = 0;
+		_status.yyjlBareHandShaUsedTurn = false;
+		_status.yyjlShadowDrawUsedTurn = false;
+		_status.yyjlActiveBounty = null;
+		_status.yyjlBountyState = null;
+		_status.yyjlStolenGoldLost = 0;
+		_status.yyjlLooterBonusGold = 0;
+		_status.yyjlFirstBloodRound = -1;
+		_status.yyjlIronChainDrawTurn = 0;
+		_status.yyjlPlayerTurnDmgDealt = 0;
+		_status.yyjlPlayerMaxTurnDmg = 0;
+		_status.yyjlPlayerTookHpLoss = false;
+		_status.yyjlBattleBreaksCount = 0;
+		resetEnchantMap(_status);
 		_status.over = false;
 		_status.gameStarted = false;
 		_status.gameDrawed = false;
@@ -233,6 +320,13 @@ export class YyjlBattleManager {
 				}
 			}
 			try {
+				p?.classList?.remove?.('selectable', 'selected', 'target', 'glow_phase');
+				p?.ChupaizhishiXObserver?.disconnect?.();
+				if (p && 'ChupaizhishiXObserver' in p) delete p.ChupaizhishiXObserver;
+				if (p?.ChupaizhishiXid) {
+					window.decadeUI?.animation?.stopSpine?.(p.ChupaizhishiXid);
+					delete p.ChupaizhishiXid;
+				}
 				p?.node?.equips?.remove?.();
 				p?.remove?.();
 			} catch {}
@@ -284,6 +378,16 @@ export class YyjlBattleManager {
 			}
 			window.decadeUI.statics.handTips.length = 0;
 		}
+		// 清理十周年UI残留的骨骼动画（如选目标时的出牌指示循环特效），防止旧战斗敌方位置残留到后续战斗
+		try {
+			window.decadeUI?.animation?.stopSpineAll?.();
+			const capAnims = window.decadeUI?.animation?.cap?.animations;
+			if (Array.isArray(capAnims)) {
+				for (const ap of capAnims) {
+					ap?.stopSpineAll?.();
+				}
+			}
+		} catch {}
 
 		game.players = [];
 		game.dead = [];
@@ -297,6 +401,10 @@ export class YyjlBattleManager {
 			game.updateRoundNumber?.();
 		} catch {}
 
+		if (this._abortIgnoreErrorGuard && lib?.config) {
+			lib.config.ignore_error = this._abortIgnoreErrorGuard.prev;
+			this._abortIgnoreErrorGuard = null;
+		}
 		this.activeEncounter = null;
 		this.activeNode = null;
 		this._currentPhaseEvent = null;
@@ -364,10 +472,30 @@ export class YyjlBattleManager {
 		}
 
 		// 初始化玩家与敌方角色
+		ensureSquadNormalized(runState);
 		const enemiesCfg = this.activeEncounter.enemies;
 		const nativeSkills = new Set(getCharacterNativeSkills(runState.character, lib));
 		const startHujia = (runState.baseHujia || 0) + (runState.nextBattleHujia || 0);
 		runState.nextBattleHujia = 0;
+		if (this.activeEncounter.weatherId) {
+			runState.encounteredWeatherIds = Array.isArray(runState.encounteredWeatherIds)
+				? runState.encounteredWeatherIds
+				: [];
+			if (!runState.encounteredWeatherIds.includes(this.activeEncounter.weatherId)) {
+				runState.encounteredWeatherIds.push(this.activeEncounter.weatherId);
+			}
+		}
+		if (node?.type === 'monster' && this.activeEncounter.templateId) {
+			runState.seenEncounterIds = Array.isArray(runState.seenEncounterIds) ? runState.seenEncounterIds : [];
+			if (!runState.seenEncounterIds.includes(this.activeEncounter.templateId)) {
+				runState.seenEncounterIds.push(this.activeEncounter.templateId);
+			}
+		} else if (node?.type === 'elite' && this.activeEncounter.templateId) {
+			runState.seenEliteIds = Array.isArray(runState.seenEliteIds) ? runState.seenEliteIds : [];
+			if (!runState.seenEliteIds.includes(this.activeEncounter.templateId)) {
+				runState.seenEliteIds.push(this.activeEncounter.templateId);
+			}
+		}
 
 		let enemyIdx = 0;
 		for (const p of game.players) {
@@ -392,6 +520,12 @@ export class YyjlBattleManager {
 						p.addSkill(skillId);
 					}
 				}
+				// 静默挂载已拥有的全部永夜战法
+				for (const zfId of getOwnedZhanfaIds(runState)) {
+					if (typeof p.addYyZhanfa === 'function') {
+						p.addYyZhanfa(zfId, { silent: true });
+					}
+				}
 				p.update();
 			} else {
 				const cfg = enemiesCfg[enemyIdx++] || enemiesCfg[0];
@@ -411,6 +545,22 @@ export class YyjlBattleManager {
 				p.yyjlPhase2Hp = cfg.phase2Hp || 0;
 				p.yyjlAffixes = cfg.affixes || [];
 				p.yyjlExtraStartDraw = cfg.extraStartDraw || 0;
+				p.yyjlChargeSkill = cfg.chargeSkill || null;
+				p.yyjlChargeMax = cfg.chargeMax || 0;
+				p.yyjlCharge = 0;
+				p.yyjlTurnDmgTaken = 0;
+				p.yyjlBrokenNextDraw = false;
+				p.yyjlBrokenThisTurn = false;
+				p.yyjlStolenGold = 0;
+				p.yyjlEscaped = false;
+				p.yyjlEscalateStacks = 0;
+				p.yyjlStanceMode = null;
+				p.yyjlBurnMarks = 0;
+				p.storage.yyjlMirroredCards = [];
+				p.yyjlShadowCaster =
+					(cfg.affixes || []).includes('shadowed') ||
+					cfg.bossId === 'yyjl_boss_shadowhunter' ||
+					cfg.bossId === 'yyjl_boss_voidcore';
 				for (const sk of cfg.extraSkills || []) {
 					p.addSkill(sk);
 				}
@@ -421,6 +571,11 @@ export class YyjlBattleManager {
 			}
 		}
 
+		_status.yyjlActiveWeather = this.activeEncounter.weatherId || null;
+		_status.yyjlActiveBounty = this.activeEncounter.bountyId || null;
+		_status.yyjlBountyState = _status.yyjlActiveBounty
+			? { id: _status.yyjlActiveBounty, completed: false, failed: false }
+			: null;
 		_status.yyjlBattleActive = true;
 		_status.gameStarted = true;
 		document.body.dataset.yyjlBattle = '1';
@@ -438,13 +593,24 @@ export class YyjlBattleManager {
 		game.syncState();
 
 		try {
-			// 决定先手角色：精英战与 Boss 战由敌方（优先首领/精英）先手，普通战由玩家先手
-			const isEnemyFirst = this.activeNode?.type === 'elite' || this.activeNode?.type === 'boss';
+			// 决定先手角色：精英/首领战由敌方先手；普通战（除第 1 幕第 1 层外）按遭遇配置随机座次
+			const isEliteOrBoss = this.activeNode?.type === 'elite' || this.activeNode?.type === 'boss';
 			const firstEnemy =
 				game.players.find(p => p !== game.me && p.yyjlIsBoss) ||
 				game.players.find(p => p !== game.me && p.yyjlIsElite) ||
 				game.players.find(p => p !== game.me);
-			const firstActor = isEnemyFirst && firstEnemy ? firstEnemy : game.me;
+			let firstActor = game.me;
+			if (isEliteOrBoss && firstEnemy) {
+				firstActor = firstEnemy;
+			} else if (this.activeNode?.type === 'monster') {
+				const rawIdx =
+					typeof this.activeEncounter?.firstActorIndex === 'number'
+						? this.activeEncounter.firstActorIndex
+						: 0;
+				const clampedIdx = Math.max(0, Math.min(game.players.length - 1, Math.floor(rawIdx)));
+				firstActor = game.players[clampedIdx] || game.me;
+			}
+			const isEnemyFirst = firstActor !== game.me;
 
 			// 分配座次（先手角色为 1 号位）
 			let seatNum = 1;
@@ -453,9 +619,15 @@ export class YyjlBattleManager {
 				seatCursor.setSeatNum(seatNum++);
 				seatCursor = seatCursor.next;
 			}
+			_status.seatNumSettled = true;
+
+			// 普通战斗随机座次后手护佑：仅玩家处于 3 号位及以后时生效，开局额外摸 2 张牌
+			const playerSeatNum = game.me?.getSeatNum?.() || 1;
+			const hasLateSeatBonus = this.activeNode?.type === 'monster' && playerSeatNum >= 3;
+			const lateSeatBonusDraw = hasLateSeatBonus ? 2 : 0;
 
 			// 开局摸牌：走无名杀原生 game.gameDraw（使用 directgain、设置 _start_cards、触发 gameDrawEnd 并将 _status.gameDrawed 置为 true）
-			const playerExtraDraw = Number(run?.boons?.boon_start_draw || 0);
+			const playerExtraDraw = Number(run?.boons?.boon_start_draw || 0) + lateSeatBonusDraw;
 			if (_status.yyjlBattleActive) {
 				await game.gameDraw(firstActor, p => 4 + (p === game.me ? playerExtraDraw : p.yyjlExtraStartDraw || 0));
 			}
@@ -485,16 +657,193 @@ export class YyjlBattleManager {
 				await game.me.gain(wuzhong, 'gain2');
 			}
 
+			// ===== v3 永夜侵蚀与战场天象开局结算（装备栏废除 & 开局【影】牌） =====
+			if (_status.yyjlBattleActive && game.me?.isAlive()) {
+				const weatherDef = getWeatherDef(_status.yyjlActiveWeather);
+				if (weatherDef) {
+					game.log('#p【战场天象】', `#y${weatherDef.name}`, `：${weatherDef.desc}`);
+				}
+
+				// 1. 远征级废除装备栏（事件/契约诅咒，可在篝火净化）
+				for (const cursedSlot of run?.cursedEquipSlots || []) {
+					if (!_status.yyjlBattleActive) break;
+					await disablePlayerEquipSlot(game.me, cursedSlot, null, { game });
+				}
+
+				// 2. 双刃剑 Boss 遗物【空匣圣典】与异象【碎兵诅咒】：开局废除武器栏与防具栏
+				if (
+					_status.yyjlBattleActive &&
+					(run?.relics?.includes('yyjl_relic_empty_codex') ||
+						(run?.anomalies || []).includes('anom_fragile_gear'))
+				) {
+					await disablePlayerEquipSlot(game.me, 'equip1', null, { game });
+					await disablePlayerEquipSlot(game.me, 'equip2', null, { game });
+				}
+
+				// 3. 天象【碎兵风暴】：双方开局废除武器栏
+				if (_status.yyjlBattleActive && _status.yyjlActiveWeather === 'weather_shatter_arms') {
+					for (const p of game.players) {
+						if (p.isAlive()) {
+							await disablePlayerEquipSlot(p, 'equip1', null, { game });
+						}
+					}
+				}
+
+				// 3.2 天象【遗兵古库】：开局全场每名角色随机装备 1 件基础武器或防具（不覆盖玩家开局契约，冲突时改摸 1 牌）
+				if (_status.yyjlBattleActive && _status.yyjlActiveWeather === 'weather_armory_drop') {
+					const armoryPool = [
+						'qinggang',
+						'hanbing',
+						'guanshi',
+						'zhangba',
+						'zhuge',
+						'bagua',
+						'renwang',
+						'tengjia',
+						'baiyin',
+					].filter(name => Boolean(lib.card?.[name]));
+					for (const p of game.players) {
+						if (!_status.yyjlBattleActive || !p.isAlive()) continue;
+						const shuffled = [...armoryPool].sort(() => Math.random() - 0.5);
+						let equipped = false;
+						for (const cardName of shuffled) {
+							const subtype = lib.card[cardName]?.subtype || 'equip1';
+							const slotNum = parseInt(String(subtype).replace('equip', ''), 10) || 1;
+							const isDisabled =
+								(typeof p.isDisabled === 'function' && p.isDisabled(subtype)) ||
+								(typeof p.isDisabledEquip === 'function' && p.isDisabledEquip(subtype));
+							if (isDisabled || p.getEquip(slotNum)) continue;
+							const card = game.createCard2(cardName, 'spade', 5);
+							if (card) {
+								await p.equip(card);
+								equipped = true;
+								break;
+							}
+						}
+						if (!equipped) {
+							await p.draw(1);
+						}
+					}
+				}
+
+				// 3.4 天象【铁索连营】或敌方【焚锁】词条：开局全场角色进入连环状态
+				const hasChainedEnemy = game.players.some(
+					p => p !== game.me && p.isAlive() && (p.yyjlAffixes || []).includes('chained')
+				);
+				if (
+					_status.yyjlBattleActive &&
+					(_status.yyjlActiveWeather === 'weather_iron_chain' || hasChainedEnemy)
+				) {
+					game.log('#r【铁索连环】', '全场所有角色进入横置连环状态！');
+					for (const p of game.players) {
+						if (p.isAlive() && !p.isLinked()) {
+							await p.link(true);
+						}
+					}
+				}
+
+				// 3.6 天象【天雷降世】：开局向 1 号位判定区置入 1 张【闪电】
+				if (
+					_status.yyjlBattleActive &&
+					_status.yyjlActiveWeather === 'weather_lightning_sky' &&
+					firstActor?.isAlive() &&
+					lib.card?.shandian &&
+					!firstActor.hasJudge('shandian')
+				) {
+					const shandian = game.createCard2('shandian', 'spade', 1);
+					if (shandian) {
+						game.log('#b【天象·天雷降世】', firstActor, '的判定区被置入 1 张【闪电】！');
+						await firstActor.addJudge(shandian);
+					}
+				}
+
+				// 4. Boss 专属开局废除装备栏 & A16+ 精英/首领战临时废除 1 装备栏
+				const activeBossIds =
+					Array.isArray(this.activeEncounter?.bossIds) && this.activeEncounter.bossIds.length
+						? this.activeEncounter.bossIds
+						: [this.activeEncounter?.bossId].filter(Boolean);
+				if (_status.yyjlBattleActive && activeBossIds.includes('yyjl_boss_armbreaker')) {
+					await disablePlayerEquipSlot(game.me, 'equip1', null, { game });
+				}
+				if (_status.yyjlBattleActive && activeBossIds.includes('yyjl_boss_voidcore')) {
+					const slot = pickEnabledEquipSlot(game.me);
+					if (slot) await disablePlayerEquipSlot(game.me, slot, null, { game });
+				}
+				if (
+					_status.yyjlBattleActive &&
+					(run?.ascension || 0) >= 16 &&
+					(this.activeNode?.type === 'elite' || this.activeNode?.type === 'boss')
+				) {
+					const slot = pickEnabledEquipSlot(game.me);
+					if (slot) {
+						game.log('#p【A16 永夜压制】', '敌方威压锁闭了你的 1 个装备栏！');
+						await disablePlayerEquipSlot(game.me, slot, null, { game });
+					}
+				}
+
+				// 5. 汇总开局【影】牌数量（A6/A20 + 远征诅咒 + 噬影提灯 + 蚀影敌方 + 特定首领）
+				let openingShadows = 0;
+				const asc = run?.ascension || 0;
+				if (asc >= 6) openingShadows += 1;
+				if (asc >= 20) openingShadows += 1;
+				if ((run?.anomalies || []).includes('anom_endless_shadow')) openingShadows += 1;
+				openingShadows += Number(run?.startShadowCount || 0);
+				openingShadows += Number(run?.nextBattleShadowCount || 0);
+				if (run) run.nextBattleShadowCount = 0;
+				if (run?.relics?.includes('yyjl_relic_shadow_lantern')) openingShadows += 2;
+				const shadowedEnemies = game.players.filter(
+					p => p !== game.me && p.isAlive() && (p.yyjlAffixes || []).includes('shadowed')
+				).length;
+				if (shadowedEnemies > 0) openingShadows += 1;
+				if (activeBossIds.includes('yyjl_boss_shadowhunter')) openingShadows += 1;
+				if (activeBossIds.includes('yyjl_boss_voidcore')) openingShadows += 2;
+
+				// 合理上限保护（单局开局最多 4 张【影】，避免直接锁死手牌体验）
+				openingShadows = Math.min(4, openingShadows);
+				if (_status.yyjlBattleActive && openingShadows > 0) {
+					await grantShadowCards(game.me, openingShadows, { game }, '开局永夜侵蚀');
+				}
+			}
+
 			if (_status.yyjlBattleActive) {
 				await parentEvent.trigger('gameStart');
 			}
 
 			if (_status.yyjlBattleActive && isEnemyFirst && firstActor !== game.me) {
-				game.log(
-					'#y【先手压制】',
-					firstActor,
-					this.activeNode?.type === 'boss' ? '在首领战中抢得先手！' : '在精英战中抢得先手！'
-				);
+				if (this.activeNode?.type === 'monster') {
+					if (hasLateSeatBonus) {
+						game.log(
+							'#y【随机座次】',
+							`本战你位于 ${playerSeatNum} 号位（由`,
+							firstActor,
+							'先手），触发',
+							'#g【后手护佑】',
+							'：开局额外摸 2 张牌！'
+						);
+						_status.yyjlShowBattleToast?.(`随机座次：你在 ${playerSeatNum} 号位，触发后手护佑（摸牌 +2）`);
+					} else {
+						game.log(
+							'#y【随机座次】',
+							`本战你位于 ${playerSeatNum} 号位，由`,
+							firstActor,
+							'先手行动！'
+						);
+						_status.yyjlShowBattleToast?.(`随机座次：你在 ${playerSeatNum} 号位（敌方先手）`);
+					}
+				} else {
+					game.log(
+						'#y【先手压制】',
+						firstActor,
+						this.activeNode?.type === 'boss' ? '在首领战中抢得先手！' : '在精英战中抢得先手！'
+					);
+				}
+			}
+
+			if (_status.yyjlBattleActive && _status.yyjlActiveBounty) {
+				const bountyDef = getBattleBountyDef(_status.yyjlActiveBounty);
+				if (bountyDef) {
+					game.log('#y【战局悬赏】', `#g${bountyDef.name}`, `：${bountyDef.desc}（奖励：${bountyDef.rewardText}）`);
+				}
 			}
 
 			const findNextInOrder = fromPlayer => {
@@ -569,7 +918,17 @@ export class YyjlBattleManager {
 
 				current = findNextInOrder(current);
 			}
+		} catch (err) {
+			if (!_status.yyjlBattleActive && this.lastOutcome?.aborted) {
+				console.warn('[永夜将临] 中止战斗卸载事件栈时捕获残余异常（已安全忽略）:', err);
+			} else {
+				throw err;
+			}
 		} finally {
+			if (this._abortIgnoreErrorGuard && this.lib?.config) {
+				this.lib.config.ignore_error = this._abortIgnoreErrorGuard.prev;
+				this._abortIgnoreErrorGuard = null;
+			}
 			this._currentPhaseEvent = null;
 			this._rootBattleParentEvent = null;
 		}
@@ -610,50 +969,205 @@ export class YyjlBattleManager {
 			if (node.type === 'elite') run.stats.elitesWon += 1;
 			if (node.type === 'boss') run.stats.bossesWon += 1;
 
+			// 适配 10 层紧凑地图的经济补偿：提高普通战与精英战基础金币
 			const baseGold =
 				node.type === 'boss'
 					? 95 + run.act * 15
 					: node.type === 'elite'
-					? 36 + Math.floor(Math.random() * 14)
-					: 18 + Math.floor(Math.random() * 10);
-			const gold = run.relics.includes('yyjl_relic_gilded_coin')
-				? Math.round(baseGold * 1.25)
-				: baseGold;
+					? 45 + Math.floor(Math.random() * 14)
+					: 24 + Math.floor(Math.random() * 11);
+			let goldMult = 1;
+			if ((run.ascension || 0) >= 13) goldMult *= 0.85;
+			if ((run.anomalies || []).includes('anom_famine_market')) goldMult *= 0.75;
+			if (run.isSoloRun) goldMult *= 1.2;
+			if (run.relics.includes('yyjl_relic_gilded_coin')) goldMult *= 1.25;
+			if (run.relics.includes('yyjl_relic_gambler_dice')) goldMult *= 1.6;
+			let gold = Math.max(10, Math.round(baseGold * goldMult));
 
-			const isSpecial = node.type === 'elite' || node.type === 'boss';
-			const offers = rollRewardBoons(run, lib, 3, isSpecial);
+			// 窃金夜盗额外缴获与逃跑损失记录
+			const looterBonusGold = Math.max(0, Number(_status.yyjlLooterBonusGold || 0));
+			const stolenGoldLost = Math.max(0, Number(_status.yyjlStolenGoldLost || 0));
+			if (looterBonusGold > 0) {
+				gold += looterBonusGold;
+			}
+
+			// 战局悬赏结算（普通战可选副目标）
+			const bountyId = _status.yyjlActiveBounty || this.activeEncounter?.bountyId || null;
+			const bountyDef = getBattleBountyDef(bountyId);
+			let bountyResult = null;
+			let bountySpecialUpgrade = false;
+			let bountySupply = null;
+			let bountyExtraHeal = 0;
+			if (bountyDef) {
+				const rounds = game.roundNumber || 1;
+				const shadowCntEnd = game.me?.getCards?.('h', c => c?.name === 'yyjl_shadow')?.length || 0;
+				let completed = false;
+				if (bountyDef.id === 'bounty_swift') {
+					completed = rounds <= 3;
+				} else if (bountyDef.id === 'bounty_unscathed') {
+					completed = !_status.yyjlPlayerTookHpLoss;
+				} else if (bountyDef.id === 'bounty_burst') {
+					completed = (_status.yyjlPlayerMaxTurnDmg || 0) >= 3;
+				} else if (bountyDef.id === 'bounty_tactician') {
+					completed = (_status.yyjlBattleBreaksCount || 0) >= 1 || shadowCntEnd === 0;
+				}
+
+				if (completed) {
+					if (bountyDef.id === 'bounty_swift') {
+						gold += 25;
+					} else if (bountyDef.id === 'bounty_unscathed') {
+						bountySupply = rollRandomSupply(['common', 'uncommon']);
+					} else if (bountyDef.id === 'bounty_burst') {
+						bountySpecialUpgrade = true;
+					} else if (bountyDef.id === 'bounty_tactician') {
+						gold += 20;
+						bountyExtraHeal = 1;
+					}
+				}
+				bountyResult = {
+					id: bountyDef.id,
+					name: bountyDef.name,
+					desc: bountyDef.desc,
+					rewardText: bountyDef.rewardText,
+					completed,
+				};
+			}
+
+			const isEliteOrBoss = node.type === 'elite' || node.type === 'boss';
+			const boostNormal =
+				bountySpecialUpgrade || (run.anomalies || []).includes('anom_lone_wolf');
+			const isSpecial = isEliteOrBoss || boostNormal;
+			// 双刃剑 Boss 遗物【孤注骰盅】：战后奖励由 3 选 1 缩减为 2 选 1
+			const offerCount = run.relics.includes('yyjl_relic_gambler_dice') ? 2 : 3;
+			const rewardStages = [];
+			if (isEliteOrBoss) {
+				rewardStages.push({
+					kind: 'skill',
+					title: '武将技能 · 抉择',
+					subtitle:
+						node.type === 'boss'
+							? '首领加护：高稀有武将技能出现率提升'
+							: '精英加护：高稀有武将技能出现率提升',
+					offers: rollSkillOffers(run, lib, offerCount, { boostRarity: true }),
+				});
+				rewardStages.push({
+					kind: 'zhanfa',
+					title: '永夜战法 · 抉择',
+					subtitle:
+						node.type === 'boss'
+							? '首领加护：史诗与传说战法概率提升'
+							: '精英加护：史诗与传说战法概率提升',
+					offers: rollZhanfaOffers(run, lib, offerCount, { boostRarity: true }),
+				});
+			} else {
+				rewardStages.push({
+					kind: 'zhanfa',
+					title: '永夜战法 · 抉择',
+					subtitle: boostNormal
+						? '悬赏/异象加护：史诗与传说战法概率提升'
+						: '选择 1 项永夜战法加入构筑（不占技能槽）',
+					offers: rollZhanfaOffers(run, lib, offerCount, { boostRarity: boostNormal }),
+				});
+			}
+			const offers = rewardStages[0]?.offers || [];
 			let relic = null;
+			let bossRelicOffers = null;
 			if (node.type === 'elite') {
 				relic = rollRandomRelic(run.relics, ['common', 'uncommon', 'rare']);
 			} else if (node.type === 'boss') {
-				relic = rollRandomRelic(run.relics, ['boss', 'rare', 'uncommon']);
+				if ((run.act || 1) < 3) {
+					// Act 1 / Act 2 击败首领后提供「首领遗物 3 选 1」高光抉择
+					const choices = rollBossRelicChoices(run.relics, 3);
+					if (choices.length) {
+						bossRelicOffers = choices;
+					} else {
+						relic = rollRandomRelic(run.relics, ['boss', 'rare', 'uncommon']);
+					}
+				} else {
+					relic = rollRandomRelic(run.relics, ['boss', 'rare', 'uncommon']);
+				}
 			}
 
-			// 战备道具掉落：普通 35% / 精英 65% / Boss 100%
-			const supplyChance = node.type === 'boss' ? 1 : node.type === 'elite' ? 0.65 : 0.35;
+			// 战备道具掉落：普通 45%（适配 10 层节奏） / 精英 65% / Boss 100%
+			const supplyChance = node.type === 'boss' ? 1 : node.type === 'elite' ? 0.65 : 0.45;
 			const supply =
 				Math.random() < supplyChance
 					? rollRandomSupply(isSpecial ? ['uncommon', 'rare', 'common'] : ['common', 'uncommon'])
 					: null;
 
-			// 战后回血：仅击败 Boss 后默认 +1 血（A10+ 取消默认回血）+ 晨露圣杯 +1 + 星泉余韵 +1
-			const basePostHeal = node.type === 'boss' && (run.ascension || 0) < 10 ? 1 : 0;
-			const relicHeal = run.relics.includes('yyjl_relic_dawn_chalice') ? 1 : 0;
-			const boonHeal = Number(run.boons?.boon_post_heal || 0);
-			const totalPostHeal = basePostHeal + relicHeal + boonHeal;
+			// 战后回血：若持有【血祭王冠】则禁止战后回血；否则按 Boss/A10+/遗物/强化/悬赏结算
+			const blockHeal = run.relics.includes('yyjl_relic_blood_crown');
+			const basePostHeal = !blockHeal && node.type === 'boss' && (run.ascension || 0) < 10 ? 1 : 0;
+			const relicHeal = !blockHeal && run.relics.includes('yyjl_relic_dawn_chalice') ? 1 : 0;
+			const boonHeal = !blockHeal ? Number(run.boons?.boon_post_heal || 0) : 0;
 			const preHealHp = Math.max(1, remainingHp);
-			const finalHp = Math.min(run.maxHp, preHealHp + totalPostHeal);
+			const baseTotalHeal = basePostHeal + relicHeal + boonHeal;
+			const midHp = Math.min(run.maxHp, preHealHp + baseTotalHeal);
+			let finalHp = midHp;
+			let bountyShieldBonus = 0;
+			if (bountyExtraHeal > 0) {
+				if (!blockHeal && midHp < run.maxHp) {
+					finalHp = Math.min(run.maxHp, midHp + bountyExtraHeal);
+				} else {
+					run.nextBattleHujia = (run.nextBattleHujia || 0) + 1;
+					bountyShieldBonus = 1;
+				}
+			}
 			const actualHealed = Math.max(0, finalHp - preHealHp);
 
 			reward = {
 				gold,
+				looterBonusGold,
+				stolenGoldLost,
+				bountyResult,
+				bountySupply,
+				bountyShieldBonus,
 				offers,
+				rewardStages,
 				relic,
+				bossRelicOffers,
 				supply,
 				postHeal: actualHealed,
 				isBoss: node.type === 'boss',
 			};
 			run.hp = finalHp;
+			syncActiveSquadMember(run);
+			// 替补胜利后微休整（若未满血、非血祭王冠且 A<15，替补额外回复 1 点体力鼓励战前轮换）
+			if (!blockHeal && (run.ascension || 0) < 15 && Array.isArray(run.squad)) {
+				for (let i = 0; i < run.squad.length; i++) {
+					if (i === run.activeSquadIndex) continue;
+					const bench = run.squad[i];
+					if (bench && bench.alive && bench.hp > 0 && bench.hp < bench.maxHp) {
+						bench.hp = Math.min(bench.maxHp, bench.hp + 1);
+					}
+				}
+			}
+			// 记录 P2 成就所需高光战绩快照
+			if (node.type === 'boss') {
+				const defeatedIds =
+					Array.isArray(this.activeEncounter?.bossIds) && this.activeEncounter.bossIds.length
+						? this.activeEncounter.bossIds
+						: [this.activeEncounter?.bossId || node.bossId].filter(Boolean);
+				if (defeatedIds.length) {
+					run.defeatedBossIds = Array.isArray(run.defeatedBossIds) ? run.defeatedBossIds : [];
+					for (const bId of defeatedIds) {
+						if (bId && !run.defeatedBossIds.includes(bId)) run.defeatedBossIds.push(bId);
+					}
+				}
+				if (remainingHp === 1) run.stats.lowHpBossWin = true;
+				const shadowCnt = game.me?.getCards?.('h', c => c?.name === 'yyjl_shadow')?.length || 0;
+				if (shadowCnt >= 2) run.stats.shadowBossWin = true;
+				let disabledEquipCnt = 0;
+				for (const slot of ['equip1', 'equip2', 'equip3', 'equip4', 'equip5']) {
+					try {
+						if (game.me?.isDisabled?.(slot)) disabledEquipCnt += 1;
+					} catch {}
+				}
+				if (disabledEquipCnt >= 2) run.stats.emptyEquipBossWin = true;
+			}
+			if (_status.yyjlRelayHappenedThisBattle) {
+				run.stats.relayWin = true;
+			}
 		}
 
 		this.lastOutcome = {
@@ -677,14 +1191,25 @@ export class YyjlBattleManager {
 	 * 战斗中途主动中止（如点击顶部“大厅”），安全卸载事件栈并返回
 	 */
 	abortBattle() {
-		const { game, ui, _status } = this;
+		const { game, ui, lib, _status } = this;
 		_status.yyjlBattleActive = false;
 		_status.imchoosing = false;
 		this.lastOutcome = { aborted: true, victory: false, reward: null, node: this.activeNode };
+		// 中止战斗并卸载挂起的异步事件栈期间，临时兜底防止强制选择类技能在被截断后抛出未捕获异常
+		if (this._rootBattleParentEvent && !this._abortIgnoreErrorGuard && lib?.config) {
+			this._abortIgnoreErrorGuard = { prev: lib.config.ignore_error };
+			lib.config.ignore_error = true;
+		}
+		try {
+			game.stopCountChoose?.();
+		} catch {}
 		this._unwindCurrentPhase();
 		try {
 			ui.clear?.();
 		} catch {}
+		if (_status.paused3) {
+			_status.paused3 = false;
+		}
 		if (_status.paused2) {
 			game.resume2?.();
 		}
@@ -693,8 +1218,8 @@ export class YyjlBattleManager {
 		}
 	}
 
-	_createSafeCancelResult() {
-		return {
+	_createSafeCancelResult(targetEvt = null) {
+		const base = {
 			bool: false,
 			links: [],
 			cards: [],
@@ -704,6 +1229,19 @@ export class YyjlBattleManager {
 			control: 'cancel2',
 			index: -1,
 		};
+		if (targetEvt?.name === 'chooseControl') {
+			const controls = Array.isArray(targetEvt.controls) ? targetEvt.controls : [];
+			// arrangeTrigger 在「选择下一个触发的技能」恢复后会读取 skillsToChoose[result.index]，
+			// 若返回 index = -1 会导致 event.current 为 undefined 并在 content.js:arrangeTrigger 抛错
+			if (targetEvt.arrangeSkill || targetEvt.parent?.name === 'arrangeTrigger') {
+				base.control = controls.length > 0 ? controls[0] : 'cancel2';
+				base.index = 0;
+			} else if (controls.includes('cancel2')) {
+				base.control = 'cancel2';
+				base.index = controls.indexOf('cancel2');
+			}
+		}
+		return base;
 	}
 
 	_unwindCurrentPhase() {
@@ -746,15 +1284,54 @@ export class YyjlBattleManager {
 		//    防止异步技能在无 await 排队子事件后、因战局结束被截断导致 await .forResult() 拿到 undefined 报错
 		const sanitizeEvt = targetEvt => {
 			if (!targetEvt || typeof targetEvt !== 'object') return;
+			const isArrangeControl =
+				targetEvt.name === 'chooseControl' &&
+				(targetEvt.arrangeSkill || targetEvt.parent?.name === 'arrangeTrigger');
 			if (!targetEvt.result || typeof targetEvt.result !== 'object') {
-				targetEvt.result = this._createSafeCancelResult();
+				targetEvt.result = this._createSafeCancelResult(targetEvt);
+			} else if (
+				isArrangeControl &&
+				(typeof targetEvt.result.index !== 'number' || targetEvt.result.index < 0)
+			) {
+				const controls = Array.isArray(targetEvt.controls) ? targetEvt.controls : [];
+				targetEvt.result.index = 0;
+				if (controls.length > 0 && (!targetEvt.result.control || targetEvt.result.control === 'cancel2')) {
+					targetEvt.result.control = controls[0];
+				}
 			}
 			if (!targetEvt._result || typeof targetEvt._result !== 'object') {
-				targetEvt._result = this._createSafeCancelResult();
+				targetEvt._result = this._createSafeCancelResult(targetEvt);
 			}
+			if (targetEvt.name === 'arrangeTrigger') {
+				// 令挂起中的 arrangeTrigger 恢复后的下一轮立即停止，不再继续遍历触发列表
+				if (targetEvt._trigger && typeof targetEvt._trigger === 'object') {
+					targetEvt._trigger.filterStop = () => true;
+				}
+				if (Array.isArray(targetEvt.doing?.todoList)) {
+					targetEvt.doing.todoList.length = 0;
+				}
+				if (Array.isArray(targetEvt.doingList)) {
+					for (const doing of targetEvt.doingList) {
+						if (Array.isArray(doing?.todoList)) {
+							doing.todoList.length = 0;
+						}
+					}
+				}
+			}
+			targetEvt.choosing = false;
 			try {
 				targetEvt.dialog?.close?.();
 			} catch {}
+			try {
+				targetEvt.controlbar?.close?.();
+			} catch {}
+			if (Array.isArray(targetEvt.controlbars)) {
+				for (const bar of targetEvt.controlbars) {
+					try {
+						bar?.close?.();
+					} catch {}
+				}
+			}
 			targetEvt.untrigger?.(true);
 			targetEvt._triggered = 5;
 			targetEvt.finish?.();

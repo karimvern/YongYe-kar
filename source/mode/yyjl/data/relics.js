@@ -5,6 +5,19 @@
 
 import { rollRandomSupply } from './supplies.js';
 
+/**
+ * 旧版【影】遗物 ID → 新版附魔卡牌遗物 ID 自动迁移映射（兼容旧存档与局外图鉴）
+ */
+export const LEGACY_RELIC_ID_MAP = {
+	yyjl_relic_ink_censer: 'yyjl_relic_enchant_seal',
+	yyjl_relic_eclipse_chalice: 'yyjl_relic_enchant_quill',
+	yyjl_relic_purge_bell: 'yyjl_relic_enchant_tome',
+};
+
+export function migrateLegacyRelicId(id) {
+	return LEGACY_RELIC_ID_MAP[id] || id;
+}
+
 export const YYJL_RELICS = {
 	// ===== 4 件命途起始遗物 =====
 	yyjl_relic_crimson_tassel: {
@@ -19,7 +32,7 @@ export const YYJL_RELICS = {
 		name: '星穹棱镜',
 		icon: '💎',
 		rarity: 'starter',
-		desc: '你使用锦囊牌无距离限制；每场战斗首回合摸牌阶段额外摸 1 张牌。',
+		desc: '你使用锦囊牌无距离限制；每场战斗你的首个回合摸牌阶段额外摸 1 张牌。',
 	},
 	yyjl_relic_stariron_emblem: {
 		id: 'yyjl_relic_stariron_emblem',
@@ -33,7 +46,7 @@ export const YYJL_RELICS = {
 		name: '永夜提灯',
 		icon: '🏮',
 		rarity: 'starter',
-		desc: '每回合限一次，当敌方在你的回合内失去牌或进入濒死时，你摸 2 张牌。',
+		desc: '每回合限一次，当敌方在你的回合内失去牌或进入濒死时，你摸 1 张牌。',
 	},
 
 	// ===== 普通遗物 =====
@@ -59,7 +72,7 @@ export const YYJL_RELICS = {
 		icon: '🪶',
 		rarity: 'common',
 		price: 145,
-		desc: '每场战斗第 1 回合摸牌阶段额外摸 2 张牌。',
+		desc: '每场战斗你的首个回合摸牌阶段额外摸 2 张牌。',
 	},
 	yyjl_relic_gilded_coin: {
 		id: 'yyjl_relic_gilded_coin',
@@ -84,6 +97,30 @@ export const YYJL_RELICS = {
 			}
 		},
 	},
+	yyjl_relic_enchant_seal: {
+		id: 'yyjl_relic_enchant_seal',
+		name: '星辉符印',
+		icon: '✦',
+		rarity: 'common',
+		price: 135,
+		desc: '每场战斗开始时（发牌后），随机为你手牌中的 3 张牌附魔。',
+	},
+	yyjl_relic_sunder_drum: {
+		id: 'yyjl_relic_sunder_drum',
+		name: '裂阵战鼓',
+		icon: '🥁',
+		rarity: 'common',
+		price: 140,
+		desc: '你对本回合处于【破防】状态的敌方造成的伤害额外 +1（与破防基础易伤叠加）。',
+	},
+	yyjl_relic_bare_hand_band: {
+		id: 'yyjl_relic_bare_hand_band',
+		name: '素手禅带',
+		icon: '🥋',
+		rarity: 'common',
+		price: 135,
+		desc: '若你的武器栏为空或被废除，你使用【杀】无距离限制且每回合首张【杀】伤害 +1。',
+	},
 
 	// ===== 罕见遗物 =====
 	yyjl_relic_obsidian_blade: {
@@ -101,7 +138,7 @@ export const YYJL_RELICS = {
 		icon: '⏳',
 		rarity: 'uncommon',
 		price: 210,
-		desc: '你的回合结束时，若你的手牌数不超过 4 张，摸 2 张牌。',
+		desc: '你的回合开始时，对一名随机敌方造成 1 点伤害。',
 	},
 	yyjl_relic_thorn_crown: {
 		id: 'yyjl_relic_thorn_crown',
@@ -119,14 +156,54 @@ export const YYJL_RELICS = {
 		price: 175,
 		desc: '永夜商铺所有商品与服务享受 75 折优惠。',
 	},
+	yyjl_relic_enchant_quill: {
+		id: 'yyjl_relic_enchant_quill',
+		name: '星纹刻笔',
+		icon: '✒️',
+		rarity: 'uncommon',
+		price: 210,
+		desc: '你的回合开始时，随机为你手牌中的 1 张牌附魔。',
+	},
+	yyjl_relic_shatter_lens: {
+		id: 'yyjl_relic_shatter_lens',
+		name: '碎星棱镜',
+		icon: '🔮',
+		rarity: 'uncommon',
+		price: 220,
+		desc: '每场战斗前 2 次，敌方触发【破防】的伤害阈值由 2 点降至 1 点。',
+	},
+	yyjl_relic_void_mantle: {
+		id: 'yyjl_relic_void_mantle',
+		name: '无相星袍',
+		icon: '🧥',
+		rarity: 'uncommon',
+		price: 215,
+		desc: '若防具栏为空或被废除，回合结束时自动获得 1 点护甲（至多 4 甲）；每有 1 个被废除的装备栏，摸牌阶段额外摸 1 张牌（至多 +2）。',
+	},
+	yyjl_relic_aegis_core: {
+		id: 'yyjl_relic_aegis_core',
+		name: '星壁核心',
+		icon: '🛡️',
+		rarity: 'uncommon',
+		price: 210,
+		desc: '每回合限一次，当你本回合累计失去（受伤害抵消或主动消耗）至少 2 点护甲时，摸 2 张牌。',
+	},
 
 	// ===== 稀有 / Boss 遗物 =====
+	yyjl_relic_bastion_spike: {
+		id: 'yyjl_relic_bastion_spike',
+		name: '重壁尖刺',
+		icon: '⚡',
+		rarity: 'rare',
+		price: 255,
+		desc: '每回合限两次，当你拥有护甲并受到敌方伤害后，对伤害来源造成 1 点雷电伤害。',
+	},
 	yyjl_relic_tactic_pouch: {
 		id: 'yyjl_relic_tactic_pouch',
 		name: '天机锦囊袋',
 		icon: '🎒',
 		rarity: 'rare',
-		price: 250,
+		price: 400,
 		desc: '每场战斗开始时，你额外获得 1 张【无中生有】。',
 	},
 	yyjl_relic_celestial_anvil: {
@@ -135,26 +212,79 @@ export const YYJL_RELICS = {
 		icon: '🔨',
 		rarity: 'rare',
 		price: 260,
-		desc: '技能槽位上限 +1，并立即将你的命途核心技精炼至 Lv2（若已满级则获 120 金币）。',
-		onAcquire(runState) {
+		desc: '技能槽位上限 +1，并立即令你 1 项可升阶的永夜战法升阶（若无可升阶战法则随机获得 1 项史诗或稀有永夜战法）。',
+		onAcquire(runState, lib = null) {
 			runState.maxSkills = Math.min(6, (runState.maxSkills || 4) + 1);
-			if ((runState.pathSkillLevel || 1) < 2) {
-				runState.pathSkillLevel = 2;
-				runState.stats.skillsUpgraded = (runState.stats.skillsUpgraded || 0) + 1;
-			} else {
-				runState.gold = (runState.gold || 0) + 120;
+			const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
+			runState.zhanfas = Array.isArray(runState.zhanfas) ? runState.zhanfas : [];
+			if (mgr) {
+				const upgradableId = runState.zhanfas.find(id => mgr.canUpgrade(id));
+				if (upgradableId) {
+					const nextId = mgr.getUpgradeTarget(upgradableId);
+					if (nextId) {
+						const idx = runState.zhanfas.indexOf(upgradableId);
+						if (idx !== -1) {
+							if (runState.zhanfas.includes(nextId)) {
+								runState.zhanfas.splice(idx, 1);
+							} else {
+								runState.zhanfas[idx] = nextId;
+							}
+							if (runState.stats) {
+								runState.stats.zhanfasUpgraded = (runState.stats.zhanfasUpgraded || 0) + 1;
+							}
+							return;
+						}
+					}
+				}
+				const ownedIds = new Set(runState.zhanfas);
+				const ownedFamilies = new Set(
+					runState.zhanfas.map(id => mgr.getFamily(id)).filter(Boolean)
+				);
+				const [rolled] = mgr.rollRandom({
+					count: 1,
+					excludeIds: Array.from(ownedIds),
+					excludeFamilies: Array.from(ownedFamilies),
+					rarityWeights: { common: 0, rare: 45, epic: 55, legend: 0 },
+					filter: rec => rec.rarity === 'epic' || rec.rarity === 'rare',
+				});
+				if (rolled) {
+					runState.zhanfas.push(rolled);
+					if (runState.stats) {
+						runState.stats.zhanfasAcquired = (runState.stats.zhanfasAcquired || 0) + 1;
+					}
+					return;
+				}
 			}
+			runState.gold = (runState.gold || 0) + 120;
 		},
 	},
+	yyjl_relic_break_crest: {
+		id: 'yyjl_relic_break_crest',
+		name: '破阵星纹',
+		icon: '⚡',
+		rarity: 'rare',
+		price: 245,
+		desc: '每当你触发【破防打断】时，立即摸 2 张牌并对该敌人造成 1 点雷电伤害（该伤害同样享受破防易伤 +1）。',
+	},
+	yyjl_relic_enchant_tome: {
+		id: 'yyjl_relic_enchant_tome',
+		name: '织星秘匣',
+		icon: '📖',
+		rarity: 'rare',
+		price: 235,
+		desc: '你的回合开始时，从牌堆随机获得 1 张牌并为其附魔。',
+	},
+
+	// ===== 首领遗物（经典 + 6 件双刃剑规则改写型） =====
 	yyjl_relic_eternal_heart: {
 		id: 'yyjl_relic_eternal_heart',
 		name: '永夜之心',
 		icon: '💜',
 		rarity: 'boss',
-		price: 290,
-		desc: '每场战斗开局基础护甲 +2；出牌阶段出杀次数 +1。',
+		price: 490,
+		desc: '每场战斗开局基础护甲 +2；出牌阶段使用【杀】的次数上限 +1。',
 		onAcquire(runState) {
-			runState.baseHujia = Math.min(6, (runState.baseHujia || 1) + 2);
+			runState.baseHujia = Math.min(8, (runState.baseHujia || 1) + 2);
 		},
 	},
 	yyjl_relic_void_mirror: {
@@ -163,7 +293,55 @@ export const YYJL_RELICS = {
 		icon: '🪞',
 		rarity: 'boss',
 		price: 290,
-		desc: '每回合摸牌阶段摸牌数 +1，手牌上限 +2。',
+		desc: '手牌上限 +2。',
+	},
+	yyjl_relic_abyss_hourglass: {
+		id: 'yyjl_relic_abyss_hourglass',
+		name: '虚渊沙漏',
+		icon: '⏳',
+		rarity: 'boss',
+		price: 300,
+		desc: '每回合摸牌阶段额外摸 2 张牌。',
+		tradeoff: '代价：你的手牌上限锁定为 3。',
+	},
+	yyjl_relic_blood_crown: {
+		id: 'yyjl_relic_blood_crown',
+		name: '血祭王冠',
+		icon: '👑',
+		rarity: 'boss',
+		price: 300,
+		desc: '每场战斗开局基础护甲 +2，且每回合首次造成伤害 +1。',
+		tradeoff: '代价：你无法在篝火休整回血，战后也不再自然回血。',
+		onAcquire(runState) {
+			runState.baseHujia = Math.min(8, (runState.baseHujia || 0) + 2);
+		},
+	},
+	yyjl_relic_empty_codex: {
+		id: 'yyjl_relic_empty_codex',
+		name: '空匣圣典',
+		icon: '📖',
+		rarity: 'boss',
+		price: 300,
+		desc: '每回合摸牌阶段额外摸 1 张牌，且每回合首张普通锦囊牌额外结算一次。',
+		tradeoff: '代价：每场战斗开局废除你的武器栏与防具栏。',
+	},
+	yyjl_relic_shadow_lantern: {
+		id: 'yyjl_relic_shadow_lantern',
+		name: '噬影提灯',
+		icon: '🏮',
+		rarity: 'boss',
+		price: 300,
+		desc: '你每回合首次造成的伤害 +X、回合结束时获得 X 点护甲，X等于你手牌中【影】的数量（至多 +3）。',
+		tradeoff: '代价：每场战斗开局向你的手牌塞入 2 张【影】。',
+	},
+	yyjl_relic_gambler_dice: {
+		id: 'yyjl_relic_gambler_dice',
+		name: '孤注骰盅',
+		icon: '🎲',
+		rarity: 'boss',
+		price: 290,
+		desc: '战后获得金币 +60%，且永夜商铺所有商品享 7 折优惠。',
+		tradeoff: '代价：战后构筑奖励由 3 选 1 缩减为 2 选 1。',
 	},
 };
 
@@ -174,4 +352,31 @@ export function rollRandomRelic(ownedRelicIds = [], allowedRarities = ['common',
 	);
 	if (!pool.length) return null;
 	return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * 抽取击败 Act 1 / Act 2 首领后的「首领遗物 3 选 1」候选（优先双刃剑规则改写型首领遗物，不重复）
+ */
+export function rollBossRelicChoices(ownedRelicIds = [], count = 3) {
+	const owned = new Set(ownedRelicIds);
+	const bossPool = Object.values(YYJL_RELICS).filter(r => !owned.has(r.id) && r.rarity === 'boss');
+	const rareFallback = Object.values(YYJL_RELICS).filter(r => !owned.has(r.id) && r.rarity === 'rare');
+
+	const shuffle = arr => {
+		const copy = [...arr];
+		for (let i = copy.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[copy[i], copy[j]] = [copy[j], copy[i]];
+		}
+		return copy;
+	};
+
+	const picked = shuffle(bossPool).slice(0, count);
+	if (picked.length < count) {
+		for (const r of shuffle(rareFallback)) {
+			if (picked.length >= count) break;
+			picked.push(r);
+		}
+	}
+	return picked;
 }

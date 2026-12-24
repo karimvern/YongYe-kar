@@ -1,5 +1,13 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { playBleedEffect } from "./bleedfx.js";
+import { clearFakeCards, hasManagedFakeCards, shouldKeepFakeCards } from "./fakeCardSync.js";
+
+const XINX_MANAGED_FAKE_SKILLS = [
+    ["xinxjueying", ["xinxjueyingt", "xinxjueyingx"]],
+    ["xinxcanmeng", ["xinxcanmeng"]],
+    ["xinxxzhaohan", ["xinxxzhaohan"]],
+];
+const XINX_MANAGED_FAKE_TAGS = XINX_MANAGED_FAKE_SKILLS.flatMap(([, tags]) => tags);
 
 Object.assign(lib.skill, {
     //淬心
@@ -1041,6 +1049,46 @@ Object.assign(lib.skill, {
                     game.log(player, "视为未使用过", "#y【杀】");
                 } */
             }
+        },
+    },
+    // 假牌防泄漏全局兜底：
+    // 1. 若技能在出牌阶段内被 tempBanSkill / disableSkill / removeSkill 失效，在下一次 chooseToUse/chooseToRespond 检查前自动清理残留假牌
+    // 2. 在角色死亡（discard hejsx 之前）或出牌阶段结束时兜底清理，防止假牌流入弃牌堆或跨阶段残留
+    _xinx_fakeCardGuard: {
+        ruleSkill: true,
+        charlotte: true,
+        superCharlotte: true,
+        silent: true,
+        popup: false,
+        forced: true,
+        forceDie: true,
+        firstDo: true,
+        onChooseToUse(event) {
+            if (game.online || !event?.player) return;
+            for (const [skill, tags] of XINX_MANAGED_FAKE_SKILLS) {
+                if (!event.player.hasSkill(skill)) {
+                    clearFakeCards(event.player, tags);
+                }
+            }
+        },
+        onChooseToRespond(event) {
+            if (game.online || !event?.player) return;
+            for (const [skill, tags] of XINX_MANAGED_FAKE_SKILLS) {
+                if (!event.player.hasSkill(skill)) {
+                    clearFakeCards(event.player, tags);
+                }
+            }
+        },
+        trigger: {
+            player: ["phaseUseAfter", "die"],
+        },
+        filter(event, player) {
+            if (!hasManagedFakeCards(player, XINX_MANAGED_FAKE_TAGS)) return false;
+            if (event.name === "die") return true;
+            return !shouldKeepFakeCards(event, player);
+        },
+        async content(event, trigger, player) {
+            clearFakeCards(player, XINX_MANAGED_FAKE_TAGS);
         },
     },
 });

@@ -8,6 +8,11 @@
 
 export const HUD_POS_STORAGE_KEY = 'yyjl_hud_positions_v1';
 
+// 坐标语义版本：v3 起战备栏默认落位改为「紧贴己方角色牌上方」、操作栏默认落位改为「右上角菜单按钮下方」，
+// 旧版（v1 长条形战备栏 / v2 堆叠在角色牌上方）坐标一律回落到新默认位置
+const HUD_POS_VERSION = 3;
+const LEGACY_RESET_KEYS = new Set(['hud_supply_bar', 'hud_topbar_right']);
+
 export function loadHudPositions(lib) {
 	let data = lib?.config?.[HUD_POS_STORAGE_KEY];
 	if (!data || typeof data !== 'object') {
@@ -21,7 +26,7 @@ export function loadHudPositions(lib) {
 
 export function saveHudPosition(lib, game, key, pos) {
 	const all = loadHudPositions(lib);
-	all[key] = { left: Math.round(pos.left), top: Math.round(pos.top) };
+	all[key] = { left: Math.round(pos.left), top: Math.round(pos.top), v: HUD_POS_VERSION };
 	if (lib?.config) lib.config[HUD_POS_STORAGE_KEY] = all;
 	if (typeof game?.saveConfig === 'function') {
 		game.saveConfig(HUD_POS_STORAGE_KEY, all);
@@ -56,38 +61,61 @@ function clampPosition(left, top, el) {
 }
 
 /**
- * 计算战斗内 HUD 部件的默认位置（紧贴己方角色牌上方，右对齐堆叠：上为操作栏，下为战备栏）
+ * 探测本体右上角「菜单 / 系统」按钮的底边，供操作栏默认落位避让
+ * @returns {number} 菜单按钮底边（未探测到则为 0）
+ */
+function getTopRightMenuBottom(vw, vh) {
+	const selectors = ['#system', '#system1', '#system2', '.menubutton'];
+	let bottom = 0;
+	for (const sel of selectors) {
+		let nodes;
+		try {
+			nodes = document.querySelectorAll(sel);
+		} catch {
+			continue;
+		}
+		nodes.forEach(node => {
+			const r = node.getBoundingClientRect?.();
+			if (!r || r.width < 4 || r.height < 4) return;
+			// 仅统计位于右上角区域的小部件，避免误判敌方角色牌等大块元素
+			if (r.left < vw * 0.55 || r.top > vh * 0.3) return;
+			bottom = Math.max(bottom, r.bottom);
+		});
+	}
+	return bottom;
+}
+
+/**
+ * 计算战斗内 HUD 部件的默认位置
+ * - 战备收纳球：紧贴己方角色牌正上方（间距 6px），水平与角色牌居中对齐
+ * - 顶栏右侧操作栏（图鉴 / 构筑 / 大厅）：屏幕右上角，位于本体「菜单」按钮下方并右对齐
  */
 export function getDefaultBattleHudPosition(key, el, game) {
 	const vw = window.innerWidth || 1280;
 	const vh = window.innerHeight || 720;
 	const rect = el?.getBoundingClientRect?.();
-	const w = rect?.width || 300;
-	const h = rect?.height || 42;
-	const gap = 10;
-	const meGap = 96;
-
-	const supplyEl = document.querySelector('.yyjl-supply-dock');
-	const supplyRect = supplyEl?.getBoundingClientRect?.();
-	const supplyH = supplyRect && supplyRect.height > 10 ? supplyRect.height : key === 'hud_supply_bar' ? h : 42;
-
-	const meEl = game?.me;
-	const meRect = meEl?.getBoundingClientRect?.();
-	const hasMeRect = Boolean(meRect && meRect.width > 20 && meRect.height > 20);
-
-	const anchorRight = hasMeRect ? Math.min(vw - 12, meRect.right) : vw - 16;
-	const baseTop = hasMeRect ? meRect.top - meGap : vh - 302;
+	const w = rect?.width || 52;
+	const h = rect?.height || 52;
 
 	if (key === 'hud_supply_bar') {
-		return {
-			left: anchorRight - w,
-			top: baseTop - h,
-		};
+		const gap = 6;
+		const meRect = game?.me?.getBoundingClientRect?.();
+		if (meRect && meRect.width > 20 && meRect.height > 20) {
+			return {
+				left: meRect.left + (meRect.width - w) / 2,
+				top: meRect.top - gap - h,
+			};
+		}
+		return { left: vw - w - 16, top: Math.max(4, vh - h - 300) };
 	}
+
 	if (key === 'hud_topbar_right') {
+		const right = 16;
+		const gap = 12;
+		const menuBottom = getTopRightMenuBottom(vw, vh);
 		return {
-			left: anchorRight - w,
-			top: baseTop - supplyH - gap - h,
+			left: vw - w - right,
+			top: Math.max(76, menuBottom + gap),
 		};
 	}
 	return null;
@@ -107,12 +135,16 @@ export function applySavedHudPosition(el, key, lib, enabled = true, getDefaultPo
 		return;
 	}
 	const saved = loadHudPositions(lib)[key];
-	const targetPos =
-		saved && typeof saved.left === 'number' && typeof saved.top === 'number'
-			? saved
-			: typeof getDefaultPos === 'function'
-				? getDefaultPos(el)
-				: null;
+	const usable =
+		saved &&
+		typeof saved.left === 'number' &&
+		typeof saved.top === 'number' &&
+		(!LEGACY_RESET_KEYS.has(key) || saved.v === HUD_POS_VERSION);
+	const targetPos = usable
+		? saved
+		: typeof getDefaultPos === 'function'
+			? getDefaultPos(el)
+			: null;
 	if (targetPos && typeof targetPos.left === 'number' && typeof targetPos.top === 'number') {
 		el.classList.add('yyjl-hud-floating');
 		const clamped = clampPosition(targetPos.left, targetPos.top, el);
@@ -133,7 +165,7 @@ export function applySavedHudPosition(el, key, lib, enabled = true, getDefaultPo
  * 为指定 DOM 部件绑定可拖拽能力并自动记忆位置
  * @param {HTMLElement} el
  * @param {string} key - 唯一位置键名
- * @param {Object} ctx - { lib, game, isEnabled?: () => boolean }
+ * @param {Object} ctx - { lib, game, isEnabled?: () => boolean, onPositionChange?: (el) => void }
  */
 export function makeHudDraggable(el, key, ctx = {}) {
 	if (!el || el.dataset.yyjlDragBound === key) return;
@@ -183,6 +215,11 @@ export function makeHudDraggable(el, key, ctx = {}) {
 		const next = clampPosition(originLeft + dx, originTop + dy, el);
 		el.style.left = `${next.left}px`;
 		el.style.top = `${next.top}px`;
+		if (typeof ctx.onPositionChange === 'function') {
+			try {
+				ctx.onPositionChange(el);
+			} catch {}
+		}
 		e.preventDefault();
 	};
 
@@ -204,6 +241,11 @@ export function makeHudDraggable(el, key, ctx = {}) {
 			window.__yyjlSuppressClickUntil = suppressClickUntil;
 			const rect = el.getBoundingClientRect();
 			saveHudPosition(ctx.lib, ctx.game, key, { left: rect.left, top: rect.top });
+			if (typeof ctx.onPositionChange === 'function') {
+				try {
+					ctx.onPositionChange(el);
+				} catch {}
+			}
 		}
 		moved = false;
 		activePointerId = null;

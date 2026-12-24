@@ -10,7 +10,7 @@
  */
 
 import { YYJL_RELICS, rollRandomRelic } from '../data/relics.js';
-import { YYJL_CUSTOM_SKILLS, rollRewardBoons } from '../data/boons.js';
+import { getShopOfferBasePrice, rollShopTier1Offers } from '../data/boons.js';
 import { YYJL_SUPPLIES, rollRandomSupply } from '../data/supplies.js';
 import {
 	applyOfferToRun,
@@ -18,6 +18,8 @@ import {
 	removeSkillFromRun,
 	addSupplyToRun,
 	grantRelicToRun,
+	getShopPriceMultiplier,
+	syncActiveSquadMember,
 } from '../core/runState.js';
 import { openSkillSelectModal } from './topBar.js';
 import { hideYyjlPopover, RELIC_RARITY_META, escapeHtml } from './glossary.js';
@@ -25,7 +27,7 @@ import { hideMinimalTooltip } from './eventView.js';
 import { resolveOfferCardMeta } from './rewardView.js';
 import { YyjlSfx } from '../core/uiSfx.js';
 
-const SHOP_OFFER_PRICE_VERSION = 2;
+const SHOP_OFFER_PRICE_VERSION = 3;
 
 // =====================================================================
 // 1. 单色线性 SVG 图标集（严格零 Emoji、零渐变）
@@ -58,6 +60,11 @@ const OFFER_FALLBACK_ICONS = {
 		<polygon points="12 3 20 12 12 21 4 12" />
 		<polygon points="12 7.5 16 12 12 16.5 8 12" />
 	</svg>`,
+	zhanfa: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<polygon points="12 2.5 19.5 7 19.5 17 12 21.5 4.5 17 4.5 7" />
+		<polygon points="12 6.8 16 12 12 17.2 8 12" />
+		<circle cx="12" cy="12" r="1.4" />
+	</svg>`,
 };
 
 const SUPPLY_ICONS = {
@@ -88,6 +95,12 @@ const SUPPLY_ICONS = {
 	</svg>`,
 	supply_thunder_seal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
 		<polygon points="13.5 2.5 5.5 13.5 11.5 13.5 10.5 21.5 18.5 10.5 12.5 10.5" />
+	</svg>`,
+	supply_purify_light: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<polygon points="12 3 14.4 9.6 21 12 14.4 14.4 12 21 9.6 14.4 3 12 9.6 9.6" />
+	</svg>`,
+	supply_break_wedge: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<path d="M12 3v18M6.5 8.5L12 3l5.5 5.5M8 14h8" />
 	</svg>`,
 	default: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
 		<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />
@@ -150,6 +163,20 @@ const RELIC_ICONS = {
 		<polygon points="12 3 19 8.5 16.5 19.5 7.5 19.5 5 8.5" />
 		<polygon points="12 7.5 15.5 12 12 16.5 8.5 12" />
 	</svg>`,
+	yyjl_relic_enchant_seal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<circle cx="12" cy="12" r="8" />
+		<polygon points="12 6 14 10 18 12 14 14 12 18 10 14 6 12 10 10" />
+	</svg>`,
+	yyjl_relic_enchant_quill: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<path d="M19 4C13.5 4.5 9.5 8 7.5 14l-2 5.5 5.5-2c6-2 9.5-6 8-13.5z" />
+		<line x1="6.5" y1="18.5" x2="14.5" y2="10.5" />
+		<line x1="14" y1="18.5" x2="20" y2="18.5" />
+	</svg>`,
+	yyjl_relic_enchant_tome: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<rect x="4.5" y="4.5" width="15" height="15" />
+		<polygon points="12 7.5 14.8 12 12 16.5 9.2 12" />
+		<line x1="4.5" y1="8.5" x2="19.5" y2="8.5" />
+	</svg>`,
 	default: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
 		<polygon points="12 3 19 8 16 20 8 20 5 8" />
 		<line x1="5" y1="8" x2="19" y2="8" />
@@ -179,23 +206,21 @@ function stripPlainText(str) {
 		.trim();
 }
 
-function getShopOfferBasePrice(offer) {
-	const rarity = offer?.rarity || 'common';
-	if (offer?.kind === 'skill') {
-		const isCustomSkill = Boolean(offer.isCustomSkill || YYJL_CUSTOM_SKILLS[offer.id]);
-		if (isCustomSkill) {
-			return rarity === 'rare' ? 175 : rarity === 'uncommon' ? 145 : 125;
-		}
-		return rarity === 'rare' ? 275 : rarity === 'uncommon' ? 240 : 210;
-	}
-	return rarity === 'rare' ? 175 : rarity === 'uncommon' ? 145 : 115;
-}
-
 function renderRarityMarks(rarity) {
+	const isLegend = rarity === 'legend';
+	const isEpic = rarity === 'epic';
 	const isRare = rarity === 'rare' || rarity === 'boss';
 	const isUncommon = rarity === 'uncommon';
-	const count = isRare ? 3 : isUncommon ? 2 : 1;
-	const cls = isRare ? ' is-rare' : isUncommon ? ' is-uncommon' : '';
+	const count = isLegend ? 4 : isEpic ? 3 : isRare || isUncommon ? 2 : 1;
+	const cls = isLegend
+		? ' is-legend'
+		: isEpic
+			? ' is-epic'
+			: isRare
+				? ' is-rare'
+				: isUncommon
+					? ' is-uncommon'
+					: '';
 	const diamonds = Array.from(
 		{ length: count },
 		() => '<span class="yyjl-rarity-diamond" aria-hidden="true"></span>'
@@ -207,11 +232,18 @@ function renderSourceBadge(meta) {
 	const fallbackSvg = OFFER_FALLBACK_ICONS[meta.iconType] || OFFER_FALLBACK_ICONS.skill;
 	const firstSrc = meta.imgCandidates?.[0] || '';
 	const hasImg = Boolean(firstSrc);
-	const imgClass = meta.imgKind === 'card'
-		? 'yyjl-source-badge-img is-card'
-		: 'yyjl-source-badge-img';
+	const imgClass =
+		meta.imgKind === 'card'
+			? 'yyjl-source-badge-img is-card'
+			: meta.imgKind === 'zhanfa'
+				? 'yyjl-source-badge-img is-zhanfa'
+				: 'yyjl-source-badge-img';
+	const focusStyle =
+		meta.imgKind === 'card' && meta.imgFocus
+			? ` style="--yyjl-card-fx:${Number(meta.imgFocus.x) || 50}%;--yyjl-card-fy:${Number(meta.imgFocus.y) || 50}%"`
+			: '';
 	const imgHtml = hasImg
-		? `<img class="${imgClass}" src="${escapeHtml(firstSrc)}" alt="${escapeHtml(meta.sourceAlt || meta.name)}" draggable="false" />`
+		? `<img class="${imgClass}"${focusStyle} src="${escapeHtml(firstSrc)}" alt="${escapeHtml(meta.sourceAlt || meta.name)}" draggable="false" />`
 		: '';
 
 	return `
@@ -251,6 +283,10 @@ function renderPriceButton({ price, disabled, statusText, isSold, isDanger, data
 
 function buildOfferCaption(meta, sold) {
 	if (sold) return '已收入构筑';
+	if (meta.offer?.kind === 'zhanfa') {
+		if (meta.replacesZhanfa) return '高阶战法 · 自动升阶替换';
+		return '永夜战法 · 不占技能槽';
+	}
 	if (meta.offer?.kind === 'skill') {
 		if (meta.sourceAlt && meta.sourceAlt.startsWith('来源武将：')) {
 			return `来源 · ${meta.sourceAlt.slice(5)}`;
@@ -273,11 +309,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 
 	// 1. 防 SL 货架缓存初始化与价格版本迁移
 	if (!cacheObj || !cacheObj.initialized) {
-		const offers = rollRewardBoons(runState, lib, 3, false).map(offer => ({
-			offer,
-			basePrice: getShopOfferBasePrice(offer),
-			sold: false,
-		}));
+		const offers = rollShopTier1Offers(runState, lib);
 		const supplies = [];
 		const usedSup = new Set();
 		for (let i = 0; i < 3; i++) {
@@ -313,9 +345,18 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 			cacheObj = fresh;
 		}
 	} else if (cacheObj.priceVersion !== SHOP_OFFER_PRICE_VERSION && Array.isArray(cacheObj.offers)) {
-		for (const item of cacheObj.offers) {
-			if (item?.offer) {
-				item.basePrice = getShopOfferBasePrice(item.offer);
+		const hasLegacyNonZhanfa = cacheObj.offers.some(
+			item => !item?.sold && item?.offer && (item.offer.kind === 'equip' || item.offer.kind === 'boon')
+		);
+		if (hasLegacyNonZhanfa) {
+			const soldItems = cacheObj.offers.filter(item => item?.sold);
+			const freshOffers = rollShopTier1Offers(runState, lib);
+			cacheObj.offers = [...soldItems, ...freshOffers].slice(0, 3);
+		} else {
+			for (const item of cacheObj.offers) {
+				if (item?.offer) {
+					item.basePrice = getShopOfferBasePrice(item.offer);
+				}
 			}
 		}
 		cacheObj.priceVersion = SHOP_OFFER_PRICE_VERSION;
@@ -335,9 +376,9 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 	document.body.appendChild(overlay);
 
 	const render = () => {
-		const discount = (runState.relics || []).includes('yyjl_relic_merchant_vip') ? 0.75 : 1;
+		const discount = getShopPriceMultiplier(runState);
 		const priceOf = base => Math.max(10, Math.round(base * discount));
-		const forgetPrice = priceOf(50);
+		const forgetReward = 50;
 		const healPrice = priceOf(55);
 		const forgetUsed = Boolean(cacheObj.forgetUsed);
 		const healUsed = Boolean(cacheObj.healUsed);
@@ -355,7 +396,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 		// 1. 解析第一层：技能与强化秘卷（3 列）
 		const resolvedOffers = shopOffers
 			.map((item, idx) => {
-				const meta = resolveOfferCardMeta(item.offer, lib);
+				const meta = resolveOfferCardMeta(item.offer, lib, runState);
 				return meta ? { item, idx, meta } : null;
 			})
 			.filter(Boolean);
@@ -373,14 +414,18 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 						].filter(Boolean).join(' ');
 
 						const rarityCls =
-							meta.rarity === 'rare' || meta.rarity === 'boss'
-								? ' is-rare'
-								: meta.rarity === 'uncommon'
-									? ' is-uncommon'
-									: '';
+							meta.rarity === 'legend'
+								? ' is-legend'
+								: meta.rarity === 'epic'
+									? ' is-epic'
+									: meta.rarity === 'rare' || meta.rarity === 'boss'
+										? ' is-rare'
+										: meta.rarity === 'uncommon'
+											? ' is-uncommon'
+											: '';
 						const typeLabel = stripPlainText(meta.disp?.tagLabel || meta.categoryLabel || '');
 						const noteHtml = meta.note
-							? `<p class="yyjl-offer-note">${escapeHtml(meta.note)}</p>`
+							? `<p class="yyjl-offer-note${meta.replaceEquip || meta.replacesZhanfa ? ' is-replace' : ''}">${escapeHtml(meta.note)}</p>`
 							: '';
 
 						const btnHtml = renderPriceButton({
@@ -422,7 +467,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 						`;
 					})
 					.join('')
-			: '<div class="yyjl-shop-empty-cell">本期技能与强化秘卷已全部售罄。</div>';
+			: '<div class="yyjl-shop-empty-cell">本期技能与永夜战法已全部售罄。</div>';
 
 		// 2. 第二层：随身战备道具（3 列）
 		const suppliesHtml = shopSupplies.length
@@ -535,21 +580,19 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 			})
 			.join('');
 
-		// 服务 1：遗忘一项技能（低饱和暗绯红 1px 细描边克制区分）
+		// 服务 1：遗忘一项技能（遗忘后获得金币）
 		const noExtraSkills = skillsCount <= 0;
-		const forgetUnaffordable = !forgetUsed && !noExtraSkills && gold < forgetPrice;
-		const forgetDisabled = forgetUsed || noExtraSkills || forgetUnaffordable;
+		const forgetDisabled = forgetUsed || noExtraSkills;
 		const forgetStatus = forgetUsed ? '本次已用' : noExtraSkills ? '无额外技能' : '';
 		const forgetCls = [
 			'yyjl-item-card',
 			'is-danger',
 			forgetUsed ? 'is-sold' : '',
 			noExtraSkills ? 'is-disabled' : '',
-			forgetUnaffordable ? 'is-unaffordable' : '',
 		].filter(Boolean).join(' ');
 
 		const forgetBtn = renderPriceButton({
-			price: forgetPrice,
+			price: `+${forgetReward}`,
 			disabled: forgetDisabled,
 			statusText: forgetStatus,
 			isSold: forgetUsed,
@@ -559,7 +602,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 				? '遗忘一项技能本次已用'
 				: noExtraSkills
 					? '无额外技能可遗忘'
-					: `花费 ${forgetPrice} 金币遗忘一项技能`,
+					: `遗忘一项技能可获得 ${forgetReward} 金币`,
 		});
 
 		// 服务 2：紧急医疗包扎
@@ -616,12 +659,14 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 				</section>
 
 				<div class="yyjl-shop-tiers">
-					<section class="yyjl-tier-offers" aria-label="技能与强化秘卷">
+					<section class="yyjl-tier-offers" aria-label="技能与永夜战法">
 						<div class="yyjl-shop-section-head">
-							<h2 class="yyjl-shop-section-title">技能与强化秘卷</h2>
+							<h2 class="yyjl-shop-section-title">技能与永夜战法</h2>
 							<span class="yyjl-shop-section-meta">
 								额外技能槽
 								<span class="yyjl-shop-section-meta-num${skillFull ? ' is-full' : ''}">${skillsCount}/${maxSkills}</span>
+								· 已拥有战法
+								<span class="yyjl-shop-section-meta-num">${(runState.zhanfas || []).length}</span>
 							</span>
 						</div>
 						<div class="yyjl-offers-grid">${offersHtml}</div>
@@ -659,7 +704,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 								</div>
 								<div class="yyjl-item-body">
 									<div class="yyjl-desc-scroll">
-										<p class="yyjl-item-desc">移除 1 项已装配的额外技能，为更强力的构筑腾出槽位。</p>
+										<p class="yyjl-item-desc">移除 1 项已装配的额外技能，获得 ${forgetReward} 金币并腾出槽位。</p>
 									</div>
 								</div>
 								<div class="yyjl-card-foot">
@@ -722,9 +767,10 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 				const price = priceOf(item.basePrice);
 				if ((runState.gold || 0) < price) return;
 
-				const res = applyOfferToRun(runState, item.offer);
+				const res = applyOfferToRun(runState, item.offer, lib);
 				if (res.applied) {
 					runState.gold -= price;
+					runState.stats.shopPurchases = (runState.stats.shopPurchases || 0) + 1;
 					item.sold = true;
 					YyjlSfx.play('coin');
 					onPersist?.();
@@ -740,6 +786,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 						selectSfx: 'coin',
 						onSelect: oldEntry => {
 							runState.gold -= price;
+							runState.stats.shopPurchases = (runState.stats.shopPurchases || 0) + 1;
 							replaceSkillInRun(runState, oldEntry.id, item.offer.id);
 							item.sold = true;
 							onPersist?.();
@@ -764,6 +811,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 					return;
 				}
 				runState.gold -= price;
+				runState.stats.shopPurchases = (runState.stats.shopPurchases || 0) + 1;
 				raw.sold = true;
 				YyjlSfx.play('coin');
 				onPersist?.();
@@ -781,8 +829,9 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 				const price = priceOf(raw.basePrice);
 				if ((runState.gold || 0) < price) return;
 				runState.gold -= price;
+				runState.stats.shopPurchases = (runState.stats.shopPurchases || 0) + 1;
 				raw.sold = true;
-				grantRelicToRun(runState, relic.id);
+				grantRelicToRun(runState, relic.id, lib);
 				YyjlSfx.play('coin');
 				onPersist?.();
 				render();
@@ -791,16 +840,17 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 
 		// 绑定服务：遗忘一项技能
 		overlay.querySelector('[data-act="forget"]')?.addEventListener('click', () => {
-			if (cacheObj.forgetUsed || (runState.gold || 0) < forgetPrice || !(runState.skills || []).length) return;
+			if (cacheObj.forgetUsed || !(runState.skills || []).length) return;
 			YyjlSfx.play('click');
 			openSkillSelectModal(runState.skills || [], lib, {
 				title: '选择 1 项额外技能永久遗忘',
-				subtitle: `消耗 ${forgetPrice} 金币腾出技能槽位（命途核心技不会受到影响）`,
+				subtitle: `遗忘后获得 ${forgetReward} 金币并腾出技能槽位（命途核心技不会受到影响）`,
 				maxSlots: runState.maxSkills || 4,
 				actionLabel: '点击遗忘',
 				selectSfx: 'coin',
 				onSelect: picked => {
-					runState.gold -= forgetPrice;
+					runState.gold = (runState.gold || 0) + forgetReward;
+					runState.stats.shopPurchases = (runState.stats.shopPurchases || 0) + 1;
 					removeSkillFromRun(runState, picked.id);
 					cacheObj.forgetUsed = true;
 					onPersist?.();
@@ -813,7 +863,9 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 		overlay.querySelector('[data-act="heal"]')?.addEventListener('click', () => {
 			if (cacheObj.healUsed || runState.hp >= runState.maxHp || (runState.gold || 0) < healPrice) return;
 			runState.gold -= healPrice;
+			runState.stats.shopPurchases = (runState.stats.shopPurchases || 0) + 1;
 			runState.hp = Math.min(runState.maxHp, runState.hp + 2);
+			syncActiveSquadMember(runState);
 			cacheObj.healUsed = true;
 			YyjlSfx.play('coin');
 			onPersist?.();

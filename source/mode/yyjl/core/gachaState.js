@@ -13,6 +13,13 @@ import {
 	INITIAL_GACHA_DIAMONDS,
 	DUPLICATE_REFUND_RATE,
 	WEEKLY_FREE_COUNT,
+	UP_PITY_THRESHOLD,
+	UP_PACK_BONUS_RATE,
+	UP_CHAR_BONUS_RATE,
+	UP_PITY_CHAR_CHANCE,
+	MIN_GACHA_POOL_SIZE,
+	STARDUST_PER_DUPLICATE,
+	STARDUST_EXCHANGE_COST,
 } from '../data/gachaConfig.js';
 
 export {
@@ -21,10 +28,18 @@ export {
 	INITIAL_GACHA_DIAMONDS,
 	DUPLICATE_REFUND_RATE,
 	WEEKLY_FREE_COUNT,
+	UP_PITY_THRESHOLD,
+	UP_PACK_BONUS_RATE,
+	UP_CHAR_BONUS_RATE,
+	UP_PITY_CHAR_CHANCE,
+	MIN_GACHA_POOL_SIZE,
+	STARDUST_PER_DUPLICATE,
+	STARDUST_EXCHANGE_COST,
 };
 
 export const GACHA_PROFILE_KEY = 'yyjl_gacha_profile_v1';
 export const GACHA_POOL_SCOPE_CONFIG_KEY = 'extension_永夜之境_yyjl_gacha_pool_scope';
+export const GACHA_ENABLE_CUSTOM_POOL_CONFIG_KEY = 'extension_永夜之境_yyjl_gacha_enable_custom_pool';
 export const GACHA_CUSTOM_PACKS_KEY = 'yyjl_gacha_custom_packs_v1';
 
 export const FIVE_PULL_COST = SINGLE_PULL_COST * 5;
@@ -320,16 +335,29 @@ export function getWeeklyFreeInfo(lib, now = new Date()) {
 }
 
 /**
- * 获取抽卡将池范围配置与自定义将包列表
+ * 检查扩展设置中是否启用了原版「自定义勾选抽卡将包」自由模式（默认关闭）
+ */
+export function isCustomGachaPoolEnabled(lib) {
+	return Boolean(lib?.config?.[GACHA_ENABLE_CUSTOM_POOL_CONFIG_KEY]);
+}
+
+/**
+ * 获取抽卡底池范围配置与自定义将包列表
  */
 export function getGachaPoolScope(lib) {
 	const raw = lib?.config?.[GACHA_POOL_SCOPE_CONFIG_KEY];
+	if (raw === 'custom' && !isCustomGachaPoolEnabled(lib)) {
+		return 'inherit';
+	}
 	if (raw && GACHA_POOL_SCOPE_LABELS[raw]) return raw;
 	return 'inherit';
 }
 
 export function setGachaPoolScope(lib, game, scope) {
-	const valid = GACHA_POOL_SCOPE_LABELS[scope] ? scope : 'inherit';
+	let valid = GACHA_POOL_SCOPE_LABELS[scope] ? scope : 'inherit';
+	if (valid === 'custom' && !isCustomGachaPoolEnabled(lib)) {
+		valid = 'inherit';
+	}
 	lib.config[GACHA_POOL_SCOPE_CONFIG_KEY] = valid;
 	game.saveConfig(GACHA_POOL_SCOPE_CONFIG_KEY, valid);
 	return valid;
@@ -384,11 +412,21 @@ export function listAllSelectableGachaPacks(lib) {
 }
 
 /**
- * 构建当前抽卡池子的有效武将列表
- * 默认 inherit 严格对齐 battleManager.getEnemyCharacterPool（当前游戏将池，同身份/对决）
+ * 构建当前抽卡池子的详细信息（有效底池 + 底池过小保护 + UP 将包并集）
+ * 规则：
+ * - 常规 3 档底池（inherit / yongye_only / all）若有效武将不足 MIN_GACHA_POOL_SIZE(30)，自动补入永夜四包兜底
+ * - 当扩展设置开启原版自定义勾选将包并选中 custom 时，尊重用户手动勾选不强制补池（空池除外）
+ * - 若已设置 UP 将包，最终有效抽卡池 = 底池 ∪ UP 将包
  */
-export function getGachaPool(lib, scopeOverride = null, customPacksOverride = null) {
-	const scope = scopeOverride || getGachaPoolScope(lib);
+export function getGachaPoolDetails(
+	lib,
+	{ scopeOverride = null, customPacksOverride = null, upPackId = undefined, profile = null } = {}
+) {
+	const customEnabled = isCustomGachaPoolEnabled(lib);
+	let scope = scopeOverride || getGachaPoolScope(lib);
+	if (scope === 'custom' && !customEnabled) {
+		scope = 'inherit';
+	}
 	const enabledPacks = Array.isArray(lib?.config?.characters) ? lib.config.characters : [];
 	const customPacks = Array.isArray(customPacksOverride) ? customPacksOverride : getGachaCustomPacks(lib);
 	const effectiveScope = scope === 'custom' && !customPacks.length ? 'inherit' : scope;
@@ -406,8 +444,8 @@ export function getGachaPool(lib, scopeOverride = null, customPacksOverride = nu
 	);
 
 	const checkStrict = effectiveScope === 'inherit';
-	const seen = new Set();
-	const result = [];
+	const seenBase = new Set();
+	const basePool = [];
 
 	for (const [packName, pack] of Object.entries(lib?.characterPack || {})) {
 		if (!pack) continue;
@@ -417,7 +455,7 @@ export function getGachaPool(lib, scopeOverride = null, customPacksOverride = nu
 			continue;
 		}
 		for (const charId of Object.keys(pack)) {
-			if (seen.has(charId)) continue;
+			if (seenBase.has(charId)) continue;
 			if (
 				!isPlayableCharacter(lib, charId, bannedSet, {
 					checkForbidAi: checkStrict,
@@ -426,40 +464,81 @@ export function getGachaPool(lib, scopeOverride = null, customPacksOverride = nu
 			) {
 				continue;
 			}
-			seen.add(charId);
-			result.push(charId);
+			seenBase.add(charId);
+			basePool.push(charId);
 		}
 	}
 
-	if (!result.length) {
-		// 极端配置下兜底永夜四包，避免空池卡死
+	let minPoolProtected = false;
+	const rawBaseCount = basePool.length;
+	const needsMinProtection = effectiveScope !== 'custom' && basePool.length < MIN_GACHA_POOL_SIZE;
+
+	if (needsMinProtection || !basePool.length) {
+		const beforeCount = basePool.length;
 		for (const packId of YONGYE_PACK_IDS) {
 			for (const charId of getPackValidCharacters(lib, packId)) {
-				if (!seen.has(charId)) {
-					seen.add(charId);
-					result.push(charId);
+				if (!seenBase.has(charId)) {
+					seenBase.add(charId);
+					basePool.push(charId);
 				}
 			}
 		}
+		if (needsMinProtection && basePool.length > beforeCount) {
+			minPoolProtected = true;
+		}
 	}
 
-	if (!result.length) {
+	if (!basePool.length) {
 		for (const charId of Object.keys(lib?.character || {})) {
 			if (isPlayableCharacter(lib, charId, new Set())) {
-				result.push(charId);
-				if (result.length >= 60) break;
+				basePool.push(charId);
+				seenBase.add(charId);
+				if (basePool.length >= 60) break;
 			}
+		}
+	}
+
+	// 合并当前 UP 将包（底池 ∪ UP 包）
+	const resolvedProfile = upPackId === undefined ? profile || loadGachaProfile(lib) : null;
+	const targetUpPackId = upPackId !== undefined ? upPackId : resolvedProfile?.upPackId || null;
+	const upPackChars = targetUpPackId ? getPackValidCharacters(lib, targetUpPackId) : [];
+	const validUpPackId = upPackChars.length > 0 ? targetUpPackId : null;
+
+	const seenAll = new Set(seenBase);
+	const pool = [...basePool];
+	for (const charId of upPackChars) {
+		if (!seenAll.has(charId)) {
+			seenAll.add(charId);
+			pool.push(charId);
 		}
 	}
 
 	if (typeof lib?.sort?.character === 'function') {
-		result.sort(lib.sort.character);
+		basePool.sort(lib.sort.character);
+		upPackChars.sort(lib.sort.character);
+		pool.sort(lib.sort.character);
 	}
-	return result;
+
+	return {
+		pool,
+		basePool,
+		rawBaseCount,
+		upPackId: validUpPackId,
+		upPackChars,
+		effectiveScope,
+		minPoolProtected,
+	};
 }
 
 /**
- * 创建/读写/重置抽卡模式独立档案
+ * 构建当前抽卡池子的有效武将列表（兼容原有签名，自动包含底池保护与 UP 将包并集）
+ */
+export function getGachaPool(lib, scopeOverride = null, customPacksOverride = null) {
+	return getGachaPoolDetails(lib, { scopeOverride, customPacksOverride }).pool;
+}
+
+/**
+ * 创建/读写/重置抽卡模式独立档案（向后兼容 v1 老存档，自动补齐 UP 定轨与永夜星屑字段）
  */
 export function createEmptyGachaProfile() {
 	return {
@@ -467,17 +546,24 @@ export function createEmptyGachaProfile() {
 		starterClaimed: false,
 		starterPending: null, // [{ packId, charId, opened }]
 		diamonds: INITIAL_GACHA_DIAMONDS,
+		stardust: 0,
+		totalStardustEarned: 0,
+		upPackId: null,
+		upCharId: null,
+		upPity: 0,
+		upCharGuaranteed: false,
 		ownedCharacters: [],
 		totalPulls: 0,
 		totalDuplicates: 0,
 		totalDiamondsEarned: INITIAL_GACHA_DIAMONDS,
-		history: [], // [{ at, charId, rarity, isNew, refund, source }]
+		history: [], // [{ at, charId, rarity, isNew, refund, stardust, source }]
 	};
 }
 
 export function loadGachaProfile(lib) {
 	const raw = lib?.config?.[GACHA_PROFILE_KEY];
 	if (raw && typeof raw === 'object' && raw.version === 1) {
+		const maxPity = Math.max(0, UP_PITY_THRESHOLD - 1);
 		return {
 			version: 1,
 			starterClaimed: Boolean(raw.starterClaimed),
@@ -485,6 +571,12 @@ export function loadGachaProfile(lib) {
 				? raw.starterPending.map(item => ({ ...item }))
 				: null,
 			diamonds: Math.max(0, Number(raw.diamonds) || 0),
+			stardust: Math.max(0, Math.floor(Number(raw.stardust) || 0)),
+			totalStardustEarned: Math.max(0, Math.floor(Number(raw.totalStardustEarned) || 0)),
+			upPackId: typeof raw.upPackId === 'string' && raw.upPackId ? raw.upPackId : null,
+			upCharId: typeof raw.upCharId === 'string' && raw.upCharId ? raw.upCharId : null,
+			upPity: Math.max(0, Math.min(maxPity, Math.floor(Number(raw.upPity) || 0))),
+			upCharGuaranteed: Boolean(raw.upCharGuaranteed),
 			ownedCharacters: Array.isArray(raw.ownedCharacters) ? [...new Set(raw.ownedCharacters)] : [],
 			totalPulls: Math.max(0, Number(raw.totalPulls) || 0),
 			totalDuplicates: Math.max(0, Number(raw.totalDuplicates) || 0),
@@ -660,43 +752,280 @@ export function commitStarterPacks(lib, game, profile) {
 }
 
 /**
+ * 设置或清空当前 UP 将包与包内指定 UP 武将（即时落库）
+ * 规则：
+ * - 切换 UP 将包时保留 50 抽保底水位（upPity）不惩罚玩家
+ * - 更换指定 UP 武将或清空 UP 将包时，重置大保底标记（upCharGuaranteed）防垫刀套利
+ */
+export function setGachaUpTarget(lib, game, { upPackId = null, upCharId = null } = {}, profile = null) {
+	const target = profile || loadGachaProfile(lib);
+	const prevPackId = target.upPackId || null;
+	const prevCharId = target.upCharId || null;
+
+	let nextPackId = null;
+	let nextPackChars = [];
+	if (typeof upPackId === 'string' && upPackId) {
+		const validChars = getPackValidCharacters(lib, upPackId);
+		if (validChars.length > 0) {
+			nextPackId = upPackId;
+			nextPackChars = validChars;
+		}
+	}
+
+	let nextCharId = null;
+	if (nextPackId && typeof upCharId === 'string' && upCharId && nextPackChars.includes(upCharId)) {
+		nextCharId = upCharId;
+	}
+
+	if (nextPackId !== prevPackId || nextCharId !== prevCharId || !nextCharId) {
+		target.upCharGuaranteed = false;
+	}
+
+	target.upPackId = nextPackId;
+	target.upCharId = nextCharId;
+	saveGachaProfile(lib, game, target);
+
+	return {
+		ok: true,
+		upPackId: nextPackId,
+		upCharId: nextCharId,
+		upPity: target.upPity || 0,
+		upCharGuaranteed: Boolean(target.upCharGuaranteed),
+		profile: target,
+	};
+}
+
+/**
+ * 读取当前 UP 定轨实时状态（供抽卡大厅、UP 设置弹窗与卡池详情统一展示）
+ */
+export function getGachaUpStatus(lib, profile = null) {
+	const target = profile || loadGachaProfile(lib);
+	const ownedSet = new Set(target?.ownedCharacters || []);
+	const rawPackId = target?.upPackId || null;
+	const packChars = rawPackId ? getPackValidCharacters(lib, rawPackId) : [];
+	const hasUpPack = packChars.length > 0;
+	const upPackId = hasUpPack ? rawPackId : null;
+	const upPackLabelHtml = upPackId ? lib?.translate?.[`${upPackId}_character_config`] || upPackId : null;
+	const upPackOwnedCount = hasUpPack ? packChars.filter(id => ownedSet.has(id)).length : 0;
+	const upPackTotalCount = packChars.length;
+	const upPackUnownedCount = Math.max(0, upPackTotalCount - upPackOwnedCount);
+
+	const rawCharId = target?.upCharId || null;
+	const upCharId = hasUpPack && rawCharId && packChars.includes(rawCharId) ? rawCharId : null;
+	const upCharOwned = Boolean(upCharId && ownedSet.has(upCharId));
+	const upPity = Math.max(0, Math.min(UP_PITY_THRESHOLD - 1, Math.floor(Number(target?.upPity) || 0)));
+	const pityRemaining = Math.max(1, UP_PITY_THRESHOLD - upPity);
+	const upCharGuaranteed = UP_PITY_CHAR_CHANCE < 1 && Boolean(target?.upCharGuaranteed && upCharId && !upCharOwned);
+
+	return {
+		hasUpPack,
+		upPackId,
+		upPackLabelHtml,
+		upPackChars: packChars,
+		upPackOwnedCount,
+		upPackTotalCount,
+		upPackUnownedCount,
+		upCharId,
+		upCharOwned,
+		upPity,
+		pityThreshold: UP_PITY_THRESHOLD,
+		pityRemaining,
+		upCharGuaranteed,
+	};
+}
+
+/**
+ * 消耗永夜星屑自选兑换当前有效卡池中任意 1 名未拥有武将（即时落库）
+ */
+export function exchangeCharacterWithStardust(lib, game, charId, profile = null) {
+	if (!charId || !lib?.character?.[charId]) {
+		return { ok: false, reason: 'invalid_character' };
+	}
+	const target = profile || loadGachaProfile(lib);
+	const currentStardust = Math.max(0, Math.floor(Number(target.stardust) || 0));
+	if (currentStardust < STARDUST_EXCHANGE_COST) {
+		return {
+			ok: false,
+			reason: 'insufficient_stardust',
+			required: STARDUST_EXCHANGE_COST,
+			current: currentStardust,
+		};
+	}
+	if ((target.ownedCharacters || []).includes(charId)) {
+		return { ok: false, reason: 'already_owned' };
+	}
+	const poolDetails = getGachaPoolDetails(lib, { profile: target });
+	if (!poolDetails.pool.includes(charId)) {
+		return { ok: false, reason: 'not_in_pool' };
+	}
+
+	target.stardust = currentStardust - STARDUST_EXCHANGE_COST;
+	target.ownedCharacters = Array.isArray(target.ownedCharacters) ? target.ownedCharacters : [];
+	target.ownedCharacters.push(charId);
+	if (charId === target.upCharId) {
+		target.upCharGuaranteed = false;
+	}
+
+	const rarity = getCharacterRarity(lib, game, charId);
+	target.history = Array.isArray(target.history) ? target.history : [];
+	target.history.unshift({
+		at: Date.now(),
+		charId,
+		rarity,
+		isNew: true,
+		refund: 0,
+		stardust: -STARDUST_EXCHANGE_COST,
+		source: 'stardust_exchange',
+	});
+	target.history = target.history.slice(0, 200);
+	saveGachaProfile(lib, game, target);
+
+	return {
+		ok: true,
+		charId,
+		rarity,
+		cost: STARDUST_EXCHANGE_COST,
+		stardustAfter: target.stardust,
+		profile: target,
+	};
+}
+
+/**
  * 执行 1 次五连抽（立即扣钻并落库防 SL）
- * 规则：全池等概率独立随机 5 次；已拥有（含本轮内重复）自动返还 80 钻
+ * 规则：
+ * - 有效卡池 = 底池 ∪ UP 将包（常规底池不足 30 将时自动补入永夜四包）
+ * - 克制 UP 提升：指定 UP 单将每抽 +0.1% 直出，UP 将包每抽 +0.6% 提升，其余走有效卡池等概率
+ * - 50 抽保底：每 50 抽必出 1 名 UP 未拥有武将；若已指定未拥有 UP 武将，触发保底时 100% 必出该武将，且抽到 UP 包内其他武将不重置保底（仅提前出该指定 UP 武将或触发保底时重置）
+ * - 重复武将：返还 80 钻 + 1 枚永夜星屑（不重置 50 抽保底）
  */
 export function executeFivePull(lib, game, profile) {
 	if (!profile || profile.diamonds < FIVE_PULL_COST) {
 		return { ok: false, reason: 'insufficient_diamonds', required: FIVE_PULL_COST };
 	}
-	const pool = getGachaPool(lib);
+	const poolDetails = getGachaPoolDetails(lib, { profile });
+	const pool = poolDetails.pool;
 	if (!pool.length) {
 		return { ok: false, reason: 'empty_pool' };
 	}
 
+	const upPackChars = poolDetails.upPackChars;
+	const hasUpPack = upPackChars.length > 0;
+	const upPackSet = new Set(upPackChars);
+	const upCharId = hasUpPack && profile.upCharId && upPackSet.has(profile.upCharId) ? profile.upCharId : null;
+
 	profile.diamonds -= FIVE_PULL_COST;
+	profile.stardust = Math.max(0, Math.floor(Number(profile.stardust) || 0));
+	profile.totalStardustEarned = Math.max(0, Math.floor(Number(profile.totalStardustEarned) || 0));
+	profile.upPity = Math.max(0, Math.min(UP_PITY_THRESHOLD - 1, Math.floor(Number(profile.upPity) || 0)));
+	profile.upCharGuaranteed = Boolean(profile.upCharGuaranteed);
+
 	const ownedSet = new Set(profile.ownedCharacters);
 	const results = [];
 	let totalRefund = 0;
+	let totalStardustEarned = 0;
 	let newCount = 0;
+	let upPityTriggeredCount = 0;
 	let highestRarity = 'common';
 	let highestRank = -1;
 	const now = Date.now();
 
 	for (let i = 0; i < 5; i++) {
-		const charId = pool[Math.floor(Math.random() * pool.length)];
+		const nextPity = profile.upPity + 1;
+		const unownedInUp = hasUpPack ? upPackChars.filter(id => !ownedSet.has(id)) : [];
+		const unownedInPool = pool.filter(id => !ownedSet.has(id));
+		const upCharUnowned = Boolean(upCharId && !ownedSet.has(upCharId));
+
+		let charId = null;
+		let source = 'five_pull';
+		let triggeredUpPity = false;
+
+		if (hasUpPack && nextPity >= UP_PITY_THRESHOLD) {
+			if (unownedInUp.length > 0) {
+				triggeredUpPity = true;
+				upPityTriggeredCount += 1;
+				if (upCharUnowned) {
+					if (UP_PITY_CHAR_CHANCE >= 1 || profile.upCharGuaranteed || Math.random() < UP_PITY_CHAR_CHANCE) {
+						charId = upCharId;
+						source = UP_PITY_CHAR_CHANCE < 1 && profile.upCharGuaranteed ? 'up_guaranteed' : 'up_pity_char';
+						profile.upCharGuaranteed = false;
+					} else {
+						const others = unownedInUp.filter(id => id !== upCharId);
+						if (others.length > 0) {
+							charId = others[Math.floor(Math.random() * others.length)];
+							profile.upCharGuaranteed = true;
+							source = 'up_pity';
+						} else {
+							charId = upCharId;
+							profile.upCharGuaranteed = false;
+							source = 'up_pity_char';
+						}
+					}
+				} else {
+					charId = unownedInUp[Math.floor(Math.random() * unownedInUp.length)];
+					source = 'up_pity';
+				}
+			} else if (unownedInPool.length > 0) {
+				triggeredUpPity = true;
+				upPityTriggeredCount += 1;
+				charId = unownedInPool[Math.floor(Math.random() * unownedInPool.length)];
+				source = 'pool_pity';
+			} else {
+				charId = pool[Math.floor(Math.random() * pool.length)];
+				source = 'five_pull';
+			}
+		} else {
+			const r = Math.random();
+			const charBonus = upCharId ? UP_CHAR_BONUS_RATE : 0;
+			const packBonus = hasUpPack ? UP_PACK_BONUS_RATE : 0;
+			if (charBonus > 0 && r < charBonus) {
+				charId = upCharId;
+				source = 'up_char_rate';
+			} else if (packBonus > 0 && r < charBonus + packBonus) {
+				charId = upPackChars[Math.floor(Math.random() * upPackChars.length)];
+				source = 'up_pack_rate';
+			} else {
+				charId = pool[Math.floor(Math.random() * pool.length)];
+				source = 'five_pull';
+			}
+		}
+
 		const rarity = getCharacterRarity(lib, game, charId);
 		const rarityMeta = getRarityMeta(rarity);
 		const isNew = !ownedSet.has(charId);
 		let refund = 0;
+		let stardustGain = 0;
 
 		if (isNew) {
 			ownedSet.add(charId);
 			profile.ownedCharacters.push(charId);
 			newCount += 1;
+
+			if (upCharUnowned) {
+				if (charId === upCharId || triggeredUpPity) {
+					profile.upPity = 0;
+					profile.upCharGuaranteed = false;
+				} else if (hasUpPack) {
+					profile.upPity = nextPity >= UP_PITY_THRESHOLD ? 0 : nextPity;
+				}
+			} else if (hasUpPack && upPackSet.has(charId)) {
+				profile.upPity = 0;
+			} else if (source === 'pool_pity') {
+				profile.upPity = 0;
+			} else if (hasUpPack) {
+				profile.upPity = nextPity >= UP_PITY_THRESHOLD ? 0 : nextPity;
+			}
 		} else {
 			refund = DUPLICATE_REFUND;
+			stardustGain = STARDUST_PER_DUPLICATE;
 			totalRefund += refund;
+			totalStardustEarned += stardustGain;
 			profile.diamonds += refund;
+			profile.stardust += stardustGain;
+			profile.totalStardustEarned += stardustGain;
 			profile.totalDuplicates += 1;
+			if (hasUpPack) {
+				profile.upPity = nextPity >= UP_PITY_THRESHOLD ? 0 : nextPity;
+			}
 		}
 
 		if (rarityMeta.rank > highestRank) {
@@ -711,8 +1040,12 @@ export function executeFivePull(lib, game, profile) {
 			rarity,
 			isNew,
 			refund,
-			source: 'five_pull',
+			stardust: stardustGain,
+			source,
 		});
+
+		const isFromUpPack = hasUpPack && upPackSet.has(charId);
+		const isDesignatedUpChar = Boolean(upCharId && charId === upCharId);
 
 		results.push({
 			index: i,
@@ -721,10 +1054,19 @@ export function executeFivePull(lib, game, profile) {
 			rarityMeta,
 			isNew,
 			refund,
-			packName: '星轨跃迁包',
-			packEnName: 'ETERNAL WARP PACK',
-			packBadge: `${rarityMeta.label}星匣`,
-			packTagline: isNew ? '未知星辉 · 即将降临' : '共鸣星辉 · 即将显现',
+			stardustGain,
+			source,
+			triggeredUpPity,
+			isFromUpPack,
+			isDesignatedUpChar,
+			packName: triggeredUpPity ? '星轨定轨包' : '星轨跃迁包',
+			packEnName: triggeredUpPity ? 'UP GUARANTEE PACK' : 'ETERNAL WARP PACK',
+			packBadge: triggeredUpPity ? 'UP 保底星匣' : `${rarityMeta.label}星匣`,
+			packTagline: triggeredUpPity
+				? '定轨回应 · 未拥有降临'
+				: isNew
+					? '未知星辉 · 即将降临'
+					: '共鸣星辉 · 即将显现',
 			theme: `rarity_${rarity}`,
 		});
 	}
@@ -740,7 +1082,12 @@ export function executeFivePull(lib, game, profile) {
 		newCount,
 		duplicateCount: 5 - newCount,
 		totalRefund,
+		totalStardustEarned,
+		upPityTriggeredCount,
 		diamondsAfter: profile.diamonds,
+		stardustAfter: profile.stardust,
+		upPityAfter: profile.upPity,
+		upCharGuaranteedAfter: profile.upCharGuaranteed,
 	};
 }
 
@@ -776,6 +1123,24 @@ export function grantActClearDiamonds(lib, game, act, profile) {
  */
 export function grantClearDiamonds(lib, game, profile) {
 	return grantActClearDiamonds(lib, game, 3, profile);
+}
+
+/**
+ * 通用晶钻奖励发放（武将首通/进阶赏金、星穹试炼、成就墙里程碑统一调用）
+ */
+export function grantBonusDiamonds(lib, game, amount, sourceTag = 'bonus', profile = null) {
+	const diamonds = Math.max(0, Math.round(Number(amount) || 0));
+	const target = profile || loadGachaProfile(lib);
+	if (diamonds > 0) {
+		target.diamonds = (Number(target.diamonds) || 0) + diamonds;
+		target.totalDiamondsEarned = (Number(target.totalDiamondsEarned) || 0) + diamonds;
+		saveGachaProfile(lib, game, target);
+	}
+	return {
+		awarded: diamonds,
+		sourceTag,
+		balance: target.diamonds,
+	};
 }
 
 /**

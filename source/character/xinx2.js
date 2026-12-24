@@ -3,6 +3,7 @@ import { xinx2Character as character } from "./character.js";
 import { xinxpeiyuSkill, newxinxpeiyuSkill } from '../js/xinxpeiyu.js';
 //import { playXinianEffect } from '../js/xinianfx.js';
 import { precontent } from '../precontent.js';
+import { syncFakeCards, clearFakeCards, hasManagedFakeCards, shouldKeepFakeCards, replaceFakeCardsInEvent } from '../js/fakeCardSync.js';
 
 
 export let info = {
@@ -21857,7 +21858,11 @@ export let info = {
             forced: true,
             locked: true,
             init: (player, skill) => player.markSkill(skill),
-            onremove(player, skill) { player.clearMark(skill); },
+            ondisable: true,
+            onremove(player, skill) {
+                player.clearMark(skill);
+                clearFakeCards(player, "xinxcanmeng");
+            },
             getCards(player) {
                 let cards = [];
                 game.countPlayer(current => {
@@ -21890,6 +21895,23 @@ export let info = {
             group: ["xinxcanmeng_handler",],//"xinxcanmeng_handler"
             subSkill: {
                 handler: {
+                    ondisable: true,
+                    onremove(player) {
+                        clearFakeCards(player, "xinxcanmeng");
+                    },
+                    syncCards(player) {
+                        const shownCards = get.info("xinxcanmeng").getCards(player);
+                        const entries = shownCards.map(card => {
+                            const owner = get.owner(card);
+                            return {
+                                card,
+                                tag: "xinxcanmeng",
+                                className: "purple-flowing-card",
+                                label: owner ? owner.getName() : undefined,
+                            };
+                        });
+                        syncFakeCards(player, entries, "xinxcanmeng");
+                    },
                     mod: {
                         aiOrder(player, card, num) {
                             if (card?.hasGaintag?.("xinxcanmeng")) {
@@ -21899,71 +21921,28 @@ export let info = {
                     },
                     onChooseToUse(event) {
                         if (game.online) return;
-                        const player = event.player;
-
-                        // 清理上一轮可能残留的虚拟牌
-                        let oldCards = player.getCards("s", card => card.hasGaintag("xinxcanmeng"));
-                        if (oldCards.length) {
-                            game.deleteFakeCards(oldCards);
-                        }
-
-                        // 收集全场所有明置的手牌
-                        let shownCards = get.info("xinxcanmeng").getCards(player);
-                        if (shownCards.length) {
-                            // 生成虚拟牌并直接给予玩家（带有特定标签）
-                            const fakes = game.createFakeCards(shownCards);
-                            fakes.forEach(card => card.classList.add('purple-flowing-card'));
-                            player.directgains(fakes, null, "xinxcanmeng");
-                            // 遍历生成的假牌，将右上角的标签改为原拥有者的名字
-                            for (let i = 0; i < fakes.length; i++) {
-                                const fake = fakes[i];
-                                const real = shownCards[i]; // fakes 和 shownCards 一一对应
-                                if (fake.node && fake.node.gaintag && real) {
-                                    const owner = get.owner(real);
-                                    if (owner) {
-                                        fake.node.gaintag.innerHTML = owner.getName();
-                                    }
-                                }
-                            }
-                        }
+                        lib.skill.xinxcanmeng_handler.syncCards(event.player);
                     },
                     onChooseToRespond(event) {
                         if (game.online) return;
-                        const player = event.player;
-
-                        let oldCards = player.getCards("s", card => card.hasGaintag("xinxcanmeng"));
-                        if (oldCards.length) {
-                            game.deleteFakeCards(oldCards);
-                        }
-
-                        let shownCards = get.info("xinxcanmeng").getCards(player);
-
-                        if (shownCards.length) {
-                            const fakes = game.createFakeCards(shownCards);
-                            fakes.forEach(card => card.classList.add('purple-flowing-card'));
-                            player.directgains(fakes, null, "xinxcanmeng");
-                            for (let i = 0; i < fakes.length; i++) {
-                                const fake = fakes[i];
-                                const real = shownCards[i]; // fakes 和 shownCards 一一对应
-                                if (fake.node && fake.node.gaintag && real) {
-                                    const owner = get.owner(real);
-                                    if (owner) {
-                                        fake.node.gaintag.innerHTML = owner.getName();
-                                    }
-                                }
-                            }
-                        }
+                        lib.skill.xinxcanmeng_handler.syncCards(event.player);
                     },
                     trigger: {
-                        player: ["useCardBefore", "respondBefore", "chooseToUseAfter", "chooseToRespondAfter"],
+                        player: ["useCardBefore", "respondBefore", "chooseToUseAfter", "chooseToRespondAfter", "phaseUseAfter"],
                     },
                     filter(event, player) {
                         if (["useCard", "respond"].includes(event.name)) {
+                            if (player.isDead()) return false;
                             let shownCards = get.info("xinxcanmeng").getCards(player);
                             // 检查事件中的牌ID是否存在于当前的明置牌列表中
-                            return event.cards?.some(card => shownCards.some(sc => sc.cardid == card._cardid));
+                            return event.cards?.some(
+                                card =>
+                                    card.isFake &&
+                                    card.hasGaintag?.("xinxcanmeng") &&
+                                    shownCards.some(sc => sc.cardid == card._cardid)
+                            );
                         }
-                        return true;
+                        return !shouldKeepFakeCards(event, player) && hasManagedFakeCards(player, "xinxcanmeng");
                     },
                     forced: true,
                     popup: false,
@@ -21985,29 +21964,19 @@ export let info = {
                                 }
                             }
 
-                            // 重新获取最新的明置牌对象
-                            let shownCards = [];
-                            game.countPlayer(current => {
-                                shownCards.push(...current.getCards('h', card => get.is.shownCard(card)));
-                            });
+                            // 重新获取最新的明置牌对象并将使用的假牌替换为场上真实的明置牌
+                            const shownCards = get.info("xinxcanmeng").getCards(player);
+                            const usedFakes = replaceFakeCardsInEvent(trigger, shownCards, "xinxcanmeng");
 
-                            // 将玩家使用的虚拟牌替换为场上真实的明置牌
-                            for (let i = 0; i < trigger.cards.length; i++) {
-                                const card = trigger.cards[i];
-                                const realCard = shownCards.find(sc => sc.cardid == card._cardid);
-                                if (realCard) {
-                                    trigger.cards[i] = realCard;
-                                    if (trigger.card && trigger.card.cards) {
-                                        trigger.card.cards[i] = realCard;
-                                    }
-                                }
+                            if (!shouldKeepFakeCards(trigger, player)) {
+                                clearFakeCards(player, "xinxcanmeng");
+                            } else if (usedFakes.length) {
+                                game.deleteFakeCards(usedFakes);
                             }
+                            return;
                         }
-                        // 清理虚拟牌
-                        let cards = player.getCards("s", card => card.hasGaintag("xinxcanmeng"));
-                        if (cards.length) {
-                            game.deleteFakeCards(cards);
-                        }
+                        // 阶段或询问彻底结束时清理虚拟牌
+                        clearFakeCards(player, "xinxcanmeng");
                     },
                 },
             },
@@ -23609,11 +23578,36 @@ export let info = {
                 },
             },
             group: ["xinxjueying_aocai", "xinxjueying_count"],
+            ondisable: true,
+            onremove(player) {
+                clearFakeCards(player, ["xinxjueyingt", "xinxjueyingx"]);
+            },
             subSkill: {
                 count: {
                     charlotte: true,
                 },
                 aocai: {
+                    ondisable: true,
+                    onremove(player) {
+                        clearFakeCards(player, ["xinxjueyingt", "xinxjueyingx"]);
+                    },
+                    syncCards(player) {
+                        const entries = [];
+                        if (ui.cardPile.hasChildNodes !== false) {
+                            const num = Math.min(3, player.storage.xinxjueying || 1);
+                            const pile = Array.from(ui.cardPile.childNodes);
+                            const hasBottom = player.storage.xinxzhuoxiao;
+                            const topCards = pile.slice(0, num);
+                            const bottomCards = hasBottom ? pile.slice(-num).filter(c => !topCards.includes(c)) : [];
+                            for (const card of topCards) {
+                                entries.push({ card, tag: "xinxjueyingt", className: "cyan-flowing-card" });
+                            }
+                            for (const card of bottomCards) {
+                                entries.push({ card, tag: "xinxjueyingx", className: "silver-flowing-card" });
+                            }
+                        }
+                        syncFakeCards(player, entries, ["xinxjueyingt", "xinxjueyingx"]);
+                    },
                     mod: {
                         aiOrder(player, card, num) {
                             if (card?.hasGaintag?.("xinxjueyingt") || card?.hasGaintag?.("xinxjueyingx")) {
@@ -23623,120 +23617,53 @@ export let info = {
                     },
                     onChooseToUse(event) {
                         if (game.online) return;
-                        const player = event.player;
-
-                        //清理旧牌
-                        let oldCards = player.getCards("s", card =>
-                            card.hasGaintag("xinxjueyingt") || card.hasGaintag("xinxjueyingx")
-                        );
-                        if (oldCards.length) {
-                            game.deleteFakeCards(oldCards);
-                        }
-
-                        //生成新牌
-                        if (ui.cardPile.hasChildNodes !== false) {
-                            const num = Math.min(3, player.storage.xinxjueying || 1);
-                            const pile = Array.from(ui.cardPile.childNodes);
-
-
-
-                            const hasBottom = player.storage.xinxzhuoxiao;
-                            // 生成顶部
-                            const topCards = pile.slice(0, num);
-                            // 生成底部（去重）
-                            const bottomCards = hasBottom ? pile.slice(-num).filter(c => !topCards.includes(c)) : [];
-
-                            if (topCards.length) {
-                                const fakeTopCards = game.createFakeCards(topCards);
-                                // 遍历这些生成的假牌节点，挨个加特效
-                                fakeTopCards.forEach(card => card.classList.add('cyan-flowing-card'));
-                                player.directgains(fakeTopCards, null, "xinxjueyingt");
-                            }
-
-                            if (bottomCards.length) {
-                                const fakeBottomCards = game.createFakeCards(bottomCards);
-                                fakeBottomCards.forEach(card => card.classList.add('silver-flowing-card'));
-                                player.directgains(fakeBottomCards, null, "xinxjueyingx");
-                            }
-                        }
+                        lib.skill.xinxjueying_aocai.syncCards(event.player);
                     },
                     onChooseToRespond(event) {
                         if (game.online) return;
-                        const player = event.player;
-
-                        let oldCards = player.getCards("s", card =>
-                            card.hasGaintag("xinxjueyingt") || card.hasGaintag("xinxjueyingx")
-                        );
-                        if (oldCards.length) {
-                            game.deleteFakeCards(oldCards);
-                        }
-
-                        if (ui.cardPile.hasChildNodes !== false) {
-                            const num = Math.min(3, player.storage.xinxjueying || 1);
-                            const pile = Array.from(ui.cardPile.childNodes);
-
-                            const hasBottom = player.storage.xinxzhuoxiao;
-                            const topCards = pile.slice(0, num);
-                            const bottomCards = hasBottom ? pile.slice(-num).filter(c => !topCards.includes(c)) : [];
-
-                            if (topCards.length) {
-                                const fakeTopCards = game.createFakeCards(topCards);
-                                fakeTopCards.forEach(card => card.classList.add('cyan-flowing-card'));
-                                player.directgains(fakeTopCards, null, "xinxjueyingt");
-                            }
-                            if (bottomCards.length) {
-                                const fakeBottomCards = game.createFakeCards(bottomCards);
-                                fakeBottomCards.forEach(card => card.classList.add('silver-flowing-card'));
-                                player.directgains(fakeBottomCards, null, "xinxjueyingx");
-                            }
-                        }
+                        lib.skill.xinxjueying_aocai.syncCards(event.player);
                     },
                     trigger: {
-                        player: ["useCardBefore", "respondBefore", "chooseToUseAfter", "chooseToRespondAfter"],
+                        player: ["useCardBefore", "respondBefore", "chooseToUseAfter", "chooseToRespondAfter", "phaseUseAfter"],
                     },
                     filter(event, player) {
                         if (["useCard", "respond"].includes(event.name)) {
+                            if (player.isDead()) return false;
                             // 验证牌是否在合法范围内
                             const num = Math.min(3, player.storage.xinxjueying || 1);
                             const pile = Array.from(ui.cardPile.childNodes);
-                            /* let validCards = pile.slice(-num);
-                            if (player.storage.xinxzhuoxiao) {
-                                validCards = validCards.concat(pile.slice(0, num)); 
-                            } */
                             let validCards = pile.slice(0, num);
                             if (player.storage.xinxzhuoxiao) {
                                 validCards = validCards.concat(pile.slice(-num));
                             }
-                            return event.cards?.some(card => validCards.some(cardx => cardx.cardid == card._cardid));
+                            return event.cards?.some(
+                                card =>
+                                    card.isFake &&
+                                    (card.hasGaintag?.("xinxjueyingt") || card.hasGaintag?.("xinxjueyingx")) &&
+                                    validCards.some(cardx => cardx.cardid == card._cardid)
+                            );
                         }
-                        return true;
+                        return !shouldKeepFakeCards(event, player) && hasManagedFakeCards(player, ["xinxjueyingt", "xinxjueyingx"]);
                     },
                     forced: true,
                     popup: false,
                     async content(event, trigger, player) {
                         if (["useCard", "respond"].includes(trigger.name)) {
-
                             if (player.storage.xinxzhuoxiao) {
                                 await player.logSkill("xinxjueying", null, null, null, [get.rand(5, 8)]);
                             } else {
                                 await player.logSkill("xinxjueying", null, null, null, [get.rand(1, 4)]);
                             }
                             const cards = await get.info("xinxjueying").getCards(player);
-                            for (let i = 0; i < trigger.cards.length; i++) {
-                                const card = trigger.cards[i];
-                                const cardx = cards.find(cardx => cardx.cardid == card._cardid);
-                                if (cardx) {
-                                    trigger.cards[i] = cardx;
-                                    trigger.card.cards[i] = cardx;
-                                }
+                            const usedFakes = replaceFakeCardsInEvent(trigger, cards, ["xinxjueyingt", "xinxjueyingx"]);
+                            if (!shouldKeepFakeCards(trigger, player)) {
+                                clearFakeCards(player, ["xinxjueyingt", "xinxjueyingx"]);
+                            } else if (usedFakes.length) {
+                                game.deleteFakeCards(usedFakes);
                             }
+                            return;
                         }
-                        let cards = player.getCards("s", card =>
-                            card.hasGaintag("xinxjueyingt") || card.hasGaintag("xinxjueyingx")
-                        );
-                        if (cards.length) {
-                            game.deleteFakeCards(cards);
-                        }
+                        clearFakeCards(player, ["xinxjueyingt", "xinxjueyingx"]);
                     },
                 },
             },

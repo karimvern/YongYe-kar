@@ -1,7 +1,9 @@
 /**
  * 《永夜将临》v2 随身战备道具（类似杀戮尖塔药水）
- * 玩家最多携带 3 件（遗物可扩充至 4 件），战斗内己方出牌阶段随时点击消耗发动
+ * 玩家最多携带 3 件（遗物或事件可扩充至 5 件），战斗内己方出牌阶段随时点击消耗发动
  */
+
+import { purgeShadowCards } from './curses.js';
 
 export const YYJL_SUPPLIES = {
 	supply_heal_dew: {
@@ -38,7 +40,7 @@ export const YYJL_SUPPLIES = {
 		rarity: 'uncommon',
 		price: 65,
 		color: '#ff8787',
-		desc: '本回合出杀次数 + 1，并获得 1 张【杀】。',
+		desc: '本回合出【杀】次数上限 +1，并获得 1 张【杀】。',
 	},
 	supply_meteor_flame: {
 		id: 'supply_meteor_flame',
@@ -56,7 +58,25 @@ export const YYJL_SUPPLIES = {
 		rarity: 'rare',
 		price: 85,
 		color: '#ffd166',
-		desc: '对当前体力最高的一名存活敌人造成 2 点雷电伤害。',
+		desc: '对当前体力与护甲之和最高的一名存活敌人造成 2 点雷电伤害。',
+	},
+	supply_purify_light: {
+		id: 'supply_purify_light',
+		name: '净夜清光符',
+		icon: '✨',
+		rarity: 'common',
+		price: 45,
+		color: '#93c5fd',
+		desc: '立即销毁手牌中所有【影】，每销毁 1 张摸 1 张牌并获 1 点护甲（若无【影】则改为摸 1 张牌）。',
+	},
+	supply_break_wedge: {
+		id: 'supply_break_wedge',
+		name: '破阵雷楔',
+		icon: '🔱',
+		rarity: 'uncommon',
+		price: 65,
+		color: '#fbbf24',
+		desc: '立即清空所有存活敌人的当前蓄能并触发【破防】，同时对其各造成 1 点雷电伤害。',
 	},
 };
 
@@ -71,7 +91,7 @@ export function rollRandomSupply(allowedRarities = ['common', 'uncommon', 'rare'
 /**
  * 在战斗内执行指定战备道具的效果（应在无名杀事件协程内调用）
  */
-export async function executeSupplyEffect(supplyId, player, { game }) {
+export async function executeSupplyEffect(supplyId, player, { game, ui, _status }) {
 	const def = YYJL_SUPPLIES[supplyId];
 	if (!def || !player || !player.isAlive()) return false;
 
@@ -119,6 +139,38 @@ export async function executeSupplyEffect(supplyId, player, { game }) {
 			if (enemies.length) {
 				enemies.sort((a, b) => b.hp + (b.hujia || 0) - (a.hp + (a.hujia || 0)));
 				await enemies[0].damage(2, 'thunder', player);
+			}
+			return true;
+		}
+
+		case 'supply_purify_light': {
+			const purged = await purgeShadowCards(player, 99, { game, ui });
+			if (purged > 0) {
+				await player.draw(purged);
+				await player.changeHujia(purged);
+				if (typeof _status?.yyjlOnShadowPurged === 'function') {
+					await _status.yyjlOnShadowPurged(player, purged);
+				}
+			} else {
+				await player.draw(1);
+			}
+			return true;
+		}
+
+		case 'supply_break_wedge': {
+			const enemies = (game.players || []).filter(p => p !== player && p.side !== player.side && p.isAlive());
+			for (const e of enemies) {
+				if (!e.isAlive()) continue;
+				if (typeof _status?.yyjlTriggerEnemyBreak === 'function') {
+					await _status.yyjlTriggerEnemyBreak(e, player, '破阵雷楔');
+				} else {
+					e.yyjlCharge = 0;
+					e.yyjlBrokenThisTurn = true;
+					e.yyjlBrokenNextDraw = true;
+				}
+				if (e.isAlive()) {
+					await e.damage(1, 'thunder', player);
+				}
 			}
 			return true;
 		}

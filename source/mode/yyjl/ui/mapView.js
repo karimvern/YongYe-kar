@@ -9,10 +9,16 @@
  */
 
 import { MAP_COLS, MAP_ROWS } from '../core/mapGenerator.js';
-import { getAvailableNextNodeIds } from '../core/runState.js';
-import { YYJL_ACTS, YYJL_BOSSES } from '../data/enemies.js';
+import {
+	getAvailableNextNodeIds,
+	ensureSquadNormalized,
+	switchActiveSquadMember,
+} from '../core/runState.js';
+import { YYJL_ACTS, YYJL_BOSSES, getActBossCount, pickActBossIds } from '../data/enemies.js';
+import { getWeatherDef } from '../data/curses.js';
 import { hideYyjlPopover, escapeHtml } from './glossary.js';
-import { hideMinimalTooltip } from './eventView.js';
+import { bindMinimalTooltip, hideMinimalTooltip } from './eventView.js';
+import { lib as coreLib, _status } from '../../../../../../noname.js';
 
 // =====================================================================
 // 1. 节点类型与单色线性 SVG 图标库（1.5px 细线，零 Emoji）
@@ -127,6 +133,11 @@ const LOCATE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 	<line x1="17.5" y1="12" x2="21.5" y2="12" />
 </svg>`;
 
+const BACK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+	<polyline points="10 5 4 12 10 19" />
+	<line x1="4" y1="12" x2="20" y2="12" />
+</svg>`;
+
 const STAR_BACKDROP_SVG = `<svg class="yyjl-map-star-svg" viewBox="0 0 600 600" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
 	<circle cx="300" cy="300" r="268" stroke-dasharray="3 11" />
 	<circle cx="300" cy="300" r="196" />
@@ -222,17 +233,53 @@ function computeMapState(runState) {
 // =====================================================================
 // 3. 主入口：渲染第五批重构版【爬塔路线地图界面】
 // =====================================================================
-export function showMapView(runState, onPickNode) {
+export function showMapView(
+	runState,
+	onPickNode,
+	{ lib = null, onPersist = null, preview = false, backLabel = '返回', onClose = null } = {}
+) {
+	const libRef = lib || coreLib;
 	hideYyjlPopover();
 	hideMinimalTooltip(true);
-	document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
+	// 只读预览层：不清理任何现有主屏（战斗 / 房间视图原样保留），也不改动 runState
+	if (!preview) {
+		document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
+	}
 
 	const mapData = runState?.map;
 	if (!mapData || !mapData.nodes) return null;
+	if (!preview) {
+		ensureSquadNormalized(runState);
+	}
 
 	const actNum = runState.act || 1;
 	const actInfo = YYJL_ACTS[actNum] || YYJL_ACTS[1];
-	const bossDef = actInfo.bossId ? YYJL_BOSSES[actInfo.bossId] : null;
+	const targetBossCount = getActBossCount(actNum);
+	let resolvedBossIds = Array.isArray(mapData.actBossIds) && mapData.actBossIds.length
+		? mapData.actBossIds.filter(id => Boolean(YYJL_BOSSES[id])).slice(0, targetBossCount)
+		: [];
+	if (resolvedBossIds.length < targetBossCount) {
+		const primaryId = mapData.actBossId || actInfo.bossId;
+		const fallbackIds = pickActBossIds(actNum, runState?.seed || 1);
+		const merged = [
+			...resolvedBossIds,
+			...(primaryId && YYJL_BOSSES[primaryId] ? [primaryId] : []),
+			...fallbackIds,
+		];
+		resolvedBossIds = [...new Set(merged)].slice(0, targetBossCount);
+	}
+	const bossDefs = resolvedBossIds.map(id => YYJL_BOSSES[id]).filter(Boolean);
+	const bossDef = bossDefs[0] || null;
+	const bossNamesText = bossDefs.map(b => b.name).join(' / ');
+	const bossBadgeText = bossDefs.length > 1 ? `BOSS ×${bossDefs.length}` : 'BOSS';
+	const bossShortTipText =
+		bossDefs.length > 1
+			? bossDefs.map(b => `${b.name}：${b.shortTip || b.desc || ''}`).join(' ｜ ')
+			: bossDef?.shortTip || bossDef?.desc || '';
+	const bossFullDescText =
+		bossDefs.length > 1
+			? bossDefs.map(b => `【${b.name}】${b.desc || b.shortTip || ''}`).join('\n')
+			: bossDef?.desc || bossDef?.shortTip || '';
 	const actRows = mapData.rows || MAP_ROWS;
 	const actCols = mapData.cols || MAP_COLS;
 
@@ -262,14 +309,16 @@ export function showMapView(runState, onPickNode) {
 	} else if (actFloor === 0) {
 		statusNoteText = `可从底部 ${availableIds.size} 处起点节点择路启程`;
 	} else if (availableIds.has(mapData.bossId)) {
-		statusNoteText = '已整备完毕 · 点击顶部幕末首领决战';
+		statusNoteText = preview ? '已整备完毕 · 顶部为幕末首领' : '已整备完毕 · 点击顶部幕末首领决战';
 	} else {
 		statusNoteText = `前方有 ${availableIds.size} 条可选脉络`;
 	}
 
 	// 构建全屏三栏舞台壳层
 	const overlay = document.createElement('div');
-	overlay.className = 'yyjl-overlay yyjl-main-screen yyjl-with-topbar yyjl-map-viewport';
+	overlay.className = preview
+		? 'yyjl-overlay yyjl-map-viewport yyjl-map-preview yyjl-map-preview--modal'
+		: 'yyjl-overlay yyjl-main-screen yyjl-with-topbar yyjl-map-viewport';
 	overlay.innerHTML = `
 		<main class="yyjl-map-stage">
 			<section class="yyjl-map-info-col" aria-label="当前幕次信息">
@@ -301,11 +350,38 @@ export function showMapView(runState, onPickNode) {
 						<p class="yyjl-chapter-status-note">${escapeHtml(statusNoteText)}</p>
 					</div>
 
+					${
+						bossDefs.length
+							? `
+						<div class="yyjl-boss-forecast" data-role="boss-forecast" tabindex="0">
+							<div class="yyjl-boss-forecast-head">
+								<span class="yyjl-boss-forecast-kicker">本幕首领预告</span>
+								<span class="yyjl-boss-forecast-en">${escapeHtml(bossBadgeText)}</span>
+							</div>
+							<div class="yyjl-boss-forecast-name">${escapeHtml(bossNamesText)}</div>
+							<p class="yyjl-boss-forecast-tip">${escapeHtml(bossShortTipText)}</p>
+						</div>
+					`
+							: ''
+					}
+
+					<div class="yyjl-map-squad-box" data-role="map-squad-box"></div>
+
+					${preview ? `<span class="yyjl-map-preview-pill">只读预览 · 不可选路 · 右键返回</span>` : ''}
+
 					<div class="yyjl-chapter-actions">
 						<button type="button" class="yyjl-locate-btn" data-role="locate-btn">
 							${LOCATE_SVG}
 							<span>回到当前层</span>
 						</button>
+						${
+							preview
+								? `<button type="button" class="yyjl-locate-btn yyjl-map-back-btn" data-role="map-back-btn">
+									${BACK_SVG}
+									<span>${escapeHtml(backLabel)}</span>
+								</button>`
+								: ''
+						}
 					</div>
 				</div>
 			</section>
@@ -326,7 +402,9 @@ export function showMapView(runState, onPickNode) {
 						<span class="yyjl-legend-en">LEGEND</span>
 					</div>
 					<div class="yyjl-legend-list" data-role="legend-list" role="list"></div>
-					<p class="yyjl-legend-foot" data-role="legend-foot">悬停或点击高亮对应节点</p>
+					<p class="yyjl-legend-foot" data-role="legend-foot">${
+						preview ? '只读预览 · 节点不可点击' : '悬停或点击高亮对应节点'
+					}</p>
 				</div>
 			</aside>
 		</main>
@@ -346,6 +424,76 @@ export function showMapView(runState, onPickNode) {
 	const legendList = overlay.querySelector('[data-role="legend-list"]');
 	const legendFoot = overlay.querySelector('[data-role="legend-foot"]');
 	const locateBtn = overlay.querySelector('[data-role="locate-btn"]');
+	const bossForecastEl = overlay.querySelector('[data-role="boss-forecast"]');
+	if (bossForecastEl && bossDefs.length) {
+		bindMinimalTooltip(bossForecastEl, () => ({
+			title: bossNamesText,
+			category: bossDefs.length > 1 ? `幕末多首领同场（共 ${bossDefs.length} 位）` : bossDef?.title || '幕末首领',
+			desc: bossFullDescText,
+			extra: '可提前围绕首领机制规划路线、技能与战备道具。',
+		}));
+	}
+
+	// 远征小队 · 战前换将紧凑卡片（仅 2 人小队或孤勇旅者时渲染）
+	const squadBoxEl = overlay.querySelector('[data-role="map-squad-box"]');
+	const renderMapSquadBox = () => {
+		if (!squadBoxEl) return;
+		const squad = Array.isArray(runState.squad) ? runState.squad : [];
+		if (squad.length > 1) {
+			const rowsHtml = squad
+				.map((member, idx) => {
+					const isActive = idx === (runState.activeSquadIndex || 0);
+					const isDead = !member.alive || member.hp <= 0;
+					const mName = String(libRef?.translate?.[member.charId] || member.charId).replace(/<[^>]+>/g, '');
+					const roleLabel = isActive ? '主战' : isDead ? '力竭' : '替补';
+					const actionText = isActive ? '出战中' : isDead ? '篝火复苏' : '换上阵';
+					return `
+						<button
+							type="button"
+							class="yyjl-map-squad-row${isActive ? ' is-active' : ''}${isDead ? ' is-fallen' : ''}"
+							data-squad-idx="${idx}"
+							${isActive || isDead || preview ? 'disabled' : ''}
+							data-sfx="${preview ? 'none' : 'tick'}"
+						>
+							<span class="yyjl-map-squad-role">${roleLabel}</span>
+							<span class="yyjl-map-squad-name">${escapeHtml(mName)}</span>
+							<span class="yyjl-map-squad-hp">${member.hp}/${member.maxHp}</span>
+							<span class="yyjl-map-squad-act">${actionText}</span>
+						</button>
+					`;
+				})
+				.join('');
+			squadBoxEl.innerHTML = `
+				<div class="yyjl-map-squad-head">
+					<span>${preview ? '远征小队' : '远征小队 · 战前换将'}</span>
+					<span>SQUAD</span>
+				</div>
+				<div class="yyjl-map-squad-list">${rowsHtml}</div>
+			`;
+			squadBoxEl.querySelectorAll('[data-squad-idx]').forEach(btn => {
+				if (btn.disabled) return;
+				btn.addEventListener('click', () => {
+					const targetIdx = Number(btn.dataset.squadIdx);
+					const res = switchActiveSquadMember(runState, targetIdx);
+					if (res.ok) {
+						onPersist?.();
+						_status.yyjlRefreshTopBar?.();
+						renderMapSquadBox();
+					}
+				});
+			});
+		} else if (runState.isSoloRun) {
+			squadBoxEl.innerHTML = `
+				<div class="yyjl-map-solo-pill" data-role="map-solo-pill" tabindex="0">
+					<span class="yyjl-map-solo-label">孤勇旅者</span>
+					<span class="yyjl-map-solo-meta">战后金币 +20%</span>
+				</div>
+			`;
+		} else {
+			squadBoxEl.innerHTML = '';
+		}
+	};
+	renderMapSquadBox();
 
 	const tipEl = overlay.querySelector('[data-role="map-tooltip"]');
 	const tipFloorEl = overlay.querySelector('[data-role="tip-floor"]');
@@ -481,15 +629,21 @@ export function showMapView(runState, onPickNode) {
 
 	const showNodeTooltip = (anchorEl, node, status) => {
 		const meta = NODE_META[node.type] || NODE_META.monster;
-		const descText =
-			node.type === 'boss' && bossDef?.name ? bossDef.name : meta.desc;
+		const weatherDef = getWeatherDef(node.weatherId);
+		let descText = node.type === 'boss' && bossNamesText ? bossNamesText : meta.desc;
+		if (weatherDef) {
+			descText = `${descText} · 天象「${weatherDef.name}」`;
+		}
 
 		tipFloorEl.textContent =
 			node.type === 'boss' ? 'BOSS' : `${String(node.row + 1).padStart(2, '0')}F`;
 		tipNameEl.textContent = meta.label;
 		tipDescEl.textContent = descText;
 
-		const tagInfo = STATE_TAG_TEXT[status] || { text: '', muted: true };
+		const tagInfo =
+			preview && status === 'available'
+				? { text: '可选下一步', muted: false }
+				: STATE_TAG_TEXT[status] || { text: '', muted: true };
 		if (tagInfo.text) {
 			tipStateEl.textContent = tagInfo.text;
 			tipStateEl.classList.toggle('is-muted', tagInfo.muted);
@@ -549,6 +703,29 @@ export function showMapView(runState, onPickNode) {
 		onPickNode?.(node);
 	};
 
+	// 只读预览层关闭：仅卸载地图层，底层房间 / 战斗视图与调用方弹窗保持原样
+	const closePreview = () => {
+		if (pickedOnce) return;
+		pickedOnce = true;
+		window.removeEventListener('resize', onWindowResize);
+		document.removeEventListener('keydown', onPreviewKeyDown);
+		overlay.removeEventListener('contextmenu', onPreviewContextMenu, true);
+		hideNodeTooltip();
+		hideYyjlPopover();
+		hideMinimalTooltip(true);
+		overlay.remove();
+		onClose?.();
+	};
+	const onPreviewKeyDown = e => {
+		if (e.key === 'Escape') closePreview();
+	};
+	// 右键任意位置退出预览（捕获阶段拦截，屏蔽浏览器与本体右键菜单）
+	const onPreviewContextMenu = e => {
+		e.preventDefault();
+		e.stopPropagation();
+		closePreview();
+	};
+
 	// 绘制节点按钮（纯图标，节点下零文字）
 	let availSumY = 0;
 	let availCount = 0;
@@ -564,6 +741,7 @@ export function showMapView(runState, onPickNode) {
 		btn.className = `yyjl-map-node is-${status} is-type-${node.type}`;
 		if (meta.shape === 'diamond') btn.classList.add('is-shape-diamond');
 		if (meta.danger) btn.classList.add('is-danger-node');
+		if (node.weatherId) btn.classList.add('has-weather');
 
 		btn.dataset.nodeId = node.id;
 		btn.dataset.nodeType = node.type;
@@ -584,8 +762,15 @@ export function showMapView(runState, onPickNode) {
 		if (status === 'available') {
 			availSumY += pos.y;
 			availCount += 1;
-			btn.dataset.sfx = node.type === 'boss' || node.type === 'elite' ? 'embark' : 'confirm';
-			btn.addEventListener('click', () => cleanupAndExit(node));
+			if (preview) {
+				// 只读预览：可选节点仅高亮，不可点击出发
+				btn.classList.add('is-preview-only');
+				btn.dataset.sfx = 'none';
+				btn.setAttribute('aria-disabled', 'true');
+			} else {
+				btn.dataset.sfx = node.type === 'boss' || node.type === 'elite' ? 'embark' : 'confirm';
+				btn.addEventListener('click', () => cleanupAndExit(node));
+			}
 		} else {
 			btn.dataset.sfx = 'none';
 		}
@@ -632,6 +817,12 @@ export function showMapView(runState, onPickNode) {
 
 	locateBtn.addEventListener('click', () => scrollToFocus(true));
 
+	if (preview) {
+		overlay.querySelector('[data-role="map-back-btn"]')?.addEventListener('click', closePreview);
+		document.addEventListener('keydown', onPreviewKeyDown);
+		overlay.addEventListener('contextmenu', onPreviewContextMenu, true);
+	}
+
 	// 右侧图例栏：列出 7 种节点类型 + 前方剩余数量 + 悬停/点击锁定筛选联动
 	let hoverLegendType = null;
 	let lockedLegendType = null;
@@ -647,7 +838,7 @@ export function showMapView(runState, onPickNode) {
 			const label = NODE_META[lockedLegendType]?.label || '';
 			legendFoot.textContent = `已锁定「${label}」· 再次点击取消`;
 		} else {
-			legendFoot.textContent = '悬停或点击高亮对应节点';
+			legendFoot.textContent = preview ? '只读预览 · 节点不可点击' : '悬停或点击高亮对应节点';
 		}
 	};
 

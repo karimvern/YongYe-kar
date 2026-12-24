@@ -23,6 +23,7 @@ export const VALID_SFX_TYPES = new Set([
 	'back',
 	'danger',
 	'denied',
+	'break',
 ]);
 
 const YYJL_SCOPE_SELECTOR = [
@@ -686,13 +687,67 @@ const SFX_PLAYERS = {
 			filterFreq: 480,
 		});
 	},
+
+	/**
+	 * 破防打断：晶核碎裂（低频闷击 + 高频玻璃爆裂 + 碎片飞溅雨）
+	 */
+	break(ac, out) {
+		// 1. 破防闷击底音
+		scheduleTone(ac, out, {
+			type: 'sine',
+			freqStart: 230,
+			freqEnd: 90,
+			start: 0,
+			attack: 0.002,
+			duration: 0.16,
+			peakGain: 0.14,
+			filterFreq: 500,
+		});
+		// 2. 爆裂瞬态与高频碎裂余波
+		scheduleNoise(ac, out, {
+			start: 0,
+			duration: 0.03,
+			attack: 0.001,
+			peakGain: 0.26,
+			filterType: 'highpass',
+			freqStart: 3200,
+			q: 0.9,
+		});
+		scheduleNoise(ac, out, {
+			start: 0.01,
+			duration: 0.26,
+			attack: 0.002,
+			peakGain: 0.14,
+			filterType: 'highpass',
+			freqStart: 1800,
+			q: 0.8,
+		});
+		// 3. 高频碎片飞溅雨（一簇随机散布的短促泛音）
+		const count = 12;
+		for (let i = 0; i < count; i++) {
+			const t = i * 0.018 + Math.random() * 0.02;
+			const f = 2600 + Math.random() * 5200;
+			scheduleTone(ac, out, {
+				type: i % 2 ? 'sine' : 'triangle',
+				freqStart: f,
+				freqEnd: f * (0.88 + Math.random() * 0.06),
+				start: t,
+				attack: 0.002,
+				duration: 0.06 + Math.random() * 0.16,
+				peakGain: 0.05 * (1 - i / (count + 3)),
+				filterFreq: 9000,
+				filterQ: 0.8,
+			});
+		}
+	},
 };
 
 export const YyjlSfx = {
 	play(type = 'click', libArg) {
 		if (!type || type === 'none') return;
 		const fn = SFX_PLAYERS[type] || SFX_PLAYERS.click;
-		const throttleMs = type === 'tick' ? 28 : type === 'click' ? 26 : type === 'denied' ? 110 : 40;
+		const throttleMs =
+			type === 'break' ? 220 : type === 'tick' ? 28 : type === 'click' ? 26 : type === 'denied' ? 110 : 40;
 		if (shouldThrottle(type, throttleMs)) return;
 
 		const chain = getAudioChain(libArg);

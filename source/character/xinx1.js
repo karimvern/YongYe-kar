@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from '../../../../noname.js';
 import { xinx1Character as character } from "./character.js";
+import { syncFakeCards, clearFakeCards, hasManagedFakeCards, shouldKeepFakeCards, replaceFakeCardsInEvent, canUseFakeCardCandidate, chooseToUseFakeCards } from "../js/fakeCardSync.js";
 
 export let info = {
     name: 'xinx1',
@@ -10413,8 +10414,8 @@ export let info = {
             filter(event, player) {
                 return player.hasHistory("lose", (evt) => {
                     if (evt.type != "discard") return false;
-                    for (let i of evt.cards2) {
-                        if (get.position(i, true) == "d" && player.hasUseTarget(i)) return true;
+                    for (const i of evt.cards2) {
+                        if (get.position(i, true) == "d" && canUseFakeCardCandidate(i, player, { ignoreUsable: true })) return true;
                     }
                     return false;
                 });
@@ -10430,154 +10431,55 @@ export let info = {
             marktext: '🏹',
             intro: {
                 mark(dialog, storage, player) {
+                    const list = Array.isArray(storage) ? storage : [];
                     dialog.css({ width: "50%" });
                     if (get.is.phoneLayout()) {
                         dialog.classList.add("fullheight");
                     }
                     dialog.addText('<div class="text center" style="font-size:18px; font-weight:bold; padding:5px; margin-top:15px; border-bottom:1px solid rgba(128,128,128,0.3)">🎴可使用的牌</div>');
-                    if (storage.length && player.isUnderControl(true)) {
-                        dialog.addAuto(storage);
+                    if (list.length && player.isUnderControl(true)) {
+                        dialog.addAuto(list);
                     } else {
-                        dialog.addText(`<div class="text center" style="opacity:0.6">共有${get.cnNumber(cards.length)}张牌</div>`);
+                        dialog.addText(`<div class="text center" style="opacity:0.6">共有${get.cnNumber(list.length)}张牌</div>`);
                     }
                 },
             },
             async content(event, trigger, player) {
-                const usedCards = get.info("xinxluexin").getCards(trigger, player);
-                const cards = usedCards.filter(i => {
-                    return get.position(i, true) == "d" && player.hasUseTarget(i);
+                const initialCards = get.info("xinxluexin").getCards(trigger, player);
+                await chooseToUseFakeCards(player, {
+                    cards: initialCards,
+                    tag: "xinxluexin",
+                    prompt: "掠星：是否使用一张牌",
+                    loop: true,
+                    addCount: false,
+                    ignoreUsable: true,
+                    validateCard: card => get.position(card, true) === "d",
+                    useProps: { from_xinxluexin: true },
                 });
-                /* let list = cards.slice();
-                while (list.length > 0) {
-                    const useResult = await player.chooseButton([
-                        '掠星：是否使用其中一张牌？',
-                        list
-                    ]).set('filterButton', button => {
-                        return get.player().hasUseTarget(button.link);
-                    }).set('ai', button => {
-                        if (button.link.name == 'jiu') return 10;
-                        return get.player().getUseValue(button.link);
-                    }).forResult();
-                    if (useResult.bool) {
-                        const card = useResult.links[0];
-                        list.remove(card);
-                        player.$gain2(card, false);
-                        await game.delayx();
-                        await player.chooseUseTarget(true, card, false);
-                    } else {
-                        break;
-                    }
-                } */
-                while (cards.length) {
-                    // 每次使用前重新生成假牌
-                    const cardsx = game.createFakeCards(cards);
-                    player.directgains(cardsx, null, "xinxluexin");
-                    const result = await player
-                        .chooseToUse({
-                            filterCard(card, player, event) {
-                                if (!card?.hasGaintag?.("xinxluexin")) {
-                                    return false;
-                                }
-                                //return lib.filter.filterCard.apply(this, arguments);
-                                // 同 lib.filter.filterCard，但跳过 cardUsable 检查
-                                // （解除酒“每回合限一次”等使用次数限制，addCount:false 已保证实际使用时不计入次数）
-                                const info = get.info(card);
-                                if (!lib.filter.cardEnabled(card, player, event)) {
-                                    return false;
-                                }
-                                if (info.notarget) {
-                                    return true;
-                                }
-                                let range;
-                                const select = get.copy(info.selectTarget);
-                                if (select == null) {
-                                    if (info.filterTarget == null) {
-                                        return true;
-                                    }
-                                    range = [1, 1];
-                                } else if (typeof select === "number") {
-                                    range = [select, select];
-                                } else if (get.itemtype(select) === "select") {
-                                    range = select;
-                                } else if (typeof select === "function") {
-                                    range = select(card, player);
-                                    if (typeof range === "number") {
-                                        range = [range, range];
-                                    }
-                                }
-                                game.checkMod(card, player, range, "selectTarget", player);
-                                if (!range || range[1] !== -1) {
-                                    return true;
-                                }
-                                const filterTarget = event?.filterTarget || lib.filter.filterTarget;
-                                return game.hasPlayer2((current) => filterTarget(card, player, current), true);
-                            },
-                            prompt: `是否使用一张牌`,
-                            addCount: false,
-                            chooseonly: true,
-                        }).forResult();
-                    if (result?.bool && result.cards?.length) {
-                        let hasSwapped = false;
-                        for (let i = 0; i < result.cards.length; i++) {
-                            const chosenCard = result.cards[i];
-                            if (chosenCard.hasGaintag && chosenCard.hasGaintag("xinxluexin")) {
-                                const realCard = cards.find(c => c.cardid === chosenCard._cardid);
-                                if (realCard) {
-                                    cards.remove(realCard);
-                                    chosenCard.delete();
-                                    hasSwapped = true;
-                                    // 将 result 里的假牌替换成对应的真牌
-                                    result.cards[i] = realCard;
-                                    if (result.card === chosenCard) {
-                                        result.card = realCard;
-                                    } else if (result.card && result.card.cards) {
-                                        const idx = result.card.cards.indexOf(chosenCard);
-                                        if (idx !== -1) result.card.cards[idx] = realCard;
-                                    }
-                                }
-                            }
-                        }
-                        // 清理剩余假牌，防止在useResult过程中被用于响应其他事件
-                        const fakeCards = player.getCards("hs", card => card.hasGaintag("xinxluexin"));
-                        if (fakeCards.length) {
-                            game.deleteFakeCards(fakeCards);
-                        }
-                        if (hasSwapped) {
-                            ui.updatehl();
-                        }
-                        //await player.useResult(result);
-                        const useEvt = player.useResult(result);
-                        useEvt.set("from_xinxluexin", true);
-                        await useEvt;
-                    } else {
-                        // 玩家未选择使用，清理假牌后退出
-                        const fakeCards = player.getCards("hs", card => card.hasGaintag("xinxluexin"));
-                        if (fakeCards.length) {
-                            game.deleteFakeCards(fakeCards);
-                        }
-                        break;
-                    }
-                }
                 player.setStorage('xinxluexin', [], true);
             },
             group: ['xinxluexin_when'],
             subSkill: {
                 when: {
                     trigger: {
-                        global: 'loseAfter',
+                        global: ['loseAfter', 'phaseAfter'],
                     },
                     forced: true,
                     popup: false,
                     charlotte: true,
                     filter(event, player) {
+                        if (event.name === 'phase') {
+                            return player.getStorage('xinxluexin').length > 0;
+                        }
                         return event.type === 'discard' && event.player === player;
                     },
                     async content(event, trigger, player) {
-                        const cards = [];
-                        player.getHistory("lose", evt => {
-                            if (evt.type === "discard") cards.addArray(evt.cards2.filterInD("d"));
-                        });
-                        const usableCards = cards.filter(card => player.hasUseTarget(card));
+                        if (trigger.name === 'phase') {
+                            player.setStorage('xinxluexin', [], true);
+                            return;
+                        }
+                        const cards = get.info("xinxluexin").getCards(trigger, player);
+                        const usableCards = cards.filter(card => canUseFakeCardCandidate(card, player, { ignoreUsable: true }));
                         player.setStorage('xinxluexin', usableCards, true);
                     }
                 },
@@ -13514,8 +13416,27 @@ export let info = {
                 };
             },
             group: "xinxxzhaohan_aocai",
+            ondisable: true,
+            onremove(player) {
+                clearFakeCards(player, "xinxxzhaohan");
+            },
             subSkill: {
                 aocai: {
+                    ondisable: true,
+                    onremove(player) {
+                        clearFakeCards(player, "xinxxzhaohan");
+                    },
+                    syncCards(player) {
+                        const info = lib.skill.xinxxzhaohan.getLimitInfo(player);
+                        const entries = [];
+                        if (info.used < info.limit && ui.cardPile.hasChildNodes !== false) {
+                            const cards = Array.from(ui.cardPile.childNodes).slice(0, info.limit);
+                            for (const card of cards) {
+                                entries.push({ card, tag: "xinxxzhaohan" });
+                            }
+                        }
+                        syncFakeCards(player, entries, "xinxxzhaohan");
+                    },
                     mod: {
                         aiOrder(player, card, num) {
                             if (card?.hasGaintag?.("xinxxzhaohan")) {
@@ -13525,52 +13446,32 @@ export let info = {
                     },
                     onChooseToUse(event) {
                         if (game.online) return;
-                        const player = event.player;
-
-                        // 检查限制：如果本轮已用次数 >= 体力值，则不发动
-                        const info = lib.skill.xinxxzhaohan.getLimitInfo(player);
-                        if (info.used >= info.limit) return;
-
-                        let cards = player.getCards("s", card => card.hasGaintag("xinxxzhaohan"));
-                        if (cards.length) {
-                            game.deleteFakeCards(cards);
-                        }
-                        if (ui.cardPile.hasChildNodes !== false) {
-                            cards = Array.from(ui.cardPile.childNodes).slice(0, info.limit);
-                            player.directgains(game.createFakeCards(cards), null, "xinxxzhaohan");
-                        }
+                        lib.skill.xinxxzhaohan_aocai.syncCards(event.player);
                     },
                     onChooseToRespond(event) {
                         if (game.online) return;
-                        const player = event.player;
-
-                        // 检查限制
-                        const info = lib.skill.xinxxzhaohan.getLimitInfo(player);
-                        if (info.used >= info.limit) return;
-
-                        let cards = player.getCards("s", card => card.hasGaintag("xinxxzhaohan"));
-                        if (cards.length) {
-                            game.deleteFakeCards(cards);
-                        }
-                        if (ui.cardPile.hasChildNodes !== false) {
-                            cards = Array.from(ui.cardPile.childNodes).slice(0, info.limit);
-                            player.directgains(game.createFakeCards(cards), null, "xinxxzhaohan");
-                        }
+                        lib.skill.xinxxzhaohan_aocai.syncCards(event.player);
                     },
                     trigger: {
-                        player: ["useCardBefore", "respondBefore", "chooseToUseAfter", "chooseToRespondAfter"],
+                        player: ["useCardBefore", "respondBefore", "chooseToUseAfter", "chooseToRespondAfter", "phaseUseAfter"],
                     },
                     filter(event, player) {
                         if (["useCard", "respond"].includes(event.name)) {
+                            if (player.isDead()) return false;
                             // 判断使用的牌是否确实来源于牌堆顶的合法范围内
                             const info = lib.skill.xinxxzhaohan.getLimitInfo(player);
                             // 如果已经超限，理论上不会走到这里，但双重保险
                             if (info.used >= info.limit) return false;
 
                             const pile = Array.from(ui.cardPile.childNodes).slice(0, info.limit);
-                            return event.cards?.some(card => pile.some(cardx => cardx.cardid == card._cardid));
+                            return event.cards?.some(
+                                card =>
+                                    card.isFake &&
+                                    card.hasGaintag?.("xinxxzhaohan") &&
+                                    pile.some(cardx => cardx.cardid == card._cardid)
+                            );
                         }
-                        return true;
+                        return !shouldKeepFakeCards(event, player) && hasManagedFakeCards(player, "xinxxzhaohan");
                     },
                     forced: true,
                     popup: false,
@@ -13584,26 +13485,26 @@ export let info = {
                             }
 
                             // 增加使用计数
+                            lib.skill.xinxxzhaohan.getLimitInfo(player);
                             let data = player.storage.xinxxzhaohan_data;
                             data.used++;
                             player.updateMark("xinxxzhaohan"); // 更新标记显示的剩余次数
 
                             // 处理牌的数据交换（将虚拟牌替换为真牌）
                             const cards = await get.info("xinxxzhaohan").getCards(player);
-                            for (let i = 0; i < trigger.cards.length; i++) {
-                                const card = trigger.cards[i];
-                                const cardx = cards.find(cardx => cardx.cardid == card._cardid);
-                                if (cardx) {
-                                    trigger.cards[i] = cardx;
-                                    trigger.card.cards[i] = cardx;
-                                }
+                            const usedFakes = replaceFakeCardsInEvent(trigger, cards, "xinxxzhaohan");
+
+                            // 若本轮次数已用完或不在持续出牌/嵌套询问期间，清理全部假牌；否则仅删掉本次用掉的假牌
+                            const afterInfo = lib.skill.xinxxzhaohan.getLimitInfo(player);
+                            if (afterInfo.used >= afterInfo.limit || !shouldKeepFakeCards(trigger, player)) {
+                                clearFakeCards(player, "xinxxzhaohan");
+                            } else if (usedFakes.length) {
+                                game.deleteFakeCards(usedFakes);
                             }
+                            return;
                         }
-                        // 清理未使用的虚拟牌
-                        let cards = player.getCards("s", card => card.hasGaintag("xinxxzhaohan"));
-                        if (cards.length) {
-                            game.deleteFakeCards(cards);
-                        }
+                        // 阶段或询问彻底结束时清理剩余虚拟牌
+                        clearFakeCards(player, "xinxxzhaohan");
                     },
                 },
             },
@@ -15902,103 +15803,20 @@ export let info = {
                             next.gaintag.add("xinxyuanyan");
                             await next;
                             await player.gain(gains, "gain2", "log");
-                            const Cards = player.getExpansions('xinxyuanyan');
-                            const cards = Cards.filter(card => {
-                                return player.hasUseTarget(card);
+                            const useRes = await chooseToUseFakeCards(player, {
+                                cards: () => player.getExpansions("xinxyuanyan"),
+                                tag: "xinxchengshu",
+                                prompt: "是否使用一张牌（无距离限制）",
+                                maxUse: 1,
+                                nodistance: true,
+                                addCount: false,
+                                ignoreUsable: true,
+                                validateCard: card => player.getExpansions("xinxyuanyan").includes(card),
+                                beforeUse() {
+                                    player.logSkill("xinxchengshu", [], null, null, [get.rand(3, 4)]);
+                                },
                             });
-                            /* const
-                                result = await player
-                                    .chooseButton(["承枢：是否使用其中的一张牌？", cards])
-                                    .set("filterButton", button => {
-                                        return get.player().hasUseTarget(button.link);
-                                    })
-                                    .set("ai", button => {
-                                        return get.event().player.getUseValue(button.link);
-                                    }).forResult(); */
-                            const cardsx = game.createFakeCards(cards);
-                            player.directgains(cardsx, null, "xinxchengshu");
-                            const result = await player
-                                .chooseToUse({
-                                    filterCard(card) {
-                                        if (!card.hasGaintag("xinxchengshu")) {
-                                            return false;
-                                        }
-                                        const info = get.info(card);
-                                        if (!lib.filter.cardEnabled(card, player, event)) {
-                                            return false;
-                                        }
-                                        if (info.notarget) {
-                                            return true;
-                                        }
-                                        let range;
-                                        const select = get.copy(info.selectTarget);
-                                        if (select == null) {
-                                            if (info.filterTarget == null) {
-                                                return true;
-                                            }
-                                            range = [1, 1];
-                                        } else if (typeof select === "number") {
-                                            range = [select, select];
-                                        } else if (get.itemtype(select) === "select") {
-                                            range = select;
-                                        } else if (typeof select === "function") {
-                                            range = select(card, player);
-                                            if (typeof range === "number") {
-                                                range = [range, range];
-                                            }
-                                        }
-                                        game.checkMod(card, player, range, "selectTarget", player);
-                                        if (!range || range[1] !== -1) {
-                                            return true;
-                                        }
-                                        const filterTarget = event?.filterTarget || lib.filter.filterTarget;
-                                        return game.hasPlayer2((current) => filterTarget(card, player, current), true);
-                                    },
-                                    filterTarget(card, player, target) {
-                                        return lib.filter.targetEnabled.apply(this, arguments);
-                                    },
-                                    prompt: `是否使用一张牌（无距离限制）`,
-                                    addCount: false,
-                                    chooseonly: true,
-                                })
-                                .forResult();
-                            if (result?.bool &&
-                                result.cards?.length) {
-                                player.logSkill("xinxchengshu", [], null, null, [get.rand(3, 4)]);
-                                /* const card = result.links[0];
-                                cards.remove(card);
-                                player.$gain2(card, false);
-                                await game.delayx();
-                                await player.chooseUseTarget(true, card, false, 'nodistance'); */
-                                let hasSwapped = false;
-                                for (let i = 0; i < result.cards.length; i++) {
-                                    const chosenCard = result.cards[i];
-                                    // 如果选择的牌是假牌，则替换成真牌
-                                    if (chosenCard.hasGaintag && chosenCard.hasGaintag("xinxchengshu")) {
-                                        const realCard = cards.find(c => c.cardid === chosenCard._cardid);
-                                        if (realCard) {
-                                            cards.remove(realCard);
-                                            chosenCard.delete();
-                                            hasSwapped = true;
-                                            // 将 result 里的假牌替换成对应的真牌
-                                            result.cards[i] = realCard;
-                                            if (result.card === chosenCard) {
-                                                result.card = realCard;
-                                            } else if (result.card && result.card.cards) {
-                                                const idx = result.card.cards.indexOf(chosenCard);
-                                                if (idx !== -1) result.card.cards[idx] = realCard;
-                                            }
-                                        }
-                                    }
-                                }
-                                // 清理剩余假牌，防止在useResult过程中被用于响应其他事件
-                                const fakeCards = player.getCards("hs", card => card.hasGaintag("xinxchengshu"));
-                                if (fakeCards.length) {
-                                    game.deleteFakeCards(fakeCards);
-                                }
-                                if (hasSwapped) { ui.updatehl(); }
-                                await player.useResult(result);
-
+                            if (useRes.bool) {
                                 const xs = player.getExpansions("xinxyuanyan");
                                 let bool1 =
                                     xs.every(c => {
@@ -16007,10 +15825,6 @@ export let info = {
                                 if (bool1) {
                                     await player.draw();
                                 }
-                            }
-                            const fakeCards = player.getCards("hs", card => card.hasGaintag("xinxchengshu"));
-                            if (fakeCards.length) {
-                                game.deleteFakeCards(fakeCards);
                             }
                         }
                     }

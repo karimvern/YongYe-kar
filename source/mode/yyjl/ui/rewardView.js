@@ -12,6 +12,7 @@ import { _status } from '../../../../../../noname.js';
 import {
 	YYJL_CUSTOM_SKILLS,
 	YYJL_START_EQUIPS,
+	YYJL_EQUIP_CARD_IMG_FOCUS,
 	getSkillDisplayInfo,
 	getRewardOfferDisplay,
 } from '../data/boons.js';
@@ -53,6 +54,11 @@ const CATEGORY_ICONS = {
 		<line x1="18" y1="25.5" x2="18" y2="31.5" />
 		<line x1="6" y1="18" x2="12" y2="18" />
 		<line x1="24" y1="18" x2="30" y2="18" />
+	</svg>`,
+	zhanfa: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<polygon points="18 4 29 11 29 25 18 32 7 25 7 11" />
+		<polygon points="18 10 24 18 18 26 12 18" />
+		<circle cx="18" cy="18" r="2.2" />
 	</svg>`,
 };
 
@@ -199,7 +205,7 @@ function findDynamicSkillOwner(skillId, lib) {
 /**
  * 解析单张奖励卡的徽章图片、回退图标、来源名称与渲染元数据
  */
-export function resolveOfferCardMeta(offer, lib) {
+export function resolveOfferCardMeta(offer, lib, runState = null) {
 	const disp = getRewardOfferDisplay(offer, lib);
 	if (!disp) return null;
 
@@ -207,11 +213,24 @@ export function resolveOfferCardMeta(offer, lib) {
 	let iconType = 'affix';
 	let imgCandidates = [];
 	let imgKind = 'portrait'; // 'portrait' | 'card'
+	let imgFocus = null;
 	let sourceAlt = '';
 	let categoryLabel = disp.tagLabel || '';
 	let occupiesSkillSlot = false;
+	let replaceEquip = null; // 装备契约：同槽位将被替换的现有契约
+	let replacesZhanfa = false;
 
-	if (offer.kind === 'skill') {
+	if (offer.kind === 'zhanfa') {
+		iconType = 'zhanfa';
+		occupiesSkillSlot = false;
+		if (disp.image) {
+			imgCandidates = [`${assetBase}${disp.image}`];
+		}
+		imgKind = 'zhanfa';
+		sourceAlt = `永夜战法：${disp.name}`;
+		categoryLabel = `永夜战法 · ${disp.rarityLabel}`;
+		replacesZhanfa = Boolean(offer.replacesZhanfaId);
+	} else if (offer.kind === 'skill') {
 		iconType = 'skill';
 		occupiesSkillSlot = true;
 		const isCustom = Boolean(YYJL_CUSTOM_SKILLS[offer.id]);
@@ -233,10 +252,19 @@ export function resolveOfferCardMeta(offer, lib) {
 		if (eq?.cardName) {
 			imgCandidates = [`${assetBase}image/card/${eq.cardName}.png`];
 			imgKind = 'card';
+			imgFocus = YYJL_EQUIP_CARD_IMG_FOCUS[eq.cardName] || null;
 			const cardLabel = stripPlainText(lib?.translate?.[eq.cardName] || eq.name.replace(/契约$/, ''));
 			sourceAlt = `来源装备：${cardLabel}`;
 			if (cardLabel) {
 				categoryLabel = `${disp.tagLabel} · ${cardLabel}`;
+			}
+			// 同装备槽位已有其他契约时，记录将被替换的现有契约名
+			const ownedCardName = runState?.startEquips?.[eq.slot];
+			if (ownedCardName && ownedCardName !== eq.cardName) {
+				const ownedEq = Object.values(YYJL_START_EQUIPS).find(e => e.cardName === ownedCardName);
+				if (ownedEq) {
+					replaceEquip = { slot: eq.slot, slotLabel: eq.slotLabel, id: ownedEq.id, name: ownedEq.name };
+				}
 			}
 		}
 	} else {
@@ -248,12 +276,17 @@ export function resolveOfferCardMeta(offer, lib) {
 		disp,
 		name: stripPlainText(disp.name),
 		desc: stripPlainText(disp.desc),
-		note: stripPlainText(disp.subDesc || ''),
+		note: replaceEquip
+			? `将替换现有装备契约「${replaceEquip.name}」。`
+			: stripPlainText(disp.subDesc || ''),
+		replaceEquip,
+		replacesZhanfa,
 		rarity: disp.rarity || 'common',
 		rarityLabel: disp.rarityLabel || '普通',
 		iconType,
 		imgCandidates,
 		imgKind,
+		imgFocus,
 		sourceAlt,
 		categoryLabel: stripPlainText(categoryLabel),
 		occupiesSkillSlot,
@@ -261,10 +294,20 @@ export function resolveOfferCardMeta(offer, lib) {
 }
 
 function renderRarityMarks(rarity, rarityLabel) {
+	const isLegend = rarity === 'legend';
+	const isEpic = rarity === 'epic';
 	const isRare = rarity === 'rare';
 	const isUncommon = rarity === 'uncommon';
-	const count = isRare || isUncommon ? 2 : 1;
-	const modClass = isRare ? ' is-rare' : isUncommon ? ' is-uncommon' : '';
+	const count = isLegend ? 4 : isEpic ? 3 : isRare || isUncommon ? 2 : 1;
+	const modClass = isLegend
+		? ' is-legend'
+		: isEpic
+			? ' is-epic'
+			: isRare
+				? ' is-rare'
+				: isUncommon
+					? ' is-uncommon'
+					: '';
 	const diamonds = Array.from(
 		{ length: count },
 		() => '<span class="yyjl-rarity-diamond" aria-hidden="true"></span>'
@@ -276,12 +319,19 @@ function renderBadge(meta) {
 	const iconSvg = CATEGORY_ICONS[meta.iconType] || CATEGORY_ICONS.skill;
 	const firstSrc = meta.imgCandidates[0] || '';
 	const hasImg = Boolean(firstSrc);
-	const imgClass = meta.imgKind === 'card'
-		? 'yyjl-card-badge-img is-card'
-		: 'yyjl-card-badge-img is-portrait';
+	const imgClass =
+		meta.imgKind === 'card'
+			? 'yyjl-card-badge-img is-card'
+			: meta.imgKind === 'zhanfa'
+				? 'yyjl-card-badge-img is-zhanfa'
+				: 'yyjl-card-badge-img is-portrait';
+	const focusStyle =
+		meta.imgKind === 'card' && meta.imgFocus
+			? ` style="--yyjl-card-fx:${Number(meta.imgFocus.x) || 50}%;--yyjl-card-fy:${Number(meta.imgFocus.y) || 50}%"`
+			: '';
 
 	const imgHtml = hasImg
-		? `<img class="${imgClass}" src="${escapeHtml(firstSrc)}" alt="${escapeHtml(meta.sourceAlt || meta.name)}" draggable="false" />`
+		? `<img class="${imgClass}"${focusStyle} src="${escapeHtml(firstSrc)}" alt="${escapeHtml(meta.sourceAlt || meta.name)}" draggable="false" />`
 		: '';
 
 	return `
@@ -297,22 +347,29 @@ function renderBadge(meta) {
 /**
  * 渲染第四批重构版【战后奖励三选一界面】
  */
-export function renderRewardView(runState, reward, lib, onDone, { gachaActReward = null } = {}) {
+export function renderRewardView(
+	runState,
+	reward,
+	lib,
+	onDone,
+	{ gachaActReward = null, _stageIndex = 0 } = {}
+) {
 	hideYyjlPopover();
 	hideMinimalTooltip(true);
 	document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
 
 	const safeReward = reward || {};
 
-	// 1. 战后固定战利品（金币 / 遗物 / 战备道具）直接自动入库（幂等防重入）
+	// 1. 战后固定战利品（金币 / 遗物 / 战备道具 / 悬赏道具）直接自动入库（幂等防重入）
 	let supplySoldForGold = Boolean(safeReward._supplySoldForGold);
+	let bountySupplySoldForGold = Boolean(safeReward._bountySupplySoldForGold);
 	if (!safeReward._autoClaimed) {
 		safeReward._autoClaimed = true;
 		if (safeReward.gold > 0) {
 			runState.gold = (runState.gold || 0) + safeReward.gold;
 		}
 		if (safeReward.relic?.id) {
-			grantRelicToRun(runState, safeReward.relic.id);
+			grantRelicToRun(runState, safeReward.relic.id, lib);
 		}
 		if (safeReward.supply?.id) {
 			if (!addSupplyToRun(runState, safeReward.supply.id)) {
@@ -321,19 +378,45 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 				safeReward._supplySoldForGold = true;
 			}
 		}
+		if (safeReward.bountySupply?.id) {
+			if (!addSupplyToRun(runState, safeReward.bountySupply.id)) {
+				runState.gold = (runState.gold || 0) + 30;
+				bountySupplySoldForGold = true;
+				safeReward._bountySupplySoldForGold = true;
+			}
+		}
 	}
 
 	// 立即刷新顶部通用状态栏（金币/体力/构筑与遗物数据即时同步）
 	_status.yyjlRefreshTopBar?.();
 
-	const offersMeta = (Array.isArray(safeReward.offers) ? safeReward.offers : [])
-		.map(offer => resolveOfferCardMeta(offer, lib))
+	// 2. 解析多阶段战后抉择队列（普通战：1 步战法三选一；精英/首领战：技能三选一 → 战法三选一）
+	const stages =
+		Array.isArray(safeReward.rewardStages) && safeReward.rewardStages.length
+			? safeReward.rewardStages
+			: [
+					{
+						kind: 'mixed',
+						title: '战斗胜利',
+						subtitle: '选择 1 项构筑奖励',
+						offers: Array.isArray(safeReward.offers) ? safeReward.offers : [],
+					},
+				];
+	const stageIdx = Math.max(0, Math.min(stages.length - 1, Number(_stageIndex) || 0));
+	const currentStage = stages[stageIdx];
+	const hasNextStage = stageIdx + 1 < stages.length;
+
+	const offersMeta = (Array.isArray(currentStage?.offers) ? currentStage.offers : [])
+		.map(offer => resolveOfferCardMeta(offer, lib, runState))
 		.filter(Boolean);
 
 	const skillCount = (runState.skills || []).length;
 	const maxSkills = runState.maxSkills || 4;
+	const zhanfaCount = (runState.zhanfas || []).length;
 	const isSlotFull = skillCount >= maxSkills;
 	const isBoss = Boolean(safeReward.isBoss);
+	const isSkillStage = currentStage?.kind === 'skill';
+	const isZhanfaStage = currentStage?.kind === 'zhanfa';
 
 	// 2. 精英 / Boss 额外掉落与跨幕奖励轻提示（普通战仅金币时不渲染，保持绝对纯净）
 	const dropSegments = [];
@@ -370,6 +453,36 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 			</span>
 		`);
 	}
+	if (safeReward.bountyResult?.completed) {
+		const bName = stripPlainText(safeReward.bountyResult.name);
+		const bExtra =
+			safeReward.bountySupply
+				? `（已获道具「${stripPlainText(safeReward.bountySupply.name)}」${bountySupplySoldForGold ? '，栏满折算 +30 金币' : ''}）`
+				: safeReward.bountyShieldBonus > 0
+				? '（已获 +20 金币、下战护甲 +1）'
+				: `（${stripPlainText(safeReward.bountyResult.rewardText)}）`;
+		dropSegments.push(`
+			<span class="yyjl-reward-drop-item">
+				${DROP_ICONS.diamond}
+				<span>悬赏达成·${escapeHtml(bName)}${escapeHtml(bExtra)}</span>
+			</span>
+		`);
+	}
+	if (safeReward.looterBonusGold > 0) {
+		dropSegments.push(`
+			<span class="yyjl-reward-drop-item">
+				${DROP_ICONS.diamond}
+				<span>缉盗缴获 +${safeReward.looterBonusGold} 金币</span>
+			</span>
+		`);
+	}
+	if (safeReward.stolenGoldLost > 0) {
+		dropSegments.push(`
+			<span class="yyjl-reward-drop-item">
+				<span>夜盗携 ${safeReward.stolenGoldLost} 金币逃遁</span>
+			</span>
+		`);
+	}
 	if (safeReward.postHeal > 0) {
 		dropSegments.push(`
 			<span class="yyjl-reward-drop-item">
@@ -393,20 +506,41 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 	const overlay = document.createElement('div');
 	overlay.className = 'yyjl-overlay yyjl-main-screen yyjl-with-topbar yyjl-reward-viewport';
 
-	const skipLabel = isBoss ? '跳过并进入下一阶段' : '跳过并返回地图';
+	const skipLabel = hasNextStage
+		? '跳过此步 · 下一抉择'
+		: isBoss && Array.isArray(safeReward.bossRelicOffers) && safeReward.bossRelicOffers.length
+			? '跳过并进入首领秘宝'
+			: isBoss
+				? '跳过并进入下一阶段'
+				: '跳过并返回地图';
 	const gridCountClass =
 		offersMeta.length === 1 ? ' is-count-1' : offersMeta.length === 2 ? ' is-count-2' : '';
+	const stagePillHtml =
+		stages.length > 1
+			? `<span class="yyjl-reward-stage-pill">阶段 ${stageIdx + 1} / ${stages.length}</span>`
+			: '';
+	const headerTitleText =
+		stages.length > 1 ? currentStage.title || '战斗胜利' : isZhanfaStage ? '战斗胜利 · 永夜战法' : '战斗胜利';
+	const subtitleMain =
+		currentStage?.subtitle ||
+		(isZhanfaStage ? '选择 1 项永夜战法加入构筑' : isSkillStage ? '选择 1 项武将技能加入构筑' : '选择 1 项构筑奖励');
+	const subtitleCounterHtml = isZhanfaStage
+		? `<span>已拥有永夜战法 <span class="yyjl-reward-slot-num">${zhanfaCount}</span> 项</span>`
+		: `<span>额外技能槽 <span class="yyjl-reward-slot-num${isSlotFull ? ' is-full' : ''}">${skillCount}/${maxSkills}</span></span>`;
 
 	overlay.innerHTML = `
 		<main class="yyjl-reward-stage">
 			<section class="yyjl-reward-header" aria-label="战后奖励标题">
-				<h1 class="yyjl-reward-title">战斗胜利</h1>
+				<div class="yyjl-reward-title-row">
+					<h1 class="yyjl-reward-title">${escapeHtml(headerTitleText)}</h1>
+					${stagePillHtml}
+				</div>
 				<p class="yyjl-reward-subtitle">
-					<span>选择 1 项技能或强化词条</span>
+					<span>${escapeHtml(subtitleMain)}</span>
 					<span class="yyjl-reward-subtitle-dot" aria-hidden="true">·</span>
-					<span>额外技能槽 <span class="yyjl-reward-slot-num${isSlotFull ? ' is-full' : ''}">${skillCount}/${maxSkills}</span></span>
+					${subtitleCounterHtml}
 				</p>
-				${dropsBarHtml}
+				${stageIdx === 0 ? dropsBarHtml : ''}
 			</section>
 
 			<section class="yyjl-reward-grid-wrap" aria-label="战后构筑奖励选项">
@@ -469,6 +603,24 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 		hideMinimalTooltip(true);
 		_status.yyjlRefreshTopBar?.();
 		overlay.remove();
+		// 精英/首领双阶段抉择：阶段 1（技能）完成后无缝切入阶段 2（永夜战法）
+		if (hasNextStage) {
+			renderRewardView(runState, safeReward, lib, onDone, {
+				gachaActReward: null,
+				_stageIndex: stageIdx + 1,
+			});
+			return;
+		}
+		// 若本战击败 Act 1 / Act 2 首领且存在尚未抉择的「首领遗物 3 选 1」，无缝切入首领遗物阶段
+		if (
+			Array.isArray(safeReward.bossRelicOffers) &&
+			safeReward.bossRelicOffers.length > 0 &&
+			!safeReward._bossRelicResolved
+		) {
+			safeReward._bossRelicResolved = true;
+			renderBossRelicSelectStage(runState, safeReward.bossRelicOffers, onDone, lib);
+			return;
+		}
 		onDone?.();
 	};
 
@@ -480,20 +632,30 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 		if (!selected) {
 			if (!offersMeta.length) {
 				footerStatusTextEl.textContent = '暂无可选构筑奖励，请直接继续前进';
-			} else if (isSlotFull) {
+			} else if (isSlotFull && !isZhanfaStage) {
 				footerStatusTextEl.innerHTML =
 					'<span class="yyjl-footer-status-warn">额外技能槽已满，领取新技能将进入替换流程</span>';
 			} else {
-				footerStatusTextEl.textContent = '请选择 1 项构筑奖励，或直接跳过';
+				footerStatusTextEl.textContent = isZhanfaStage
+					? '请选择 1 项永夜战法，或直接跳过'
+					: '请选择 1 项构筑奖励，或直接跳过';
 			}
 			return;
 		}
 
-		// 满槽态下仅选中技能类卡片才提示替换流程；装备契约与强化词条正常提示已选择
+		// 满槽态下仅选中技能类卡片才提示替换流程；装备契约/高阶战法明确提示替换对象
 		if (isSlotFull && selected.occupiesSkillSlot) {
 			footerStatusTextEl.innerHTML =
 				`已选择：<span class="yyjl-footer-status-strong">${escapeHtml(selected.name)}</span>` +
 				`<span class="yyjl-footer-status-warn"> · 额外技能槽已满，确认后将进入技能替换流程</span>`;
+		} else if (selected.replaceEquip) {
+			footerStatusTextEl.innerHTML =
+				`已选择：<span class="yyjl-footer-status-strong">${escapeHtml(selected.name)}</span>` +
+				`<span class="yyjl-footer-status-warn"> · 将替换现有装备契约「${escapeHtml(selected.replaceEquip.name)}」</span>`;
+		} else if (selected.replacesZhanfa && selected.note) {
+			footerStatusTextEl.innerHTML =
+				`已选择：<span class="yyjl-footer-status-strong">${escapeHtml(selected.name)}</span>` +
+				`<span class="yyjl-footer-status-warn"> · ${escapeHtml(selected.note)}</span>`;
 		} else {
 			footerStatusTextEl.innerHTML = `已选择：<span class="yyjl-footer-status-strong">${escapeHtml(selected.name)}</span>`;
 		}
@@ -513,10 +675,18 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 	if (gridEl) {
 		gridEl.innerHTML = offersMeta
 			.map((meta, idx) => {
-				const noteHtml = meta.note ? `<p class="yyjl-card-note">${escapeHtml(meta.note)}</p>` : '';
+				const noteHtml = meta.note
+					? `<p class="yyjl-card-note${meta.replaceEquip || meta.replacesZhanfa ? ' is-replace' : ''}">${escapeHtml(meta.note)}</p>`
+					: '';
+				const rarCardCls =
+					meta.rarity === 'legend'
+						? ' is-legend'
+						: meta.rarity === 'epic'
+							? ' is-epic'
+							: '';
 				return `
 					<article
-						class="yyjl-reward-card"
+						class="yyjl-reward-card${rarCardCls}"
 						role="radio"
 						tabindex="0"
 						aria-checked="false"
@@ -590,7 +760,7 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 		const selected = selectedIdx >= 0 ? offersMeta[selectedIdx] : null;
 		if (!selected) return;
 
-		const res = applyOfferToRun(runState, selected.offer);
+		const res = applyOfferToRun(runState, selected.offer, lib);
 		if (res.applied) {
 			YyjlSfx.play('buff');
 			finishAndExit();
@@ -614,6 +784,163 @@ export function renderRewardView(runState, reward, lib, onDone, { gachaActReward
 	});
 
 	updateFooter();
+	document.body.appendChild(overlay);
+	return overlay;
+}
+
+/**
+ * 渲染击败 Act 1 / Act 2 首领后的「首领遗物 3 选 1」抉择舞台（复用 16:9 三卡格局，突出双刃剑代价）
+ */
+function renderBossRelicSelectStage(runState, bossRelics, onDone, lib = null) {
+	hideYyjlPopover();
+	hideMinimalTooltip(true);
+	document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
+
+	const list = (Array.isArray(bossRelics) ? bossRelics : []).filter(Boolean);
+	if (!list.length) {
+		onDone?.();
+		return null;
+	}
+
+	const overlay = document.createElement('div');
+	overlay.className = 'yyjl-overlay yyjl-main-screen yyjl-with-topbar yyjl-reward-viewport yyjl-boss-relic-stage';
+
+	const gridCountClass = list.length === 1 ? ' is-count-1' : list.length === 2 ? ' is-count-2' : '';
+
+	overlay.innerHTML = `
+		<main class="yyjl-reward-stage">
+			<section class="yyjl-reward-header" aria-label="首领秘宝三选一">
+				<h1 class="yyjl-reward-title">首领秘宝 · 抉择</h1>
+				<p class="yyjl-reward-subtitle">
+					<span>从 3 件首领遗物中选择 1 件带入下一幕</span>
+					<span class="yyjl-reward-subtitle-dot" aria-hidden="true">·</span>
+					<span>规则改写型遗物往往伴随严苛代价</span>
+				</p>
+			</section>
+
+			<section class="yyjl-reward-grid-wrap" aria-label="首领遗物候选">
+				<div class="yyjl-reward-grid${gridCountClass}" data-role="boss-relic-grid" role="radiogroup" aria-label="首领遗物三选一"></div>
+			</section>
+
+			<footer class="yyjl-reward-footer" aria-label="确认或跳过首领遗物">
+				<div class="yyjl-footer-status" data-role="boss-footer-status" aria-live="polite">
+					<span class="yyjl-footer-status-mark" aria-hidden="true"></span>
+					<span class="yyjl-footer-status-text" data-role="boss-footer-text">请选择 1 件首领遗物，或放弃并踏入下一幕</span>
+				</div>
+
+				<div class="yyjl-footer-actions">
+					<button type="button" class="yyjl-secondary-btn" data-act="boss-skip">跳过秘宝</button>
+					<button type="button" class="yyjl-primary-btn" data-act="boss-confirm" data-sfx="none" data-sfx-denied="1" disabled>
+						<span>收入行囊</span>
+						${ARROW_RIGHT_SVG}
+					</button>
+				</div>
+			</footer>
+		</main>
+	`;
+
+	const gridEl = overlay.querySelector('[data-role="boss-relic-grid"]');
+	const statusEl = overlay.querySelector('[data-role="boss-footer-status"]');
+	const statusTextEl = overlay.querySelector('[data-role="boss-footer-text"]');
+	const skipBtn = overlay.querySelector('[data-act="boss-skip"]');
+	const confirmBtn = overlay.querySelector('[data-act="boss-confirm"]');
+
+	let selectedIdx = -1;
+
+	const finish = () => {
+		hideYyjlPopover();
+		hideMinimalTooltip(true);
+		_status.yyjlRefreshTopBar?.();
+		overlay.remove();
+		onDone?.();
+	};
+
+	const syncUi = () => {
+		const picked = selectedIdx >= 0 ? list[selectedIdx] : null;
+		statusEl.classList.toggle('has-selection', Boolean(picked));
+		confirmBtn.disabled = !picked;
+		gridEl.classList.toggle('has-selection', Boolean(picked));
+		gridEl.querySelectorAll('.yyjl-reward-card').forEach(el => {
+			const i = Number(el.dataset.bossIdx);
+			const active = i === selectedIdx;
+			el.classList.toggle('is-selected', active);
+			el.setAttribute('aria-checked', active ? 'true' : 'false');
+		});
+		if (!picked) {
+			statusTextEl.textContent = '请选择 1 件首领遗物，或放弃并踏入下一幕';
+		} else if (picked.tradeoff) {
+			statusTextEl.innerHTML =
+				`已选择：<span class="yyjl-footer-status-strong">${escapeHtml(stripPlainText(picked.name))}</span>` +
+				`<span class="yyjl-footer-status-warn"> · 含规则代价，请谨慎权衡</span>`;
+		} else {
+			statusTextEl.innerHTML = `已选择：<span class="yyjl-footer-status-strong">${escapeHtml(stripPlainText(picked.name))}</span>`;
+		}
+	};
+
+	gridEl.innerHTML = list
+		.map((relic, idx) => {
+			const name = stripPlainText(relic.name);
+			const desc = stripPlainText(relic.desc);
+			const tradeoff = relic.tradeoff ? stripPlainText(relic.tradeoff) : '';
+			const isBossRar = relic.rarity === 'boss';
+			const tagText = tradeoff ? '首领遗物 · 双刃剑' : isBossRar ? '首领遗物' : '稀有遗物';
+			return `
+				<article
+					class="yyjl-reward-card yyjl-boss-relic-card${tradeoff ? ' has-tradeoff' : ''}"
+					role="radio"
+					tabindex="0"
+					aria-checked="false"
+					data-boss-idx="${idx}"
+				>
+					<span class="yyjl-card-anchor" aria-hidden="true"></span>
+					<div class="yyjl-card-head">
+						<div class="yyjl-card-badge is-fallback">
+							<div class="yyjl-card-badge-core">
+								<span class="yyjl-card-badge-fallback" aria-hidden="true">${DROP_ICONS.relic}</span>
+							</div>
+						</div>
+						<h2 class="yyjl-card-name">${escapeHtml(name)}</h2>
+						${renderRarityMarks('rare', isBossRar ? '首领' : '稀有')}
+					</div>
+					<div class="yyjl-card-body">
+						<div class="yyjl-card-desc-scroll">
+							<p class="yyjl-card-desc">${escapeHtml(desc)}</p>
+						</div>
+						${tradeoff ? `<p class="yyjl-card-tradeoff">${escapeHtml(tradeoff)}</p>` : ''}
+					</div>
+					<div class="yyjl-card-foot">
+						<span class="yyjl-card-category">${escapeHtml(tagText)}</span>
+					</div>
+				</article>
+			`;
+		})
+		.join('');
+
+	gridEl.querySelectorAll('.yyjl-reward-card').forEach(cardEl => {
+		const idx = Number(cardEl.dataset.bossIdx);
+		const toggle = () => {
+			selectedIdx = selectedIdx === idx ? -1 : idx;
+			syncUi();
+		};
+		cardEl.addEventListener('click', toggle);
+		cardEl.addEventListener('keydown', e => {
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				toggle();
+			}
+		});
+	});
+
+	skipBtn.addEventListener('click', finish);
+	confirmBtn.addEventListener('click', () => {
+		const picked = selectedIdx >= 0 ? list[selectedIdx] : null;
+		if (!picked) return;
+		grantRelicToRun(runState, picked.id, lib);
+		YyjlSfx.play('buff');
+		finish();
+	});
+
+	syncUi();
 	document.body.appendChild(overlay);
 	return overlay;
 }

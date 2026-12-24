@@ -5,8 +5,10 @@
  */
 
 import { makeHudDraggable, applySavedHudPosition, getDefaultBattleHudPosition } from './draggableHud.js';
-import { YYJL_ENEMY_AFFIXES } from '../data/enemies.js';
+import { YYJL_ENEMY_AFFIXES, getBattleBountyDef } from '../data/enemies.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
+import { getWeatherDef, getChargeSkillDef } from '../data/curses.js';
+import { getFallbackAliveSquadIndex } from '../core/runState.js';
 import { hideYyjlPopover, installYyjlGlossaryEvents, escapeHtml } from './glossary.js';
 import { showMinimalTooltip, hideMinimalTooltip } from './eventView.js';
 import { YyjlSfx } from '../core/uiSfx.js';
@@ -14,6 +16,13 @@ import { YyjlSfx } from '../core/uiSfx.js';
 // 单色线性 SVG 图标库（与顶部通用状态栏 .yyjl-topbar 完全同源，零 Emoji）
 const SUPPLY_BAR_ICON_SVG = `<svg class="yyjl-supply-label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
 	<path d="M9 3h6M10 3v5l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />
+</svg>`;
+
+// 圆形收纳球图标（与战备栏标签同源）与面板收起箭头
+const ORB_ICON_SVG = SUPPLY_BAR_ICON_SVG.replace('class="yyjl-supply-label-icon"', 'class="yyjl-orb-icon"');
+
+const COLLAPSE_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+	<path d="M6 9l6 6 6-6" />
 </svg>`;
 
 const SUPPLY_ITEM_ICONS = {
@@ -38,12 +47,35 @@ const SUPPLY_ITEM_ICONS = {
 	supply_thunder_seal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
 		<polygon points="13 2.5 5.5 13 11.5 13 10.5 21.5 18.5 11 12.5 11 13 2.5" />
 	</svg>`,
+	supply_purify_light: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<polygon points="12 3 14.4 9.6 21 12 14.4 14.4 12 21 9.6 14.4 3 12 9.6 9.6" />
+	</svg>`,
+	supply_break_wedge: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<path d="M12 3v18M6.5 8.5L12 3l5.5 5.5M8 14h8" />
+	</svg>`,
 };
+
+const WEATHER_ICON_SVG = `<svg class="yyjl-weather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+	<circle cx="12" cy="12" r="7.5" />
+	<path d="M12 4.5v15M4.5 12h15" />
+</svg>`;
+
+const BOUNTY_ICON_SVG = `<svg class="yyjl-weather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+	<polygon points="12 3.5 14.7 9 20.8 9.8 16.4 14.1 17.4 20.2 12 17.3 6.6 20.2 7.6 14.1 3.2 9.8 9.3 9 12 3.5" />
+</svg>`;
 
 const SUPPLY_DEFAULT_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
 	<polygon points="12 3 20 12 12 21 4 12" />
 	<polygon points="12 8 15.5 12 12 16 8.5 12" />
 </svg>`;
+
+// 小队接力「换阵」图标（双向换位箭头）
+const SWAP_ICON_SVG = `<svg class="yyjl-squad-swap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+	<path d="M4.5 8.5h14M15 5l3.5 3.5L15 12" />
+	<path d="M19.5 15.5h-14M9 12l-3.5 3.5L9 19" />
+</svg>`;
+
+const SWAP_CONFIRM_WINDOW_MS = 3000;
 
 function guardBadgePropagation(el) {
 	if (!el) return;
@@ -59,18 +91,146 @@ export class YyjlBattleHud {
 		this.ui = ui;
 		this._status = _status;
 		this.supplyDock = null;
+		this.supplyOrb = null;
+		this.supplyPanel = null;
+		this.orbCountEl = null;
+		this.orbDotEl = null;
+		this.supplyExpanded = false;
 		this.toastEl = null;
 		this._toastTimer = null;
+		this._swapArmedUntil = 0;
 	}
 
 	_ensureDock() {
-		if (!this.supplyDock) {
-			this.supplyDock = document.createElement('div');
-			this.supplyDock.className = 'yyjl-supply-dock';
-			this.supplyDock.style.display = 'none';
-			document.body.appendChild(this.supplyDock);
-			makeHudDraggable(this.supplyDock, 'hud_supply_bar', { lib: this.lib, game: this.game });
+		if (this.supplyDock) return;
+		const dock = document.createElement('div');
+		dock.className = 'yyjl-supply-dock';
+		dock.style.display = 'none';
+		dock.innerHTML = `
+			<button type="button" class="yyjl-supply-orb" data-sfx="tick" aria-expanded="false" aria-label="战备道具栏">
+				${ORB_ICON_SVG}
+				<span class="yyjl-orb-count">0/0</span>
+				<span class="yyjl-orb-weather-dot is-hidden" aria-hidden="true"></span>
+			</button>
+			<div class="yyjl-supply-panel" role="group" aria-label="随身战备道具栏"></div>
+		`;
+		document.body.appendChild(dock);
+
+		this.supplyDock = dock;
+		this.supplyOrb = dock.querySelector('.yyjl-supply-orb');
+		this.supplyPanel = dock.querySelector('.yyjl-supply-panel');
+		this.orbCountEl = dock.querySelector('.yyjl-orb-count');
+		this.orbDotEl = dock.querySelector('.yyjl-orb-weather-dot');
+
+		// 点击收纳球展开 / 收起
+		this.supplyOrb.addEventListener('click', () => this.setSupplyExpanded(!this.supplyExpanded));
+
+		// 面板内收起按钮（事件委托，renderSupplies 重绘后依然有效）
+		this.supplyPanel.addEventListener('click', e => {
+			if (e.target?.closest?.('.yyjl-supply-collapse')) {
+				e.stopPropagation();
+				this.setSupplyExpanded(false);
+			}
+		});
+
+		// 点击面板外或按 Esc 自动收起
+		document.addEventListener(
+			'pointerdown',
+			e => {
+				if (!this.supplyExpanded) return;
+				if (this.supplyDock?.contains(e.target)) return;
+				this.setSupplyExpanded(false);
+			},
+			true
+		);
+		document.addEventListener('keydown', e => {
+			if (e.key === 'Escape' && this.supplyExpanded) this.setSupplyExpanded(false);
+		});
+
+		// 视口变化时把收纳球钳制回屏内并重算面板翻折方向
+		window.addEventListener('resize', () => this._syncDockViewport());
+
+		makeHudDraggable(dock, 'hud_supply_bar', {
+			lib: this.lib,
+			game: this.game,
+			onPositionChange: () => this._layoutPanel(),
+		});
+	}
+
+	/**
+	 * 展开 / 收起战备面板（收起态为圆形收纳球）
+	 */
+	setSupplyExpanded(next) {
+		const val = Boolean(next);
+		if (this.supplyExpanded === val) return;
+		this.supplyExpanded = val;
+		if (!this.supplyDock) return;
+		this.supplyDock.classList.toggle('is-expanded', val);
+		this.supplyOrb?.setAttribute('aria-expanded', val ? 'true' : 'false');
+		if (val) {
+			this._layoutPanel();
+		} else {
+			hideMinimalTooltip(true);
 		}
+	}
+
+	/**
+	 * 依据收纳球位置自适应面板展开方向（上 / 下、左 / 右），并夹紧在视口内
+	 */
+	_layoutPanel() {
+		const dock = this.supplyDock;
+		const panel = this.supplyPanel;
+		if (!dock || !panel || dock.style.display === 'none') return;
+		const r = dock.getBoundingClientRect();
+		if (!r.width) return;
+		const pw = panel.offsetWidth;
+		const ph = panel.offsetHeight;
+		if (!pw || !ph) return;
+
+		panel.style.left = '';
+		panel.style.right = '';
+		panel.style.marginTop = '';
+
+		const gap = 10;
+		const vw = window.innerWidth || 1280;
+		const vh = window.innerHeight || 720;
+		const openDown = r.top - gap - ph < 8;
+		const alignLeft = r.right - pw < 8;
+		dock.classList.toggle('is-open-down', openDown);
+		dock.classList.toggle('is-align-left', alignLeft);
+
+		// 依据理论矩形夹紧（不依赖 transform 动画中间态）
+		const left = alignLeft ? r.left : r.right - pw;
+		const top = openDown ? r.bottom + gap : r.top - gap - ph;
+		let shiftX = 0;
+		if (left < 8) shiftX = 8 - left;
+		else if (left + pw > vw - 8) shiftX = vw - 8 - (left + pw);
+		if (shiftX) {
+			if (alignLeft) panel.style.left = `${shiftX}px`;
+			else panel.style.right = `${-shiftX}px`;
+		}
+		if (top < 8) panel.style.marginTop = `${8 - top}px`;
+		else if (top + ph > vh - 8) panel.style.marginTop = `${vh - 8 - (top + ph)}px`;
+	}
+
+	/**
+	 * 窗口缩放后把收纳球钳制回视口内（仅在已处于浮动定位时生效）
+	 */
+	_syncDockViewport() {
+		const dock = this.supplyDock;
+		if (!dock || dock.style.display === 'none') return;
+		if (!dock.classList.contains('yyjl-hud-floating')) return;
+		const r = dock.getBoundingClientRect();
+		if (!r.width) return;
+		const vw = window.innerWidth || 1280;
+		const vh = window.innerHeight || 720;
+		const left = Math.min(Math.max(4, vw - r.width - 4), Math.max(4, r.left));
+		const top = Math.min(Math.max(4, vh - r.height - 4), Math.max(4, r.top));
+		dock.style.left = `${left}px`;
+		dock.style.top = `${top}px`;
+		dock.style.right = 'auto';
+		dock.style.bottom = 'auto';
+		this._layoutPanel();
 	}
 
 	showToast(message) {
@@ -90,13 +250,14 @@ export class YyjlBattleHud {
 	show(runState) {
 		installYyjlGlossaryEvents();
 		this._ensureDock();
-		this.supplyDock.style.display = 'flex';
+		this.supplyDock.style.display = 'block';
 		this.renderSupplies(runState);
 
 		requestAnimationFrame(() => {
 			applySavedHudPosition(this.supplyDock, 'hud_supply_bar', this.lib, true, el =>
 				getDefaultBattleHudPosition('hud_supply_bar', el, this.game)
 			);
+			this._layoutPanel();
 		});
 
 		this.refreshAffixBadges();
@@ -105,17 +266,19 @@ export class YyjlBattleHud {
 	hide() {
 		hideYyjlPopover();
 		hideMinimalTooltip(true);
+		this.setSupplyExpanded(false);
 		if (this.supplyDock) this.supplyDock.style.display = 'none';
 		if (this.toastEl) this.toastEl.classList.remove('is-visible');
 		document.querySelectorAll('.yyjl-status-bar').forEach(el => el.remove());
 	}
 
 	/**
-	 * 渲染随身战备道具槽位（支持拖拽栏位 + 一次性点击消耗发动）
+	 * 渲染圆形收纳球（数量 / 天象色点）与可展开的战备面板（槽位 + 天象胶囊 + 收起按钮）
 	 */
 	renderSupplies(runState) {
 		if (!this.supplyDock || !runState) return;
 		hideMinimalTooltip(true);
+		this._swapArmedUntil = 0;
 		const potions = runState.potions || [];
 		const maxSlots = runState.maxPotions || 3;
 
@@ -147,7 +310,118 @@ export class YyjlBattleHud {
 			}
 		}
 
-		this.supplyDock.innerHTML = `
+		const weatherDef = getWeatherDef(this._status?.yyjlActiveWeather);
+		const weatherHtml = weatherDef
+			? `
+				<span class="yyjl-supply-sep" aria-hidden="true"></span>
+				<span
+					class="yyjl-weather-pill"
+					data-weather-id="${escapeHtml(weatherDef.id)}"
+					tabindex="0"
+					style="--yyjl-weather-color:${escapeHtml(weatherDef.color || '#c084fc')}"
+				>
+					${WEATHER_ICON_SVG}
+					<span>天象·${escapeHtml(weatherDef.shortLabel || weatherDef.name)}</span>
+				</span>
+			`
+			: '';
+
+		const bountyDef = getBattleBountyDef(this._status?.yyjlActiveBounty);
+		let bountyStateClass = '';
+		let bountyStateNote = '进行中';
+		if (bountyDef) {
+			const rounds = this.game?.roundNumber || 1;
+			if (bountyDef.id === 'bounty_swift') {
+				if (rounds > 3) {
+					bountyStateClass = ' is-failed';
+					bountyStateNote = `已超 3 轮（当前第 ${rounds} 轮）`;
+				} else {
+					bountyStateNote = `当前第 ${rounds}/3 轮`;
+				}
+			} else if (bountyDef.id === 'bounty_unscathed') {
+				if (this._status?.yyjlPlayerTookHpLoss) {
+					bountyStateClass = ' is-failed';
+					bountyStateNote = '已损失体力（未达成）';
+				} else {
+					bountyStateNote = '当前保持无伤';
+				}
+			} else if (bountyDef.id === 'bounty_burst') {
+				const maxDmg = Number(this._status?.yyjlPlayerMaxTurnDmg || 0);
+				if (maxDmg >= 3) {
+					bountyStateClass = ' is-done';
+					bountyStateNote = `已达成（单回合最高 ${maxDmg} 伤）`;
+				} else {
+					bountyStateNote = `当前单回合最高 ${maxDmg}/3 伤`;
+				}
+			} else if (bountyDef.id === 'bounty_tactician') {
+				const breaks = Number(this._status?.yyjlBattleBreaksCount || 0);
+				if (breaks >= 1) {
+					bountyStateClass = ' is-done';
+					bountyStateNote = `已触发破防（×${breaks}）`;
+				} else {
+					bountyStateNote = '需破防或取胜时无【影】';
+				}
+			}
+		}
+		const bountyHtml = bountyDef
+			? `
+				<span class="yyjl-supply-sep" aria-hidden="true"></span>
+				<span
+					class="yyjl-bounty-pill${bountyStateClass}"
+					data-bounty-id="${escapeHtml(bountyDef.id)}"
+					tabindex="0"
+					style="--yyjl-bounty-color:${escapeHtml(bountyDef.color || '#fbbf24')}"
+				>
+					${BOUNTY_ICON_SVG}
+					<span>悬赏·${escapeHtml(bountyDef.shortLabel || bountyDef.name)}</span>
+				</span>
+			`
+			: '';
+
+		// 小队接力「换阵」按钮（仅 1 主将 + 1 替补小队渲染，每场战斗限一次）
+		const squad = Array.isArray(runState.squad) ? runState.squad : [];
+		const backupIdx = squad.length > 1 ? getFallbackAliveSquadIndex(runState) : -1;
+		const backupMember = backupIdx >= 0 ? squad[backupIdx] : null;
+		const swapUsed = Boolean(this._status?.yyjlSquadSwapUsedThisBattle);
+		const swapAvailable = Boolean(backupMember) && !swapUsed;
+		const backupName = backupMember ? this._getCharName(backupMember.charId) : '';
+		const swapHtml =
+			squad.length > 1
+				? `
+				<span class="yyjl-supply-sep" aria-hidden="true"></span>
+				<button
+					type="button"
+					class="yyjl-squad-swap-btn${swapAvailable ? '' : ' is-disabled'}"
+					data-squad-swap="1"
+					data-sfx="none"
+					aria-disabled="${swapAvailable ? 'false' : 'true'}"
+					aria-label="换阵"
+				>
+					${SWAP_ICON_SVG}
+					<span>换阵</span>
+				</button>
+			`
+				: '';
+
+		// 收纳球：数量与天象/悬赏色点
+		if (this.orbCountEl) this.orbCountEl.textContent = `${potions.length}/${maxSlots}`;
+		if (this.orbDotEl) {
+			const hasHighlight = Boolean(weatherDef || bountyDef);
+			this.orbDotEl.classList.toggle('is-hidden', !hasHighlight);
+			if (weatherDef) {
+				this.orbDotEl.style.setProperty('--yyjl-weather-color', weatherDef.color || '#c084fc');
+			} else if (bountyDef) {
+				this.orbDotEl.style.setProperty('--yyjl-weather-color', bountyDef.color || '#fbbf24');
+			}
+		}
+		this.supplyOrb?.setAttribute(
+			'aria-label',
+			`战备道具栏：${potions.length}/${maxSlots}，点击${this.supplyExpanded ? '收起' : '展开'}`
+		);
+
+		const panel = this.supplyPanel;
+		if (!panel) return;
+		panel.innerHTML = `
 			<span class="yyjl-supply-label" title="按住空白处可拖动战备栏位置">
 				${SUPPLY_BAR_ICON_SVG}
 				<span>战备</span>
@@ -155,9 +429,78 @@ export class YyjlBattleHud {
 			</span>
 			<span class="yyjl-supply-sep" aria-hidden="true"></span>
 			<div class="yyjl-supply-slots">${slotsHtml.join('')}</div>
+			${swapHtml}
+			${weatherHtml}
+			${bountyHtml}
+			<button type="button" class="yyjl-supply-collapse" data-sfx="back" aria-label="收起战备栏">${COLLAPSE_ICON_SVG}</button>
 		`;
 
-		this.supplyDock.querySelectorAll('.yyjl-supply-slot.is-filled').forEach(btn => {
+		const swapBtn = panel.querySelector('.yyjl-squad-swap-btn');
+		if (swapBtn) {
+			const swapStateNote = swapUsed
+				? '本场战斗已使用过换阵'
+				: backupMember
+				? `替补「${backupName}」当前体力 ${backupMember.hp}/${backupMember.maxHp}`
+				: '小队中没有可替换的存活替补';
+			swapBtn.addEventListener('mouseenter', () => {
+				showMinimalTooltip(
+					swapBtn,
+					{
+						title: '换阵',
+						category: '远征小队',
+						desc: backupMember
+							? `每场战斗限一次：你可以将武将牌切换为替补武将「${backupName}」（保留其当前体力登场），当前武将保留其当前体力回后台待命；手牌、装备与护甲保持不变。`
+							: '每场战斗限一次：你可以将武将牌切换为替补武将（保留其当前体力登场），当前武将回后台待命。',
+						extra: `${swapStateNote} · 己方出牌阶段空闲时点击发动`,
+					},
+					false
+				);
+			});
+			swapBtn.addEventListener('mouseleave', () => hideMinimalTooltip(false));
+			swapBtn.addEventListener('click', e => {
+				e.stopPropagation();
+				hideMinimalTooltip(true);
+				this._trySwapSquad(swapBtn);
+			});
+		}
+
+		const weatherEl = panel.querySelector('.yyjl-weather-pill');
+		if (weatherEl && weatherDef) {
+			guardBadgePropagation(weatherEl);
+			weatherEl.addEventListener('mouseenter', () => {
+				showMinimalTooltip(
+					weatherEl,
+					{
+						title: weatherDef.name,
+						category: '战场天象',
+						desc: weatherDef.desc,
+						extra: '本场战斗持续生效的环境规则',
+					},
+					false
+				);
+			});
+			weatherEl.addEventListener('mouseleave', () => hideMinimalTooltip(false));
+		}
+
+		const bountyEl = panel.querySelector('.yyjl-bounty-pill');
+		if (bountyEl && bountyDef) {
+			guardBadgePropagation(bountyEl);
+			bountyEl.addEventListener('mouseenter', () => {
+				showMinimalTooltip(
+					bountyEl,
+					{
+						title: `${bountyDef.name}（${bountyStateNote}）`,
+						category: '战局悬赏',
+						desc: bountyDef.desc,
+						extra: `达成奖励：${bountyDef.rewardText}（未达成无惩罚）`,
+					},
+					false
+				);
+			});
+			bountyEl.addEventListener('mouseleave', () => hideMinimalTooltip(false));
+		}
+
+		panel.querySelectorAll('.yyjl-supply-slot.is-filled').forEach(btn => {
 			const def = YYJL_SUPPLIES[btn.dataset.supplyId];
 			if (def) {
 				btn.addEventListener('mouseenter', () => {
@@ -183,6 +526,8 @@ export class YyjlBattleHud {
 				this._tryActivateSupply(slotIdx, btn);
 			});
 		});
+
+		this._layoutPanel();
 	}
 
 	/**
@@ -238,7 +583,92 @@ export class YyjlBattleHud {
 	}
 
 	/**
-	 * 仅在精英/Boss 头像旁渲染纯无名杀风格的机制词条徽章（重甲 / 棘甲 / 迅捷 / 骁勇）
+	 * 读取武将展示名（去除富文本标签）
+	 */
+	_getCharName(charId) {
+		if (!charId) return '';
+		const raw = this.lib?.translate?.[charId] || charId;
+		return String(raw).replace(/<[^>]+>/g, '');
+	}
+
+	/**
+	 * 安全通过无名杀原生 chooseToUse -> useResult 协程发动小队「换阵」（每场战斗限一次）
+	 */
+	_trySwapSquad(btnEl = null) {
+		const { game, ui, _status } = this;
+		const run = _status.yyjlRun;
+		if (!run) return;
+		if (_status.yyjlSquadSwapUsedThisBattle) {
+			YyjlSfx.play('denied', this.lib);
+			this.showToast('本场战斗已使用过换阵');
+			return;
+		}
+		const backupIdx = getFallbackAliveSquadIndex(run);
+		if (backupIdx === -1) {
+			YyjlSfx.play('denied', this.lib);
+			this.showToast('小队中没有可替换的存活替补');
+			return;
+		}
+		if (_status.yyjlPendingSquadSwap || typeof _status.yyjlPendingSupplySlot === 'number') return;
+
+		const evt = _status.event;
+		const canUseNow =
+			_status.yyjlBattleActive &&
+			_status.paused &&
+			evt &&
+			evt.name === 'chooseToUse' &&
+			evt.type === 'phase' &&
+			evt.player === game.me &&
+			game.me?.isAlive();
+
+		if (!canUseNow) {
+			YyjlSfx.play('denied', this.lib);
+			this.showToast('请在己方出牌阶段空闲时点击发动换阵');
+			return;
+		}
+
+		// 若玩家正处于选中某个技能的中间态，提示先取消以免与技能取消流程冲突
+		if (evt.skill) {
+			YyjlSfx.play('denied', this.lib);
+			this.showToast('请先取消当前技能选择后再发动换阵');
+			return;
+		}
+
+		// 每场仅一次，发动前需二次点击确认以免误触浪费
+		const now = Date.now();
+		if (!this._swapArmedUntil || now > this._swapArmedUntil) {
+			this._swapArmedUntil = now + SWAP_CONFIRM_WINDOW_MS;
+			btnEl?.classList.add('is-armed');
+			YyjlSfx.play('tick', this.lib);
+			const backupName = this._getCharName(run.squad?.[backupIdx]?.charId);
+			this.showToast(`再点一次确认换阵：切换为替补「${backupName}」`);
+			return;
+		}
+		this._swapArmedUntil = 0;
+		btnEl?.classList.remove('is-armed');
+
+		YyjlSfx.play('buff', this.lib);
+		if (btnEl) {
+			btnEl.disabled = true;
+		}
+		_status.yyjlPendingSquadSwap = true;
+		evt.result = {
+			bool: true,
+			skill: 'yyjl_squad_swap_action',
+			cards: [],
+			targets: [],
+		};
+		try {
+			game.uncheck();
+		} catch {}
+		try {
+			ui.confirm?.close?.();
+		} catch {}
+		game.resume();
+	}
+
+	/**
+	 * 在敌方头像旁渲染机制词条、永夜蓄能进度（蓄能 x/y）与破防状态徽章
 	 */
 	refreshAffixBadges() {
 		const { game } = this;
@@ -247,14 +677,51 @@ export class YyjlBattleHud {
 			p.querySelectorAll?.('.yyjl-status-bar').forEach(el => el.remove());
 			if (p === game.me || !p.isAlive()) continue;
 			const affixes = p.yyjlAffixes || [];
-			if (!affixes.length) continue;
+			const chargeDef = getChargeSkillDef(p.yyjlChargeSkill);
+			const hasCharge = Boolean(chargeDef && (p.yyjlChargeMax || 0) > 0);
+			const isBroken = Boolean(p.yyjlBrokenThisTurn || p.yyjlBrokenNextDraw);
+			const burnMarks = Number(p.yyjlBurnMarks || 0);
+			const mirroredCnt = Array.isArray(p.storage?.yyjlMirroredCards) ? p.storage.yyjlMirroredCards.length : 0;
+			if (!affixes.length && !hasCharge && !isBroken && burnMarks <= 0 && mirroredCnt <= 0) continue;
 
 			const chips = [];
+			if (hasCharge) {
+				const cur = Number(p.yyjlCharge || 0);
+				const max = Number(p.yyjlChargeMax || 3);
+				const isImminent = cur >= max - 1;
+				chips.push(
+					`<span class="yyjl-status-chip yyjl-charge-chip${isImminent ? ' is-imminent' : ''}" data-yyjl-term="charge:${escapeHtml(chargeDef.id)}" data-yyjl-counter="${cur}/${max}" role="button" tabindex="0">蓄能 ${cur}/${max}</span>`
+				);
+			}
+			if (isBroken) {
+				chips.push(
+					`<span class="yyjl-status-chip yyjl-broken-chip" data-yyjl-term="mechanic:break" role="button" tabindex="0">破防</span>`
+				);
+			}
+			if (burnMarks > 0) {
+				chips.push(
+					`<span class="yyjl-status-chip yyjl-special-mark-chip" data-yyjl-term="mechanic:break" role="button" tabindex="0">焚印 ${burnMarks}/2</span>`
+				);
+			}
+			if (mirroredCnt > 0) {
+				chips.push(
+					`<span class="yyjl-status-chip yyjl-special-mark-chip" data-yyjl-term="mechanic:break" role="button" tabindex="0">摄魂 ×${mirroredCnt}</span>`
+				);
+			}
 			for (const affixId of affixes) {
 				const aff = YYJL_ENEMY_AFFIXES[affixId];
 				if (!aff) continue;
+				let label = aff.name;
+				if (affixId === 'looter') {
+					const stolen = Number(p.yyjlStolenGold || 0);
+					label = stolen > 0 ? `窃金 ${stolen}G` : '窃金·3轮遁';
+				} else if (affixId === 'escalate' && (p.yyjlEscalateStacks || 0) > 0) {
+					label = `狂热 ×${p.yyjlEscalateStacks}`;
+				} else if (affixId === 'stance' && p.yyjlStanceMode) {
+					label = p.yyjlStanceMode === 'defend' ? '守势·龟守' : '守势·破锋';
+				}
 				chips.push(
-					`<span class="yyjl-status-chip yyjl-affix-chip" data-yyjl-term="affix:${affixId}" role="button" tabindex="0">${aff.icon || '⚡'}${escapeHtml(aff.name)}</span>`
+					`<span class="yyjl-status-chip yyjl-affix-chip" data-yyjl-term="affix:${affixId}" role="button" tabindex="0">${escapeHtml(label)}</span>`
 				);
 			}
 			if (!chips.length) continue;

@@ -12,17 +12,30 @@ import {
 	ACT_CLEAR_REWARD_PULLS,
 	ACT_CLEAR_REWARD_DIAMONDS,
 	CLEAR_REWARD_DIAMONDS,
+	UP_PITY_THRESHOLD,
+	UP_PACK_BONUS_RATE,
+	UP_CHAR_BONUS_RATE,
+	UP_PITY_CHAR_CHANCE,
+	MIN_GACHA_POOL_SIZE,
+	STARDUST_PER_DUPLICATE,
+	STARDUST_EXCHANGE_COST,
 	YONGYE_PACK_IDS,
 	GACHA_POOL_SCOPE_LABELS,
+	isCustomGachaPoolEnabled,
 	getGachaPool,
+	getGachaPoolDetails,
 	getGachaPoolScope,
 	setGachaPoolScope,
 	getGachaCustomPacks,
 	setGachaCustomPacks,
+	getPackValidCharacters,
 	listAllSelectableGachaPacks,
 	getCharacterRarity,
 	getRarityMeta,
 	loadGachaProfile,
+	setGachaUpTarget,
+	getGachaUpStatus,
+	exchangeCharacterWithStardust,
 	executeFivePull,
 	markStarterPackOpened,
 	commitStarterPacks,
@@ -58,6 +71,28 @@ const ICON_SEARCH_SVG = `<svg class="yyjl-search-icon" viewBox="0 0 24 24" fill=
 const ICON_BOLT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><polygon points="13 2.5 4.5 13.5 11.5 13.5 10.5 21.5 19.5 10.5 12.5 10.5 13 2.5"/></svg>`;
 const ICON_CHECK_SVG = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" aria-hidden="true"><polyline points="3.5 8.5 6.8 11.6 12.8 4.8"/></svg>`;
 const ICON_LEGEND_MARK_SVG = `<svg class="yyjl-history-rarity-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><polygon points="8 1.5 14 8 8 14.5 2 8"/></svg>`;
+const ICON_STARDUST_SVG = `<svg class="yyjl-gacha-stardust-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2.5L14.6 9.4L21.5 12L14.6 14.6L12 21.5L9.4 14.6L2.5 12L9.4 9.4Z"/></svg>`;
+const ICON_TARGET_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`;
+const ICON_EDIT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16.5 3.5l4 4L8 20H4v-4L16.5 3.5z"/></svg>`;
+
+function formatPercent(rate) {
+	return `${+(Number(rate || 0) * 100).toFixed(2)}%`;
+}
+
+function getHistorySourceLabel(source) {
+	const map = {
+		starter: '初始卡包',
+		five_pull: '五连跃迁',
+		up_pack_rate: 'UP 包提升',
+		up_char_rate: 'UP 单将直出',
+		up_pity: 'UP 保底',
+		up_pity_char: 'UP 保底命中',
+		up_guaranteed: '大保底命中',
+		pool_pity: '兜底未拥有',
+		stardust_exchange: '星屑兑换',
+	};
+	return map[source] || '五连跃迁';
+}
 
 function formatNum(n) {
 	return Number(n || 0).toLocaleString('en-US');
@@ -471,41 +506,44 @@ function playMeteorIntro(container, highestRarityMeta) {
 }
 
 /**
- * 卡池范围设置 & 自选将包勾选弹窗（扩展设置页与抽卡大厅共用）
+ * 底池范围设置弹窗（默认 3 档底池；扩展设置开启原版自定义将包后显示第 4 档）
  */
 export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame, onSaved } = {}) {
 	installYyjlUiSfx(lib);
 	document.querySelectorAll('.yyjl-gacha-pool-cfg-mask').forEach(el => el.remove());
 
+	const customEnabled = isCustomGachaPoolEnabled(lib);
 	let draftScope = getGachaPoolScope(lib);
+	if (!customEnabled && draftScope === 'custom') draftScope = 'inherit';
 	const draftCustomSet = new Set(getGachaCustomPacks(lib));
 	const allPacks = listAllSelectableGachaPacks(lib);
 
 	const mask = document.createElement('div');
 	mask.className = 'yyjl-gacha-modal-mask yyjl-gacha-pool-cfg-mask';
 
-	const scopeMeta = [
+	const allScopeMeta = [
 		{
 			id: 'inherit',
 			name: '当前游戏将池（默认）',
-			desc: '继承本体武将设置与禁将规则，与《永夜将临》当前人机将池及身份/对决保持一致。',
+			desc: '继承本体武将设置与禁将规则，并与当前 UP 将包同步生效。',
 		},
 		{
 			id: 'yongye_only',
 			name: '仅永夜之境武将',
-			desc: '仅包含永夜之始、杏雅三国、风雨如晦、武将修改四大专属武将包。',
+			desc: '基础底池限定为永夜四包，并与当前 UP 将包同步生效。',
 		},
 		{
 			id: 'all',
 			name: '全部已载入武将',
-			desc: '从游戏内所有已载入的非隐藏、非 Boss 武将包中抽取（忽略未勾选的常规将包限制）。',
+			desc: '从游戏内所有已载入的非隐藏、非 Boss 武将包中抽取，并与 UP 将包同步生效。',
 		},
 		{
 			id: 'custom',
-			name: '自定义勾选将包',
-			desc: '在下方自由勾选任意想加入抽卡池的武将包（未勾选时自动回退至当前游戏将池）。',
+			name: '自定义勾选将包（自由模式）',
+			desc: '已在扩展设置中开启原版自由勾选功能，可手动限定底池包含的武将包（不触发 30 将底池保护）。',
 		},
 	];
+	const scopeMeta = customEnabled ? allScopeMeta : allScopeMeta.filter(s => s.id !== 'custom');
 
 	const closeModal = () => {
 		window.removeEventListener('keydown', onKeyDown);
@@ -520,9 +558,9 @@ export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame,
 			<div class="yyjl-modal-header">
 				<div class="yyjl-modal-header-left">
 					<div class="yyjl-modal-title-row">
-						<h3 class="yyjl-modal-title">卡池将池设置</h3>
+						<h3 class="yyjl-modal-title">底池范围设置</h3>
 					</div>
-					<p class="yyjl-modal-subtitle">自由切换星轨跃迁的武将池范围，保存后立即作用于后续五连跃迁</p>
+					<p class="yyjl-modal-subtitle">调整星轨跃迁的基础底池（与 UP 定轨解耦）；常规底池不足 ${MIN_GACHA_POOL_SIZE} 名时自动补入永夜四包兜底</p>
 				</div>
 				<button type="button" class="yyjl-modal-close" data-act="close">
 					<span>关闭</span>
@@ -532,11 +570,15 @@ export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame,
 			<div class="yyjl-modal-body yyjl-modal-body--scroll">
 				<div class="yyjl-cfg-summary-line">
 					<div>
-						当前预览卡池规模：<span class="yyjl-cfg-summary-count" data-role="preview-count">0</span>名可抽取武将
+						当前预览有效卡池：<span class="yyjl-cfg-summary-count" data-role="preview-count">0</span> 名可抽取武将
 					</div>
-					<span class="yyjl-cfg-summary-note">卡池内全部武将等概率随机</span>
+					<span class="yyjl-cfg-summary-note" data-role="summary-note">${
+						customEnabled
+							? '底池 + UP 包同步生效 · 原版自定义将包已开启'
+							: '底池 + UP 包同步生效 · 原版自定义将包可在扩展设置中开启'
+					}</span>
 				</div>
-				<div class="yyjl-cfg-scope-grid" data-role="scope-grid" role="radiogroup" aria-label="卡池范围选项"></div>
+				<div class="yyjl-cfg-scope-grid${scopeMeta.length === 3 ? ' is-three-cols' : ''}" data-role="scope-grid" role="radiogroup" aria-label="底池范围选项"></div>
 				<div class="yyjl-cfg-custom-collapse" data-role="custom-collapse">
 					<div class="yyjl-cfg-custom-inner">
 						<div class="yyjl-cfg-custom-panel">
@@ -558,20 +600,33 @@ export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame,
 			</div>
 			<div class="yyjl-modal-footer">
 				<button type="button" class="yyjl-secondary-btn" data-act="close">取消</button>
-				<button type="button" class="yyjl-primary-btn" data-act="save">保存卡池配置</button>
+				<button type="button" class="yyjl-primary-btn" data-act="save">保存底池配置</button>
 			</div>
 		</div>
 	`;
 
 	const previewCountEl = mask.querySelector('[data-role="preview-count"]');
+	const summaryNoteEl = mask.querySelector('[data-role="summary-note"]');
 	const scopeGridEl = mask.querySelector('[data-role="scope-grid"]');
 	const customCollapseEl = mask.querySelector('[data-role="custom-collapse"]');
 	const packSelCountEl = mask.querySelector('[data-role="pack-sel-count"]');
 	const packGridEl = mask.querySelector('[data-role="pack-grid"]');
 
 	const syncView = () => {
-		const previewCount = getGachaPool(lib, draftScope, Array.from(draftCustomSet)).length;
-		previewCountEl.textContent = String(previewCount);
+		const details = getGachaPoolDetails(lib, {
+			scopeOverride: draftScope,
+			customPacksOverride: Array.from(draftCustomSet),
+		});
+		previewCountEl.textContent = String(details.pool.length);
+		if (summaryNoteEl) {
+			if (details.minPoolProtected) {
+				summaryNoteEl.textContent = `底池仅 ${details.rawBaseCount} 名，已自动补入永夜四包（底池保护）`;
+			} else {
+				summaryNoteEl.textContent = customEnabled
+					? '底池 + UP 包同步生效 · 原版自定义将包已开启'
+					: '底池 + UP 包同步生效 · 原版自定义将包可在扩展设置中开启';
+			}
+		}
 
 		scopeGridEl.innerHTML = scopeMeta
 			.map(s => {
@@ -595,7 +650,7 @@ export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame,
 			});
 		});
 
-		const isCustom = draftScope === 'custom';
+		const isCustom = customEnabled && draftScope === 'custom';
 		customCollapseEl.classList.toggle('is-expanded', isCustom);
 		customCollapseEl.setAttribute('aria-hidden', String(!isCustom));
 		packSelCountEl.textContent = String(draftCustomSet.size);
@@ -642,7 +697,9 @@ export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame,
 	});
 	mask.querySelector('[data-act="save"]')?.addEventListener('click', () => {
 		setGachaPoolScope(lib, game, draftScope);
-		setGachaCustomPacks(lib, game, Array.from(draftCustomSet));
+		if (customEnabled) {
+			setGachaCustomPacks(lib, game, Array.from(draftCustomSet));
+		}
 		closeModal();
 		onSaved?.();
 	});
@@ -656,16 +713,566 @@ export function openGachaPoolConfigModal({ lib = defaultLib, game = defaultGame,
 }
 
 /**
+ * UP 定轨设置弹窗（左：单选 1 个 UP 将包；右：可选指定该包内 1 名 UP 武将）
+ */
+export function openGachaUpConfigModal({ lib = defaultLib, game = defaultGame, onSaved } = {}) {
+	installYyjlUiSfx(lib);
+	document.querySelectorAll('.yyjl-gacha-up-cfg-mask').forEach(el => el.remove());
+
+	const profile = loadGachaProfile(lib);
+	const ownedSet = new Set(profile.ownedCharacters || []);
+	const allPacks = listAllSelectableGachaPacks(lib).map(p => {
+		const chars = getPackValidCharacters(lib, p.id);
+		const owned = chars.filter(id => ownedSet.has(id)).length;
+		return { ...p, chars, owned, total: chars.length };
+	});
+
+	let draftPackId = profile.upPackId && allPacks.some(p => p.id === profile.upPackId) ? profile.upPackId : null;
+	let draftCharId = draftPackId && profile.upCharId ? profile.upCharId : null;
+	let packKeyword = '';
+	let charKeyword = '';
+	let renderedCharCount = 0;
+	let currentCharList = [];
+	const CHAR_CHUNK = 48;
+
+	const mask = document.createElement('div');
+	mask.className = 'yyjl-gacha-modal-mask yyjl-gacha-up-cfg-mask';
+
+	const closeModal = () => {
+		window.removeEventListener('keydown', onKeyDown);
+		mask.remove();
+	};
+	const onKeyDown = e => {
+		if (e.key === 'Escape') closeModal();
+	};
+
+	const packRateStr = formatPercent(UP_PACK_BONUS_RATE);
+	const charRateStr = formatPercent(UP_CHAR_BONUS_RATE);
+	const pityChanceStr = formatPercent(UP_PITY_CHAR_CHANCE);
+
+	mask.innerHTML = `
+		<div class="yyjl-modal-shell yyjl-modal-shell--up" role="dialog" aria-modal="true">
+			<div class="yyjl-modal-header">
+				<div class="yyjl-modal-header-left">
+					<div class="yyjl-modal-title-row">
+						<h3 class="yyjl-modal-title">UP 定轨设置</h3>
+						<span class="yyjl-modal-title-count">当前保底 ${profile.upPity || 0} / ${UP_PITY_THRESHOLD}</span>
+					</div>
+					<p class="yyjl-modal-subtitle">选择 1 个 UP 将包与可选 1 名包内 UP 武将；底池与 UP 包同步生效，切换 UP 将包保留 ${UP_PITY_THRESHOLD} 抽进度</p>
+				</div>
+				<button type="button" class="yyjl-modal-close" data-act="close">
+					<span>关闭</span>
+					${ICON_CLOSE_SVG}
+				</button>
+			</div>
+			<div class="yyjl-modal-body yyjl-up-modal-body">
+				<div class="yyjl-up-modal-grid">
+					<div class="yyjl-up-col">
+						<div class="yyjl-up-col-head">
+							<span class="yyjl-up-col-title">① 选择 UP 将包（单选）</span>
+							<span class="yyjl-up-col-sub">永夜四包置顶</span>
+						</div>
+						<div class="yyjl-up-search-row">
+							<div class="yyjl-search-box">
+								${ICON_SEARCH_SVG}
+								<input class="yyjl-search-input" type="text" placeholder="搜索将包名或 ID..." autocomplete="off" data-role="pack-search" />
+							</div>
+						</div>
+						<div class="yyjl-up-pack-list yyjl-thin-scroll" data-role="pack-list"></div>
+					</div>
+					<div class="yyjl-up-col">
+						<div class="yyjl-up-col-head">
+							<span class="yyjl-up-col-title" data-role="char-col-title">② 指定包内 UP 武将（可选）</span>
+							<span class="yyjl-up-col-sub">未拥有优先 · 右键查资料</span>
+						</div>
+						<div class="yyjl-up-search-row">
+							<div class="yyjl-search-box">
+								${ICON_SEARCH_SVG}
+								<input class="yyjl-search-input" type="text" placeholder="搜索该将包内武将..." autocomplete="off" data-role="char-search" />
+							</div>
+							<button type="button" class="yyjl-up-clear-char-btn" data-act="clear-char">不指定单将</button>
+						</div>
+						<div class="yyjl-up-char-scroll yyjl-thin-scroll" data-role="char-scroll">
+							<div class="yyjl-up-char-grid" data-role="char-grid"></div>
+						</div>
+					</div>
+				</div>
+				<div class="yyjl-up-rules-bar">
+					<span>UP 包每抽提升 <strong>+${packRateStr}</strong> · 指定 UP 单将额外 <strong>+${charRateStr}</strong></span>
+					<span>${
+						UP_PITY_CHAR_CHANCE >= 1
+							? `每 <strong>${UP_PITY_THRESHOLD} 抽</strong>必出 UP 未拥有；已指定未拥有 UP 武将时 <strong>100% 必出</strong>且仅出该武将重置保底`
+							: `每 <strong>${UP_PITY_THRESHOLD} 抽</strong>必出 UP 包未拥有（提前出重置）；保底触发 <strong>${pityChanceStr}</strong> 命中指定将，歪则下次 <strong>100% 大保底</strong>`
+					}</span>
+				</div>
+			</div>
+			<div class="yyjl-modal-footer yyjl-modal-footer--split">
+				<button type="button" class="yyjl-secondary-btn" data-act="clear-all" data-sfx="back">清空 UP 定轨</button>
+				<div class="yyjl-modal-footer-right">
+					<button type="button" class="yyjl-secondary-btn" data-act="close">取消</button>
+					<button type="button" class="yyjl-primary-btn" data-act="save">保存 UP 定轨</button>
+				</div>
+			</div>
+		</div>
+	`;
+
+	const packSearchInput = mask.querySelector('[data-role="pack-search"]');
+	const charSearchInput = mask.querySelector('[data-role="char-search"]');
+	const packListEl = mask.querySelector('[data-role="pack-list"]');
+	const charColTitleEl = mask.querySelector('[data-role="char-col-title"]');
+	const charScrollEl = mask.querySelector('[data-role="char-scroll"]');
+	const charGridEl = mask.querySelector('[data-role="char-grid"]');
+
+	const createUpCharCard = charId => {
+		const isSelected = draftCharId === charId;
+		const isOwned = ownedSet.has(charId);
+		const name = lib.translate?.[charId] || charId;
+		const card = document.createElement('div');
+		card.className = `yyjl-up-char-card${isSelected ? ' is-selected' : ''}${isOwned ? ' is-owned-dim' : ''}`;
+		card.dataset.sfx = 'tick';
+		card.title = `${name}（左键定轨 / 右键查看本体资料）`;
+
+		let nativeBtn = null;
+		try {
+			if (ui?.create?.button) {
+				nativeBtn = ui.create.button(charId, 'character', card, true);
+				nativeBtn.classList.add('longcharacter');
+			} else {
+				card.textContent = name;
+			}
+		} catch {
+			card.textContent = name;
+		}
+
+		if (isSelected) {
+			const badge = document.createElement('span');
+			badge.className = 'yyjl-showcase-up-badge';
+			badge.textContent = '已定轨';
+			card.appendChild(badge);
+		} else if (isOwned) {
+			const badge = document.createElement('span');
+			badge.className = 'yyjl-pool-corner-badge';
+			badge.textContent = '已拥有';
+			card.appendChild(badge);
+		}
+
+		card.addEventListener('click', () => {
+			draftCharId = draftCharId === charId ? null : charId;
+			renderCharGrid(true);
+		});
+		card.addEventListener('contextmenu', e => {
+			e.preventDefault();
+			e.stopPropagation();
+			openNativeCharDetail(nativeBtn, charId, e);
+		});
+		return card;
+	};
+
+	const appendCharChunk = (size = CHAR_CHUNK) => {
+		if (renderedCharCount >= currentCharList.length) return;
+		const end = Math.min(currentCharList.length, renderedCharCount + size);
+		const frag = document.createDocumentFragment();
+		for (let i = renderedCharCount; i < end; i++) {
+			frag.appendChild(createUpCharCard(currentCharList[i]));
+		}
+		charGridEl.appendChild(frag);
+		renderedCharCount = end;
+	};
+
+	const renderCharGrid = (preserveScroll = false) => {
+		const prevScroll = preserveScroll ? charScrollEl.scrollTop : 0;
+		const activePack = allPacks.find(p => p.id === draftPackId) || null;
+		if (!activePack) {
+			charColTitleEl.textContent = '② 请先在左侧选择 1 个 UP 将包';
+			currentCharList = [];
+			renderedCharCount = 0;
+			charGridEl.innerHTML = '<div class="yyjl-pool-empty">请先选择 1 个 UP 将包</div>';
+			return;
+		}
+		const plainPackName = String(activePack.labelHtml || activePack.id).replace(/<[^>]+>/g, '');
+		charColTitleEl.textContent = `② 指定「${plainPackName}」内 UP 武将（可选）`;
+
+		let list = [...activePack.chars];
+		// 未拥有置顶，已定轨项置最前
+		list.sort((a, b) => {
+			if (a === draftCharId && b !== draftCharId) return -1;
+			if (b === draftCharId && a !== draftCharId) return 1;
+			const ao = ownedSet.has(a) ? 1 : 0;
+			const bo = ownedSet.has(b) ? 1 : 0;
+			if (ao !== bo) return ao - bo;
+			return 0;
+		});
+
+		const kw = charKeyword.trim().toLowerCase();
+		if (kw) {
+			list = list.filter(id => {
+				const n = (lib.translate?.[id] || id).toLowerCase();
+				return n.includes(kw) || id.toLowerCase().includes(kw);
+			});
+		}
+
+		currentCharList = list;
+		renderedCharCount = 0;
+		charGridEl.innerHTML = '';
+		if (!list.length) {
+			charGridEl.innerHTML = '<div class="yyjl-pool-empty">未找到匹配的包内武将</div>';
+			return;
+		}
+		appendCharChunk(Math.max(CHAR_CHUNK, preserveScroll ? Math.min(list.length, renderedCharCount + 96) : CHAR_CHUNK));
+		charScrollEl.scrollTop = prevScroll;
+	};
+
+	const renderPackList = () => {
+		const prevScroll = packListEl.scrollTop;
+		const kw = packKeyword.trim().toLowerCase();
+		const filtered = allPacks.filter(p => {
+			if (!kw) return true;
+			const plain = String(p.labelHtml || p.id).replace(/<[^>]+>/g, '').toLowerCase();
+			return plain.includes(kw) || p.id.toLowerCase().includes(kw);
+		});
+
+		if (!filtered.length) {
+			packListEl.innerHTML = '<div class="yyjl-pool-empty">未找到匹配的武将包</div>';
+			return;
+		}
+
+		packListEl.innerHTML = filtered
+			.map(p => {
+				const active = draftPackId === p.id;
+				const isFull = p.total > 0 && p.owned >= p.total;
+				return `
+					<button type="button" class="yyjl-up-pack-row${active ? ' is-active' : ''}" data-pick-pack="${escapeHtml(p.id)}">
+						<span class="yyjl-up-pack-info">
+							<span class="yyjl-up-pack-name-line">
+								<span class="yyjl-up-pack-name">${p.labelHtml}</span>
+								${p.isYongye ? '<span class="yyjl-up-pack-tag yyjl-up-pack-tag--yy">永夜</span>' : ''}
+							</span>
+							<span class="yyjl-up-pack-progress">已收集 ${p.owned} / ${p.total}</span>
+						</span>
+						${isFull ? '<span class="yyjl-up-pack-full">已集齐</span>' : ''}
+					</button>
+				`;
+			})
+			.join('');
+		packListEl.scrollTop = prevScroll;
+
+		packListEl.querySelectorAll('[data-pick-pack]').forEach(btn => {
+			btn.addEventListener('click', () => {
+				const pid = btn.dataset.pickPack;
+				if (draftPackId !== pid) {
+					draftPackId = pid;
+					draftCharId = null;
+					charKeyword = '';
+					charSearchInput.value = '';
+				}
+				renderPackList();
+				renderCharGrid(false);
+			});
+		});
+	};
+
+	charScrollEl.addEventListener('scroll', () => {
+		if (renderedCharCount >= currentCharList.length) return;
+		if (charScrollEl.scrollTop + charScrollEl.clientHeight >= charScrollEl.scrollHeight - 240) {
+			appendCharChunk(CHAR_CHUNK);
+		}
+	});
+
+	packSearchInput.addEventListener('keydown', e => e.stopPropagation());
+	packSearchInput.addEventListener('input', () => {
+		packKeyword = packSearchInput.value;
+		renderPackList();
+	});
+	charSearchInput.addEventListener('keydown', e => e.stopPropagation());
+	charSearchInput.addEventListener('input', () => {
+		charKeyword = charSearchInput.value;
+		renderCharGrid(false);
+	});
+
+	mask.querySelector('[data-act="clear-char"]')?.addEventListener('click', () => {
+		draftCharId = null;
+		renderCharGrid(true);
+	});
+	mask.querySelector('[data-act="clear-all"]')?.addEventListener('click', () => {
+		draftPackId = null;
+		draftCharId = null;
+		renderPackList();
+		renderCharGrid(false);
+	});
+	mask.querySelector('[data-act="save"]')?.addEventListener('click', () => {
+		setGachaUpTarget(lib, game, { upPackId: draftPackId, upCharId: draftCharId });
+		closeModal();
+		onSaved?.();
+	});
+	mask.querySelectorAll('[data-act="close"]').forEach(btn => btn.addEventListener('click', closeModal));
+	mask.addEventListener('click', e => {
+		if (e.target === mask) closeModal();
+	});
+
+	window.addEventListener('keydown', onKeyDown);
+	document.body.appendChild(mask);
+	renderPackList();
+	renderCharGrid(false);
+}
+
+/**
+ * 永夜星屑自选兑换弹窗（消耗 25 枚星屑精准解锁当前有效卡池任意未拥有武将）
+ */
+export function openStardustExchangeModal({ lib = defaultLib, game = defaultGame, onExchanged } = {}) {
+	installYyjlUiSfx(lib);
+	document.querySelectorAll('.yyjl-gacha-stardust-mask').forEach(el => el.remove());
+
+	let filterTab = 'all'; // all | up | yongye
+	let keyword = '';
+	let currentList = [];
+	let renderedCount = 0;
+	const CHUNK_SIZE = 48;
+
+	const mask = document.createElement('div');
+	mask.className = 'yyjl-gacha-modal-mask yyjl-gacha-stardust-mask';
+
+	const closeModal = () => {
+		window.removeEventListener('keydown', onKeyDown);
+		mask.remove();
+	};
+	const onKeyDown = e => {
+		if (e.key === 'Escape') closeModal();
+	};
+
+	const yongyeSet = new Set();
+	for (const pid of YONGYE_PACK_IDS) {
+		for (const cid of getPackValidCharacters(lib, pid)) yongyeSet.add(cid);
+	}
+
+	mask.innerHTML = `
+		<div class="yyjl-modal-shell yyjl-modal-shell--stardust" role="dialog" aria-modal="true">
+			<div class="yyjl-modal-header">
+				<div class="yyjl-modal-header-left">
+					<div class="yyjl-modal-title-row">
+						<h3 class="yyjl-modal-title">永夜星屑兑换</h3>
+						<span class="yyjl-modal-title-count" data-role="unowned-count">可兑换 0 名未拥有武将</span>
+					</div>
+					<p class="yyjl-modal-subtitle">抽到重复武将返 ${DUPLICATE_REFUND} 钻并赠 ${STARDUST_PER_DUPLICATE} 枚星屑 · 满 ${STARDUST_EXCHANGE_COST} 枚可自选解锁任意未拥有武将（右键查看本体资料）</p>
+				</div>
+				<button type="button" class="yyjl-modal-close" data-act="close">
+					<span>关闭</span>
+					${ICON_CLOSE_SVG}
+				</button>
+			</div>
+			<div class="yyjl-modal-body">
+				<div class="yyjl-stardust-banner">
+					<div class="yyjl-stardust-balance">
+						<span class="yyjl-gacha-stat-label">当前持有星屑</span>
+						<span class="yyjl-stardust-balance-num" data-role="sd-balance">0</span>
+						<span class="yyjl-stardust-balance-desc" data-role="sd-hint"></span>
+					</div>
+					<div class="yyjl-stardust-cost-pill">
+						<span>兑换标准</span>
+						<strong>${STARDUST_EXCHANGE_COST} 星屑 / 武将</strong>
+					</div>
+				</div>
+
+				<div class="yyjl-pool-toolbar">
+					<div class="yyjl-chip-group" data-role="tabs">
+						<button type="button" class="yyjl-filter-chip is-active" data-tab="all"><span>全部未拥有</span></button>
+						<button type="button" class="yyjl-filter-chip" data-tab="up"><span>当前 UP 将包</span></button>
+						<button type="button" class="yyjl-filter-chip" data-tab="yongye"><span>仅永夜四包</span></button>
+					</div>
+
+					<div class="yyjl-search-box">
+						${ICON_SEARCH_SVG}
+						<input class="yyjl-search-input" type="text" placeholder="搜索可兑换武将名或 ID..." autocomplete="off" data-role="search" />
+						<button type="button" class="yyjl-search-clear is-hidden" data-role="search-clear" aria-label="清除搜索">
+							${ICON_CLOSE_SVG}
+						</button>
+					</div>
+				</div>
+
+				<div class="yyjl-pool-grid-scroll yyjl-thin-scroll" data-role="scroll">
+					<div class="yyjl-pool-grid" data-role="grid"></div>
+				</div>
+			</div>
+		</div>
+	`;
+
+	const unownedCountEl = mask.querySelector('[data-role="unowned-count"]');
+	const sdBalanceEl = mask.querySelector('[data-role="sd-balance"]');
+	const sdHintEl = mask.querySelector('[data-role="sd-hint"]');
+	const scrollEl = mask.querySelector('[data-role="scroll"]');
+	const gridEl = mask.querySelector('[data-role="grid"]');
+	const searchInput = mask.querySelector('[data-role="search"]');
+	const searchClear = mask.querySelector('[data-role="search-clear"]');
+
+	const renderAll = () => {
+		const profile = loadGachaProfile(lib);
+		const poolDetails = getGachaPoolDetails(lib, { profile });
+		const ownedSet = new Set(profile.ownedCharacters || []);
+		const upSet = new Set(poolDetails.upPackChars || []);
+		const stardust = profile.stardust || 0;
+		const canAfford = stardust >= STARDUST_EXCHANGE_COST;
+
+		const allUnowned = poolDetails.pool.filter(id => !ownedSet.has(id));
+		unownedCountEl.textContent = `可兑换 ${allUnowned.length} 名未拥有武将`;
+		sdBalanceEl.textContent = formatNum(stardust);
+		sdHintEl.textContent = canAfford
+			? `可立即自选兑换 ${Math.floor(stardust / STARDUST_EXCHANGE_COST)} 名未拥有武将`
+			: `还差 ${STARDUST_EXCHANGE_COST - stardust} 枚星屑可兑换 1 名自选未拥有武将`;
+
+		let list = allUnowned;
+		if (filterTab === 'up') list = list.filter(id => upSet.has(id));
+		else if (filterTab === 'yongye') list = list.filter(id => yongyeSet.has(id));
+
+		const kw = keyword.trim().toLowerCase();
+		searchClear.classList.toggle('is-hidden', !kw);
+		if (kw) {
+			list = list.filter(id => {
+				const name = (lib.translate?.[id] || id).toLowerCase();
+				return name.includes(kw) || id.toLowerCase().includes(kw);
+			});
+		}
+
+		mask.querySelectorAll('[data-tab]').forEach(btn => {
+			btn.classList.toggle('is-active', btn.dataset.tab === filterTab);
+		});
+
+		currentList = list;
+		renderedCount = 0;
+		gridEl.innerHTML = '';
+		scrollEl.scrollTop = 0;
+
+		const createExchangeCard = charId => {
+			const name = lib.translate?.[charId] || charId;
+			const plainName = String(name).replace(/<[^>]+>/g, '');
+			const card = document.createElement('div');
+			card.className = `yyjl-pool-card yyjl-exchange-card${canAfford ? '' : ' is-cannot-afford'}`;
+			card.dataset.sfx = 'tick';
+			card.title = `${plainName}（左键兑换 · 右键查看本体资料）`;
+
+			let nativeBtn = null;
+			try {
+				if (ui?.create?.button) {
+					nativeBtn = ui.create.button(charId, 'character', card, true);
+					nativeBtn.classList.add('longcharacter');
+				} else {
+					card.textContent = plainName;
+				}
+			} catch {
+				card.textContent = plainName;
+			}
+
+			if (charId === profile.upCharId) {
+				const b = document.createElement('span');
+				b.className = 'yyjl-showcase-up-badge';
+				b.textContent = '定轨 UP';
+				card.appendChild(b);
+			} else if (upSet.has(charId)) {
+				const b = document.createElement('span');
+				b.className = 'yyjl-showcase-up-badge yyjl-showcase-up-badge--pack';
+				b.textContent = 'UP包';
+				card.appendChild(b);
+			}
+
+			const foot = document.createElement('div');
+			foot.className = 'yyjl-exchange-card-foot';
+			foot.innerHTML = `<span class="yyjl-exchange-pill">${
+				canAfford ? `兑换 · ${STARDUST_EXCHANGE_COST} 星屑` : `差 ${STARDUST_EXCHANGE_COST - stardust} 星屑`
+			}</span>`;
+			card.appendChild(foot);
+
+			card.addEventListener('click', () => {
+				if (!canAfford) {
+					YyjlSfx.play('denied', lib);
+					return;
+				}
+				if (!confirm(`确定消耗 ${STARDUST_EXCHANGE_COST} 枚永夜星屑，永久解锁「${plainName}」吗？`)) {
+					return;
+				}
+				const res = exchangeCharacterWithStardust(lib, game, charId);
+				if (res.ok) {
+					YyjlSfx.playRevealChime(res.rarity || 'legend', lib);
+					onExchanged?.(res);
+					renderAll();
+				} else {
+					YyjlSfx.play('denied', lib);
+				}
+			});
+			card.addEventListener('contextmenu', e => {
+				e.preventDefault();
+				e.stopPropagation();
+				openNativeCharDetail(nativeBtn, charId, e);
+			});
+			return card;
+		};
+
+		const appendChunk = (size = CHUNK_SIZE) => {
+			if (renderedCount >= currentList.length) return;
+			const end = Math.min(currentList.length, renderedCount + size);
+			const frag = document.createDocumentFragment();
+			for (let i = renderedCount; i < end; i++) {
+				frag.appendChild(createExchangeCard(currentList[i]));
+			}
+			gridEl.appendChild(frag);
+			renderedCount = end;
+		};
+
+		scrollEl.onscroll = () => {
+			if (renderedCount >= currentList.length) return;
+			if (scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 240) {
+				appendChunk(CHUNK_SIZE);
+			}
+		};
+
+		if (!list.length) {
+			gridEl.innerHTML = `<div class="yyjl-pool-empty">${
+				filterTab === 'up' && !poolDetails.upPackId ? '尚未设置 UP 将包' : '当前筛选下暂无未拥有武将'
+			}</div>`;
+			return;
+		}
+		appendChunk(CHUNK_SIZE);
+	};
+
+	mask.querySelectorAll('[data-tab]').forEach(btn => {
+		btn.addEventListener('click', () => {
+			filterTab = btn.dataset.tab;
+			renderAll();
+		});
+	});
+	searchInput.addEventListener('keydown', e => e.stopPropagation());
+	searchInput.addEventListener('input', () => {
+		keyword = searchInput.value;
+		renderAll();
+	});
+	searchClear.addEventListener('click', () => {
+		keyword = '';
+		searchInput.value = '';
+		renderAll();
+		searchInput.focus();
+	});
+	mask.querySelector('[data-act="close"]')?.addEventListener('click', closeModal);
+	mask.addEventListener('click', e => {
+		if (e.target === mask) closeModal();
+	});
+
+	window.addEventListener('keydown', onKeyDown);
+	document.body.appendChild(mask);
+	renderAll();
+}
+
+/**
  * 当前卡池一览弹窗（顶部四项跃迁规则条 + 筛选搜索栏 + 内部增量滚动本体武将网格）
  */
 function openPoolPreviewModal(lib, game, profile) {
-	const pool = getGachaPool(lib);
-	const scope = getGachaPoolScope(lib);
+	const poolDetails = getGachaPoolDetails(lib, { profile });
+	const pool = poolDetails.pool;
+	const scope = poolDetails.effectiveScope;
 	const scopeLabel = GACHA_POOL_SCOPE_LABELS[scope] || GACHA_POOL_SCOPE_LABELS.inherit;
+	const upStatus = getGachaUpStatus(lib, profile);
+	const upPackSet = new Set(upStatus.upPackChars || []);
 	const ownedSet = new Set(profile?.ownedCharacters || []);
 	const ownedInPool = pool.filter(id => ownedSet.has(id)).length;
+	const upPlainName = upStatus.upPackLabelHtml ? String(upStatus.upPackLabelHtml).replace(/<[^>]+>/g, '') : '';
 
-	let filterTab = 'all'; // all | unowned | owned
+	let filterTab = 'all'; // all | up | unowned | owned
 	let keyword = '';
 	let currentList = pool;
 	let renderedCount = 0;
@@ -682,6 +1289,9 @@ function openPoolPreviewModal(lib, game, profile) {
 		if (e.key === 'Escape') closeModal();
 	};
 
+	const packRateStr = formatPercent(UP_PACK_BONUS_RATE);
+	const charRateStr = formatPercent(UP_CHAR_BONUS_RATE);
+
 	mask.innerHTML = `
 		<div class="yyjl-modal-shell yyjl-modal-shell--pool" role="dialog" aria-modal="true">
 			<div class="yyjl-modal-header">
@@ -690,7 +1300,9 @@ function openPoolPreviewModal(lib, game, profile) {
 						<h3 class="yyjl-modal-title">当前卡池一览</h3>
 						<span class="yyjl-modal-title-count">已收集 ${ownedInPool} / ${pool.length}</span>
 					</div>
-					<p class="yyjl-modal-subtitle">${escapeHtml(scopeLabel)} · 点击或右键任意武将查看本体资料</p>
+					<p class="yyjl-modal-subtitle">${escapeHtml(scopeLabel)}${
+						upPlainName ? ` + UP 将包（${escapeHtml(upPlainName)}）` : ''
+					} · 点击或右键任意武将查看本体资料</p>
 				</div>
 				<button type="button" class="yyjl-modal-close" data-act="close">
 					<span>关闭</span>
@@ -703,17 +1315,17 @@ function openPoolPreviewModal(lib, game, profile) {
 						<span class="yyjl-gacha-rule-label">五连消耗</span>
 						<span class="yyjl-gacha-rule-value yyjl-gacha-rule-value--accent">${FIVE_PULL_COST} 钻</span>
 					</div>
-					<div class="yyjl-gacha-rule-cell" title="通关第一幕得 ${ACT_CLEAR_REWARD_PULLS[1]} 抽（${ACT_CLEAR_REWARD_DIAMONDS[1]} 钻），第二幕得 ${ACT_CLEAR_REWARD_PULLS[2]} 抽（${ACT_CLEAR_REWARD_DIAMONDS[2]} 钻），第三幕得 ${ACT_CLEAR_REWARD_PULLS[3]} 抽（${ACT_CLEAR_REWARD_DIAMONDS[3]} 钻）">
-						<span class="yyjl-gacha-rule-label">幕间奖励</span>
-						<span class="yyjl-gacha-rule-value">${ACT_CLEAR_REWARD_PULLS[1]} · ${ACT_CLEAR_REWARD_PULLS[2]} · ${ACT_CLEAR_REWARD_PULLS[3]} 抽</span>
+					<div class="yyjl-gacha-rule-cell">
+						<span class="yyjl-gacha-rule-label">重复返还</span>
+						<span class="yyjl-gacha-rule-value">+${DUPLICATE_REFUND} 钻 · +${STARDUST_PER_DUPLICATE} 星屑</span>
 					</div>
 					<div class="yyjl-gacha-rule-cell">
-						<span class="yyjl-gacha-rule-label">重复返钻</span>
-						<span class="yyjl-gacha-rule-value">+${DUPLICATE_REFUND} 钻 / 张</span>
+						<span class="yyjl-gacha-rule-label">UP 提升</span>
+						<span class="yyjl-gacha-rule-value">包 +${packRateStr} · 将 +${charRateStr}</span>
 					</div>
 					<div class="yyjl-gacha-rule-cell">
-						<span class="yyjl-gacha-rule-label">抽取机制</span>
-						<span class="yyjl-gacha-rule-value">全池等概率</span>
+						<span class="yyjl-gacha-rule-label">保底机制</span>
+						<span class="yyjl-gacha-rule-value">${UP_PITY_THRESHOLD} 抽必出 UP 未拥有</span>
 					</div>
 				</div>
 
@@ -723,6 +1335,14 @@ function openPoolPreviewModal(lib, game, profile) {
 							<span>全部</span>
 							<span class="yyjl-chip-num">${pool.length}</span>
 						</button>
+						${
+							upStatus.hasUpPack
+								? `<button type="button" class="yyjl-filter-chip" data-tab="up">
+									<span>当前 UP 包</span>
+									<span class="yyjl-chip-num">${upStatus.upPackTotalCount}</span>
+								</button>`
+								: ''
+						}
 						<button type="button" class="yyjl-filter-chip" data-tab="unowned">
 							<span>未拥有</span>
 							<span class="yyjl-chip-num">${Math.max(0, pool.length - ownedInPool)}</span>
@@ -748,7 +1368,7 @@ function openPoolPreviewModal(lib, game, profile) {
 
 				<div class="yyjl-pool-foot-note">
 					<span data-role="foot-summary">共 ${pool.length} 名可抽取武将</span>
-					<span>全池等概率随机</span>
+					<span>底池 ∪ UP 包 · ${UP_PITY_THRESHOLD} 抽必出 UP 未拥有</span>
 				</div>
 			</div>
 		</div>
@@ -781,6 +1401,18 @@ function openPoolPreviewModal(lib, game, profile) {
 			card.textContent = name;
 		}
 
+		if (upStatus.upCharId === charId) {
+			const upTag = document.createElement('span');
+			upTag.className = 'yyjl-showcase-up-badge';
+			upTag.textContent = '定轨 UP';
+			card.appendChild(upTag);
+		} else if (upPackSet.has(charId)) {
+			const upTag = document.createElement('span');
+			upTag.className = 'yyjl-showcase-up-badge yyjl-showcase-up-badge--pack';
+			upTag.textContent = 'UP包';
+			card.appendChild(upTag);
+		}
+
 		if (owned) {
 			const badge = document.createElement('span');
 			badge.className = 'yyjl-pool-corner-badge';
@@ -810,7 +1442,8 @@ function openPoolPreviewModal(lib, game, profile) {
 
 	const renderGrid = () => {
 		let list = pool;
-		if (filterTab === 'owned') list = list.filter(id => ownedSet.has(id));
+		if (filterTab === 'up') list = list.filter(id => upPackSet.has(id));
+		else if (filterTab === 'owned') list = list.filter(id => ownedSet.has(id));
 		else if (filterTab === 'unowned') list = list.filter(id => !ownedSet.has(id));
 
 		const kw = keyword.trim().toLowerCase();
@@ -908,11 +1541,19 @@ function openGachaHistoryModal(lib, profile) {
 					const rar = getRarityMeta(entry.rarity);
 					const rarId = rar?.id || 'common';
 					const name = escapeHtml(lib.translate?.[entry.charId] || entry.charId);
-					const srcLabel = entry.source === 'starter' ? '初始卡包' : '五连跃迁';
+					const srcLabel = getHistorySourceLabel(entry.source);
 					const legendMark = rarId === 'legend' ? ICON_LEGEND_MARK_SVG : '';
-					const statusHtml = entry.isNew
-						? '<span class="yyjl-history-new-tag">NEW</span>'
-						: `<span class="yyjl-history-dup">重复 +${entry.refund || DUPLICATE_REFUND} 钻</span>`;
+					const sdNum = Number(entry.stardust || 0);
+					let statusHtml;
+					if (entry.source === 'stardust_exchange') {
+						statusHtml = `<span class="yyjl-history-new-tag">兑换 -${Math.abs(sdNum || STARDUST_EXCHANGE_COST)} 星屑</span>`;
+					} else if (entry.isNew) {
+						statusHtml = '<span class="yyjl-history-new-tag">NEW</span>';
+					} else {
+						statusHtml = `<span class="yyjl-history-dup">+${entry.refund || DUPLICATE_REFUND} 钻${
+							sdNum > 0 ? ` · +${sdNum} 星屑` : ''
+						}</span>`;
+					}
 					return `
 						<div class="yyjl-history-row">
 							<span class="yyjl-history-rarity yyjl-history-rarity--${rarId}">
@@ -937,7 +1578,7 @@ function openGachaHistoryModal(lib, profile) {
 						<h3 class="yyjl-modal-title">星轨跃迁记录</h3>
 						<span class="yyjl-modal-title-count">累计 ${profile?.totalPulls || 0} 抽</span>
 					</div>
-					<p class="yyjl-modal-subtitle">仅展示最近 80 条跃迁明细 · 重复武将已自动返还 ${DUPLICATE_REFUND} 永夜晶钻</p>
+					<p class="yyjl-modal-subtitle">仅展示最近 80 条记录 · 重复武将已自动返还 ${DUPLICATE_REFUND} 钻并赠 ${STARDUST_PER_DUPLICATE} 枚永夜星屑</p>
 				</div>
 				<button type="button" class="yyjl-modal-close" data-act="close">
 					<span>关闭</span>
@@ -1022,7 +1663,7 @@ export function showPackTearStage({
 			<section class="yyjl-tear-stage">
 				<div class="yyjl-tear-header">
 					<h2 class="yyjl-tear-title">
-						${isStarter ? '滑动撕开四个专属卡包，集结你的初始将池' : '按住鼠标左右滑动封口，亲手撕开你的星轨卡包'}
+						${isStarter ? '滑动撕开四个专属卡包，集结你的初始将池' : '滑动撕开星轨卡包'}
 					</h2>
 					<p class="yyjl-tear-sub">
 						${
@@ -1106,13 +1747,17 @@ export function showPackTearStage({
 		} else {
 			const newCnt = pullSummary?.newCount ?? packs.filter(p => p.isNew).length;
 			const refundSum = pullSummary?.totalRefund ?? packs.reduce((s, p) => s + (p.refund || 0), 0);
+			const stardustSum =
+				pullSummary?.totalStardustEarned ?? packs.reduce((s, p) => s + (p.stardustGain || 0), 0);
 			const canPullAgain = typeof onPullAgain === 'function' && (profile?.diamonds || 0) >= FIVE_PULL_COST;
 			stageFooter.innerHTML = `
 				<div class="yyjl-tear-status">
 					<span>本次五连收获：<strong class="is-accent">新解锁 ${newCnt} 名武将</strong></span>
 					${
 						refundSum > 0
-							? `<span class="yyjl-tear-status-sep" aria-hidden="true"></span><span>重复返还 <strong>+${refundSum} 钻</strong></span>`
+							? `<span class="yyjl-tear-status-sep" aria-hidden="true"></span><span>重复返还 <strong>+${refundSum} 钻${
+									stardustSum > 0 ? ` · +${stardustSum} 星屑` : ''
+							  }</strong></span>`
 							: ''
 					}
 					<span class="yyjl-tear-status-sep" aria-hidden="true"></span>
@@ -1254,7 +1899,13 @@ export function showPackTearStage({
 
 			<div class="yyjl-gacha-revealed-card" data-role="revealed-card" data-sfx="tick">
 				<div class="yyjl-gacha-revealed-ribbon ${pack.isNew ? 'is-new' : 'is-dup'}">
-					${pack.isNew ? 'NEW' : `重复 +${pack.refund || DUPLICATE_REFUND} 钻`}
+					${
+						pack.isNew
+							? pack.triggeredUpPity
+								? 'UP 保底 · NEW'
+								: 'NEW'
+							: `重复 +${pack.refund || DUPLICATE_REFUND} 钻${pack.stardustGain ? ` · +${pack.stardustGain} 星屑` : ''}`
+					}
 				</div>
 				<div class="yyjl-gacha-revealed-portrait" data-role="portrait" title="点击或右键查看本体武将资料"></div>
 				<div class="yyjl-gacha-revealed-footer">
@@ -1478,24 +2129,73 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 	const renderHub = () => {
 		destroyBg?.();
 		const profile = loadGachaProfile(lib);
-		const pool = getGachaPool(lib);
-		const scope = getGachaPoolScope(lib);
+		const poolDetails = getGachaPoolDetails(lib, { profile });
+		const pool = poolDetails.pool;
+		const scope = poolDetails.effectiveScope;
 		const shortScopeLabel = getShortScopeLabel(scope);
+		const upStatus = getGachaUpStatus(lib, profile);
+		const upPackSet = new Set(upStatus.upPackChars || []);
 		const ownedSet = new Set(profile.ownedCharacters);
 		const ownedInPool = pool.filter(id => ownedSet.has(id)).length;
 		const canPull = profile.diamonds >= FIVE_PULL_COST && pool.length > 0;
+		const stardust = profile.stardust || 0;
+		const canExchangeStardust = stardust >= STARDUST_EXCHANGE_COST;
 
-		// 每次进入/刷新抽卡界面时，从当前卡池随机抽取最多 4 名武将展示（尽量避开上一批）
-		const freshCandidates = pool.filter(id => !lastGachaShowcaseIds.has(id));
-		const pickSource = freshCandidates.length >= 4 ? [...freshCandidates] : [...pool];
+		// 扇形展示区：若已指定 UP 武将则优先置 1 号位；其余槽位优先展示当前 UP 将包武将，再由底池补足至 4 名
 		const showcaseIds = [];
-		const targetCount = Math.min(4, pickSource.length);
-		for (let i = 0; i < targetCount; i++) {
-			const randIdx = i + Math.floor(Math.random() * (pickSource.length - i));
-			[pickSource[i], pickSource[randIdx]] = [pickSource[randIdx], pickSource[i]];
-			showcaseIds.push(pickSource[i]);
+		const usedShowcase = new Set();
+		const pushShowcase = id => {
+			if (!id || usedShowcase.has(id) || showcaseIds.length >= 4) return;
+			usedShowcase.add(id);
+			showcaseIds.push(id);
+		};
+
+		if (upStatus.upCharId) {
+			pushShowcase(upStatus.upCharId);
+		}
+		if (upStatus.hasUpPack) {
+			const upFresh = upStatus.upPackChars.filter(id => !usedShowcase.has(id) && !lastGachaShowcaseIds.has(id));
+			const upSource = upFresh.length >= 3 ? [...upFresh] : upStatus.upPackChars.filter(id => !usedShowcase.has(id));
+			for (let i = 0; i < upSource.length && showcaseIds.length < 4; i++) {
+				const r = i + Math.floor(Math.random() * (upSource.length - i));
+				[upSource[i], upSource[r]] = [upSource[r], upSource[i]];
+				pushShowcase(upSource[i]);
+			}
+		}
+		if (showcaseIds.length < 4) {
+			const freshCandidates = pool.filter(id => !usedShowcase.has(id) && !lastGachaShowcaseIds.has(id));
+			const pickSource =
+				freshCandidates.length >= 4 - showcaseIds.length
+					? [...freshCandidates]
+					: pool.filter(id => !usedShowcase.has(id));
+			for (let i = 0; i < pickSource.length && showcaseIds.length < 4; i++) {
+				const r = i + Math.floor(Math.random() * (pickSource.length - i));
+				[pickSource[i], pickSource[r]] = [pickSource[r], pickSource[i]];
+				pushShowcase(pickSource[i]);
+			}
 		}
 		lastGachaShowcaseIds = new Set(showcaseIds);
+
+		const upPackPlainName = upStatus.upPackLabelHtml
+			? String(upStatus.upPackLabelHtml).replace(/<[^>]+>/g, '')
+			: '';
+		const upCharPlainName = upStatus.upCharId
+			? String(lib.translate?.[upStatus.upCharId] || upStatus.upCharId).replace(/<[^>]+>/g, '')
+			: '';
+		const pityPercent = Math.min(100, Math.round((upStatus.upPity / UP_PITY_THRESHOLD) * 100));
+		const packRateStr = formatPercent(UP_PACK_BONUS_RATE);
+		const charRateStr = formatPercent(UP_CHAR_BONUS_RATE);
+
+		let pityRemainHtml;
+		if (!upStatus.hasUpPack) {
+			pityRemainHtml = '暂未定轨 UP 将包 · <strong>保底水位已保留</strong>';
+		} else if (upStatus.upPackUnownedCount <= 0) {
+			pityRemainHtml = `<strong>${escapeHtml(upPackPlainName)}</strong> 已全收集 · 保底将兜底全池未拥有`;
+		} else if (upStatus.upCharId && !upStatus.upCharOwned && UP_PITY_CHAR_CHANCE >= 1) {
+			pityRemainHtml = `再跃迁 <strong>${upStatus.pityRemaining}</strong> 次必出指定 UP「${escapeHtml(upCharPlainName)}」`;
+		} else {
+			pityRemainHtml = `再跃迁 <strong>${upStatus.pityRemaining}</strong> 次必出「${escapeHtml(upPackPlainName)}」未拥有武将`;
+		}
 
 		overlay.innerHTML = `
 			<canvas class="yyjl-gacha-bg-canvas" data-role="bg-canvas"></canvas>
@@ -1514,7 +2214,14 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 							<span class="yyjl-gacha-stat-val">${formatNum(profile.diamonds)}</span>
 						</div>
 						<span class="yyjl-topbar-vsep" aria-hidden="true"></span>
-						<div class="yyjl-gacha-stat-item" title="当前卡池已集齐武将 / 当前卡池总武将">
+						<button type="button" class="yyjl-gacha-stat-btn${canExchangeStardust ? ' is-ready' : ''}" data-act="stardust" title="重复武将额外赠 ${STARDUST_PER_DUPLICATE} 枚永夜星屑，满 ${STARDUST_EXCHANGE_COST} 枚可自选兑换任意未拥有武将">
+							${ICON_STARDUST_SVG}
+							<span class="yyjl-gacha-stat-label">永夜星屑</span>
+							<span class="yyjl-gacha-stat-val">${formatNum(stardust)}</span>
+							${canExchangeStardust ? '<span class="yyjl-stardust-dot" aria-hidden="true"></span>' : ''}
+						</button>
+						<span class="yyjl-topbar-vsep" aria-hidden="true"></span>
+						<div class="yyjl-gacha-stat-item" title="当前有效卡池已集齐武将 / 当前有效卡池总武将">
 							<span class="yyjl-gacha-stat-label">已集齐</span>
 							<span class="yyjl-gacha-stat-val yyjl-gacha-stat-val--sub">
 								<strong>${ownedInPool}</strong> / <span>${pool.length}</span>
@@ -1531,16 +2238,89 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 				<section class="yyjl-gacha-main">
 					<article class="yyjl-gacha-info-board">
 						<div class="yyjl-gacha-pool-kicker">
-							<span class="yyjl-gacha-pool-kicker-accent">常驻星轨跃迁</span>
+							<span class="yyjl-gacha-pool-kicker-accent">星轨 UP 跃迁</span>
 							<span class="yyjl-gacha-pool-kicker-dot" aria-hidden="true"></span>
 							<span class="yyjl-gacha-pool-kicker-scope">${escapeHtml(shortScopeLabel)}</span>
+							${
+								poolDetails.minPoolProtected
+									? `<span class="yyjl-pool-protect-tag" title="底池不足 ${MIN_GACHA_POOL_SIZE} 名，已自动补入永夜四包">已补入永夜四包</span>`
+									: ''
+							}
 						</div>
 						<div class="yyjl-gacha-title-group">
 							<h1 class="yyjl-gacha-hero-title">众将集结 · 永夜星匣</h1>
 							<div class="yyjl-gacha-short-rule" aria-hidden="true"></div>
 							<p class="yyjl-gacha-hero-desc">
-								消耗永夜晶钻开启五连星轨跃迁，手动滑动撕开五枚星匣卡包，将新武将永久纳入抽卡模式出战阵容。卡池默认同步当前游戏将池，可于左下「卡池设置」随时调整。
+								底池与自选 UP 将包同步生效，UP 武将获得概率提升；重复武将返还 ${DUPLICATE_REFUND} 钻并赠 ${STARDUST_PER_DUPLICATE} 枚永夜星屑，满 ${STARDUST_EXCHANGE_COST} 枚可自选兑换任意未拥有武将。
 							</p>
+						</div>
+
+						<div class="yyjl-up-section">
+							<div class="yyjl-up-head">
+								<span class="yyjl-up-head-label">
+									${ICON_TARGET_SVG}
+									<span>UP 定轨星轨</span>
+								</span>
+								<button type="button" class="yyjl-up-edit-btn" data-act="up-cfg">
+									${ICON_EDIT_SVG}
+									<span>更换 UP</span>
+								</button>
+							</div>
+
+							<div class="yyjl-up-targets">
+								<button type="button" class="yyjl-up-slot${upStatus.hasUpPack ? ' is-set' : ''}" data-act="up-cfg" title="点击更换 UP 将包">
+									<span class="yyjl-up-slot-kicker">
+										<span>UP 将包</span>
+										<span class="yyjl-up-rate-tag">${upStatus.hasUpPack ? `+${packRateStr}` : '—'}</span>
+									</span>
+									<span class="yyjl-up-slot-main">
+										<span class="yyjl-up-slot-name${upStatus.hasUpPack ? '' : ' is-empty'}">${
+											upStatus.hasUpPack ? escapeHtml(upPackPlainName) : '未设置 UP 将包'
+										}</span>
+										<span class="yyjl-up-slot-sub">${
+											upStatus.hasUpPack ? `${upStatus.upPackOwnedCount} / ${upStatus.upPackTotalCount}` : '点击选择'
+										}</span>
+									</span>
+								</button>
+
+								<button type="button" class="yyjl-up-slot${upStatus.upCharId ? ' is-set' : ''}" data-act="up-cfg" title="点击指定包内 1 名 UP 武将">
+									<span class="yyjl-up-slot-kicker">
+										<span>UP 武将</span>
+										<span class="yyjl-up-rate-tag">${upStatus.upCharId ? `+${charRateStr}` : '—'}</span>
+									</span>
+									<span class="yyjl-up-slot-main">
+										<span class="yyjl-up-slot-name${upStatus.upCharId ? '' : ' is-empty'}">${
+											upStatus.upCharId
+												? escapeHtml(upCharPlainName)
+												: upStatus.hasUpPack
+													? '未指定单将'
+													: '需先选 UP 包'
+										}</span>
+										<span class="yyjl-up-slot-sub">${
+											upStatus.upCharId ? (upStatus.upCharOwned ? '已拥有' : '未拥有') : '可选'
+										}</span>
+									</span>
+								</button>
+							</div>
+
+							<div class="yyjl-pity-block">
+								<div class="yyjl-pity-row">
+									<span class="yyjl-pity-title">
+										<span>UP 必出未拥有保底</span>
+										${upStatus.upCharGuaranteed ? '<span class="yyjl-pity-guar-badge">大保底就绪</span>' : ''}
+									</span>
+									<span class="yyjl-pity-num">
+										<strong>${upStatus.upPity}</strong> / ${UP_PITY_THRESHOLD}
+									</span>
+								</div>
+								<div class="yyjl-pity-track" role="progressbar" aria-valuemin="0" aria-valuemax="${UP_PITY_THRESHOLD}" aria-valuenow="${upStatus.upPity}">
+									<div class="yyjl-pity-fill" style="width:${pityPercent}%"></div>
+								</div>
+								<div class="yyjl-pity-foot">
+									<span>${pityRemainHtml}</span>
+									<span>切包保留进度</span>
+								</div>
+							</div>
 						</div>
 					</article>
 
@@ -1551,7 +2331,11 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 							<span class="yyjl-gacha-caption-dot" aria-hidden="true">·</span>
 							<span>累计跃迁 <strong>${profile.totalPulls}</strong> 次</span>
 							<span class="yyjl-gacha-caption-dot" aria-hidden="true">·</span>
-							<span>点击卡面查看技能</span>
+							<span>${
+								upStatus.upCharId && !upStatus.upCharOwned && UP_PITY_CHAR_CHANCE >= 1
+									? `提前出指定 UP 武将才重置 ${UP_PITY_THRESHOLD} 抽保底`
+									: `提前出 UP 包未拥有则重置 ${UP_PITY_THRESHOLD} 抽保底`
+							}</span>
 						</div>
 					</div>
 				</section>
@@ -1560,12 +2344,17 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 					<div class="yyjl-gacha-footer-left">
 						<button type="button" class="yyjl-secondary-btn" data-act="pool-preview">
 							${ICON_GRID_SVG}
-							<span>查看卡池详情</span>
+							<span>卡池详情</span>
 							<span class="yyjl-secondary-btn-num">(${pool.length})</span>
+						</button>
+						<button type="button" class="yyjl-secondary-btn${canExchangeStardust ? ' is-highlight' : ''}" data-act="stardust">
+							${ICON_STARDUST_SVG}
+							<span>星屑兑换</span>
+							<span class="yyjl-secondary-btn-num">(${stardust}/${STARDUST_EXCHANGE_COST})</span>
 						</button>
 						<button type="button" class="yyjl-secondary-btn" data-act="pool-cfg">
 							${ICON_SLIDERS_SVG}
-							<span>卡池设置</span>
+							<span>底池设置</span>
 						</button>
 						<button type="button" class="yyjl-secondary-btn" data-act="history">
 							${ICON_CLOCK_SVG}
@@ -1594,7 +2383,7 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 		const bgCanvas = overlay.querySelector('[data-role="bg-canvas"]');
 		destroyBg = mountStarfieldCanvas(bgCanvas);
 
-		// 渲染右侧本体原生立绘扇
+		// 渲染右侧本体原生立绘扇（定轨 UP 武将与 UP 将包角标）
 		const fanHost = overlay.querySelector('[data-role="showcase-fan"]');
 		showcaseIds.forEach(charId => {
 			const slot = document.createElement('div');
@@ -1608,6 +2397,17 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 					nativeBtn.classList.add('longcharacter');
 				}
 			} catch {}
+			if (upStatus.upCharId && charId === upStatus.upCharId) {
+				const tag = document.createElement('span');
+				tag.className = 'yyjl-showcase-up-badge';
+				tag.textContent = '定轨 UP';
+				slot.appendChild(tag);
+			} else if (upPackSet.has(charId)) {
+				const tag = document.createElement('span');
+				tag.className = 'yyjl-showcase-up-badge yyjl-showcase-up-badge--pack';
+				tag.textContent = 'UP 将包';
+				slot.appendChild(tag);
+			}
 			slot.addEventListener('click', e => openNativeCharDetail(nativeBtn, charId, e));
 			slot.addEventListener('contextmenu', e => {
 				e.preventDefault();
@@ -1622,6 +2422,20 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 				lib,
 				game,
 				onSaved: () => renderHub(),
+			});
+
+		const openUpCfg = () =>
+			openGachaUpConfigModal({
+				lib,
+				game,
+				onSaved: () => renderHub(),
+			});
+
+		const openStardust = () =>
+			openStardustExchangeModal({
+				lib,
+				game,
+				onExchanged: () => renderHub(),
 			});
 
 		const startFivePull = () => {
@@ -1646,6 +2460,8 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 			});
 		};
 
+		overlay.querySelectorAll('[data-act="up-cfg"]').forEach(el => el.addEventListener('click', openUpCfg));
+		overlay.querySelectorAll('[data-act="stardust"]').forEach(el => el.addEventListener('click', openStardust));
 		overlay.querySelector('[data-act="pool-cfg"]')?.addEventListener('click', openPoolCfg);
 		overlay.querySelector('[data-act="pool-preview"]')?.addEventListener('click', () => {
 			openPoolPreviewModal(lib, game, profile);

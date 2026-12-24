@@ -88,6 +88,25 @@
 	gap: var(--yyjl-space-2);
 }
 
+.yyjl-reward-viewport .yyjl-reward-title-row {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.yyjl-reward-viewport .yyjl-reward-stage-pill {
+	padding: 3px 10px;
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-accent-subtle);
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-accent);
+	letter-spacing: 0.08em;
+}
+
 .yyjl-reward-viewport .yyjl-reward-title {
 	font-family: var(--yyjl-font-display);
 	font-size: var(--yyjl-fs-title);
@@ -378,9 +397,23 @@
 		transform var(--yyjl-dur-base) var(--yyjl-ease);
 }
 
+/* 装备契约卡牌图为 120×120 方形透明底图，各图主体构图位置不同：
+   按内联 CSS 变量 --yyjl-card-fx/fy（主体中心百分比）平移对齐圆心，避免视觉偏移；未设置时回退居中 */
 .yyjl-reward-viewport .yyjl-card-badge-img.is-card {
-	object-position: 50% 72%;
-	transform: scale(1.18);
+	--yyjl-card-zoom: 1.18;
+	object-position: 50% 50%;
+	transform:
+		translate(
+			calc((50% - var(--yyjl-card-fx, 50%)) * var(--yyjl-card-zoom)),
+			calc((50% - var(--yyjl-card-fy, 50%)) * var(--yyjl-card-zoom))
+		)
+		scale(var(--yyjl-card-zoom));
+}
+
+.yyjl-reward-viewport .yyjl-card-badge-img.is-zhanfa {
+	object-fit: cover;
+	object-position: 50% 50%;
+	transform: scale(1.06);
 }
 
 .yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge-img,
@@ -457,7 +490,23 @@
 }
 
 .yyjl-reward-viewport .yyjl-rarity-marks.is-rare .yyjl-rarity-diamond {
-	background-color: var(--yyjl-accent);
+	background-color: #60a5fa;
+}
+
+.yyjl-reward-viewport .yyjl-rarity-marks.is-epic .yyjl-rarity-diamond {
+	background-color: #c084fc;
+}
+
+.yyjl-reward-viewport .yyjl-rarity-marks.is-legend .yyjl-rarity-diamond {
+	background-color: #ffd166;
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-epic:not(.is-selected) {
+	border-color: rgba(192, 132, 252, 0.36);
+}
+
+.yyjl-reward-viewport .yyjl-reward-card.is-legend:not(.is-selected) {
+	border-color: rgba(255, 209, 102, 0.44);
 }
 
 /* === 卡片分层 2：中部正文区（约占卡高 50%） === */
@@ -513,6 +562,12 @@
 	line-height: 1.55;
 	color: var(--yyjl-text-muted);
 	letter-spacing: 0.02em;
+}
+
+/* 装备契约同槽位替换提示：强调色标注将被替换的现有契约 */
+.yyjl-reward-viewport .yyjl-card-note.is-replace {
+	color: var(--yyjl-accent);
+	font-weight: 500;
 }
 
 /* === 卡片分层 3：底部标签栏（约占卡高 12%） === */
@@ -679,4 +734,19 @@
 	border: var(--yyjl-border-subtle);
 	cursor: not-allowed;
 	opacity: 0.72;
+}
+
+/* v3 首领遗物双刃剑代价提示条 */
+.yyjl-reward-viewport .yyjl-card-tradeoff {
+	flex-shrink: 0;
+	margin: 8px 0 0;
+	padding: 8px 10px;
+	border-top: 1px solid rgba(248, 113, 113, 0.35);
+	background-color: rgba(127, 29, 29, 0.16);
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.55;
+	color: var(--yyjl-danger-hover, #fca5a5);
+	letter-spacing: 0.02em;
+	text-align: left;
 }

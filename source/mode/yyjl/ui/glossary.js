@@ -7,6 +7,7 @@ import { YYJL_CUSTOM_SKILLS, YYJL_BOONS, YYJL_START_EQUIPS, BOON_RARITY_META } f
 import { YYJL_RELICS } from '../data/relics.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { YYJL_ENEMY_AFFIXES } from '../data/enemies.js';
+import { YYJL_SHADOW_CARD, YYJL_WEATHERS, YYJL_CHARGE_SKILLS } from '../data/curses.js';
 
 export const GLOSSARY_CATEGORIES = [
 	{ id: 'all', label: '全部名词', color: '#e9d5ff' },
@@ -79,14 +80,26 @@ export function getYyjlGlossary() {
 		aliases: ['随身战备道具'],
 	});
 	add({
-		key: 'mechanic:refine',
+		key: 'mechanic:zhanfa',
 		category: 'mechanic',
 		categoryLabel: '核心机制',
-		name: '精炼',
+		name: '永夜战法',
+		icon: '✦',
+		color: '#c084fc',
+		desc: '独立于技能槽之外的持续战斗增益（分为普通 / 稀有 / 史诗 / 传说四档），可通过战后三选一与永夜商铺获取，在每场战斗开局自动生效。',
+		extra: '可在篝火营地「战法升阶」及特定事件中选择可升阶的已拥有永夜战法升至更高阶形态。',
+		aliases: ['战法升阶'],
+	});
+	add({
+		key: 'mechanic:enchant',
+		category: 'mechanic',
+		categoryLabel: '核心机制',
+		name: '附魔卡牌',
 		icon: '✨',
 		color: '#69f0ae',
-		desc: '在篝火营地或特定事件中，可将命途核心技及永夜原创战技由 Lv1 精炼至 Lv2，大幅增强战斗收益。',
-		aliases: ['精炼顿悟', 'Lv2'],
+		desc: '通过「星辉符印」「星纹刻笔」「织星秘匣」等遗物为手牌赋予可见附魔标签（增伤 / 结算 / 回复 / 摸牌），使用该牌时自动触发并消耗附魔效果。',
+		extra: '增伤：伤害+1（仅附魔伤害牌）；结算：额外结算一次（排除装备/延时/被动响应牌）；回复：回复1点体力；摸牌：摸2张牌。',
+		aliases: ['附魔', '增伤', '结算'],
 	});
 	add({
 		key: 'mechanic:equip_contract',
@@ -98,8 +111,121 @@ export function getYyjlGlossary() {
 		desc: '每场战斗开局摸牌后，自动为你装备对应的武器、防具或坐骑；同类装备槽位以最新契约覆盖。',
 		aliases: ['开局装备'],
 	});
+	add({
+		key: 'mechanic:shadow',
+		category: 'mechanic',
+		categoryLabel: '永夜侵蚀',
+		name: '影',
+		icon: '🌑',
+		color: '#c084fc',
+		desc: YYJL_SHADOW_CARD.desc,
+		extra: '击杀蚀影敌方自动消散 1 张；使用战备道具【净夜清光符】或战技【炼影为刃】可主动净化；首领遗物【噬影提灯】可将【影】转化为增伤与护甲。',
+		aliases: ['【影】', '永夜侵蚀'],
+	});
+	add({
+		key: 'mechanic:charge',
+		category: 'mechanic',
+		categoryLabel: '核心机制',
+		name: '永夜蓄能',
+		icon: '⚡',
+		color: '#fbbf24',
+		desc: '携带蓄能技的敌人每回合开始蓄能 +1；蓄能满时将立即释放强力终结技。普通战斗的敌人也携带蓄能技，但其蓄能层数 +1（触发门槛更高）。',
+		extra: '单回合对其造成 ≥2 点伤害，或击穿其护甲归零即可触发【破防打断】！',
+		aliases: ['蓄能'],
+	});
+	add({
+		key: 'mechanic:break',
+		category: 'mechanic',
+		categoryLabel: '核心机制',
+		name: '破防',
+		icon: '💥',
+		color: '#67e8f9',
+		desc: '敌方蓄能层数>0时，单回合对其造成 ≥2 点伤害或将其护甲击穿至 0，立即清空其当前蓄能并令其下回合摸牌阶段摸牌数 -1；同时你摸 1 张牌，该敌人本回合受到伤害 +1 且随机 1 个非锁定技失效。',
+		extra: '战备道具【破阵雷楔】可直接对全体敌方触发破防；破防态下的深渊双子无法触发双生复活。',
+		aliases: ['破防打断'],
+	});
+	add({
+		key: 'mechanic:weather',
+		category: 'mechanic',
+		categoryLabel: '核心机制',
+		name: '战场天象',
+		icon: '🌌',
+		color: '#a78bfa',
+		desc: '在地图节点提前预告的环境异变规则，进入战斗后持续作用于全场，考验玩家临场变阵与路线取舍。',
+	});
+	add({
+		key: 'mechanic:disable_equip',
+		category: 'mechanic',
+		categoryLabel: '永夜侵蚀',
+		name: '废除装备栏',
+		icon: '🔨',
+		color: '#fb923c',
+		desc: '装备栏被废除后，该栏位无法再置入装备牌。敌人/天象/A16 施加的废除仅持续本场战斗；事件契约施加的废除可在篝火营地净化修复。',
+	});
+	add({
+		key: 'mechanic:squad',
+		category: 'mechanic',
+		categoryLabel: '远征小队',
+		name: '星穹征召',
+		icon: '👥',
+		color: '#c8b38a',
+		desc: '第一幕开局将从将池随机抽取 3 名武将供你征召 1 名替补（全队上限 1 主将 + 1 替补），共享全套远征构筑。可在地图随时战前换将。',
+		aliases: ['远征小队', '战前换将'],
+	});
+	add({
+		key: 'mechanic:relay',
+		category: 'mechanic',
+		categoryLabel: '远征小队',
+		name: '濒死接力',
+		icon: '🔄',
+		color: '#67e8f9',
+		desc: '主将在战斗中濒死无法自救时，若替补存活则自动临危接力：原主将力竭退场，替补携带共享构筑登场、净化手牌【影】、获得 2 点护甲并补牌至 4 张；敌方存活全员同步获 1 甲摸 1 牌以维持平衡。',
+		extra: '力竭成员可于篝火营地「星火复苏」复活，或于跨幕休整时自动复苏。',
+	});
+	add({
+		key: 'mechanic:solo',
+		category: 'mechanic',
+		categoryLabel: '远征小队',
+		name: '孤勇旅者',
+		icon: '⚔️',
+		color: '#f5c451',
+		desc: '在第一幕星穹征召中放弃招募替补（或开启异象【孤星独行】），保持单将独行：战后金币 +20% 并立即获赠 1 件随机战备道具。',
+		aliases: ['孤勇独行'],
+	});
+	add({
+		key: 'mechanic:anomaly',
+		category: 'mechanic',
+		categoryLabel: '长线挑战',
+		name: '永夜异象',
+		icon: '✦',
+		color: '#d8b4fe',
+		desc: '开局可自由叠加的特殊规则词条（共 10 种），可提升挑战星级并解锁成就墙里程碑；每日/每周星穹试炼也会固定携带特定异象组合。',
+		aliases: ['星穹试炼'],
+	});
+	add({
+		key: 'mechanic:seat_order',
+		category: 'mechanic',
+		categoryLabel: '核心机制',
+		name: '随机座次与后手护佑',
+		icon: '🎲',
+		color: '#fbbf24',
+		desc: '除第一幕第 1 层热身战外，普通战斗将随机打乱敌方站位与 1 号位先手角色；精英与首领战固定敌方先手。',
+		extra: '在普通战斗中，仅当玩家随机到 3 号位及以后时触发【后手护佑】：开局额外摸 2 张牌。',
+		aliases: ['随机座次', '后手护佑'],
+	});
+	add({
+		key: 'mechanic:bounty',
+		category: 'mechanic',
+		categoryLabel: '核心机制',
+		name: '战局悬赏',
+		icon: '⭐',
+		color: '#34d399',
+		desc: '约半数普通战斗开局随机附带 1 条可选副目标（3 轮速胜 / 无伤取胜 / 单回合 ≥3 伤 / 破防或无影），达成后战后自动发放额外金币、战备道具、回复或稀有度升级。',
+		extra: '悬赏为纯额外奖励，未达成不会受到任何惩罚。',
+		aliases: ['悬赏'],
+	});
 
-	// 2. 永夜原创战技
+	// 2. 永夜原创战技（初始即为满级强度）
 	for (const sk of Object.values(YYJL_CUSTOM_SKILLS)) {
 		const rar = BOON_RARITY_META[sk.rarity] || BOON_RARITY_META.uncommon;
 		add({
@@ -109,10 +235,7 @@ export function getYyjlGlossary() {
 			name: sk.name,
 			icon: sk.icon || '⚡',
 			color: rar.color,
-			desc: `Lv1：${sk.descLv1}`,
-			extra: `Lv2（精炼）：${sk.descLv2}`,
-			descLv1: sk.descLv1,
-			descLv2: sk.descLv2,
+			desc: sk.desc,
 		});
 	}
 
@@ -154,6 +277,7 @@ export function getYyjlGlossary() {
 			color: rar.color,
 			rarity: r.rarity,
 			desc: r.desc,
+			extra: r.tradeoff || '',
 		});
 	}
 
@@ -170,7 +294,7 @@ export function getYyjlGlossary() {
 		});
 	}
 
-	// 6. 敌方词条（纯无名杀风格）
+	// 6. 敌方词条（10 种纯无名杀风格）
 	for (const aff of Object.values(YYJL_ENEMY_AFFIXES)) {
 		add({
 			key: `affix:${aff.id}`,
@@ -180,6 +304,33 @@ export function getYyjlGlossary() {
 			icon: aff.icon || '⚡',
 			color: '#fbbf24',
 			desc: aff.desc,
+		});
+	}
+
+	// 7. 敌方蓄能技
+	for (const ch of Object.values(YYJL_CHARGE_SKILLS)) {
+		add({
+			key: `charge:${ch.id}`,
+			category: 'enemy',
+			categoryLabel: '永夜蓄能技',
+			name: ch.name,
+			icon: '⚡',
+			color: ch.color || '#fbbf24',
+			desc: ch.desc,
+			extra: '破防条件：单回合对其造成 ≥2 伤害，或将其护甲击穿归零即可清空蓄能并令其下回合摸牌 -1；破防后你摸 1 张牌，该敌人本回合受到伤害 +1 且随机 1 个非锁定技失效。',
+		});
+	}
+
+	// 8. 战场天象
+	for (const w of Object.values(YYJL_WEATHERS)) {
+		add({
+			key: `weather:${w.id}`,
+			category: 'mechanic',
+			categoryLabel: '战场天象',
+			name: w.name,
+			icon: '🌌',
+			color: w.color || '#c084fc',
+			desc: w.desc,
 		});
 	}
 
@@ -318,10 +469,10 @@ export function showGlossaryPopover(anchorEl, entry, opts = {}) {
 
 	const pop = document.createElement('div');
 	pop.className = 'yyjl-popover';
-	pop.style.setProperty('--yyjl-pop-accent', entry.color || 'rgba(216, 180, 254, 0.65)');
+	pop.style.setProperty('--yyjl-pop-accent', entry.color || '#c8b38a');
 
-	const counterText = opts.counter
-		? `<div class="yyjl-popover-live">当前充能进度：<b>${escapeHtml(opts.counter)}</b></div>`
+	const counterBadgeHtml = opts.counter
+		? `<span class="yyjl-popover-title-counter">${escapeHtml(opts.counter)}</span>`
 		: '';
 	const extraHtml = entry.extra
 		? `<div class="yyjl-popover-upgrade">${escapeHtml(entry.extra)}</div>`
@@ -335,10 +486,10 @@ export function showGlossaryPopover(anchorEl, entry, opts = {}) {
 		? `<div class="yyjl-popover-related">
 			${related
 				.map(
-					r => `<div class="yyjl-popover-sub">
+					r => `<div class="yyjl-popover-sub" style="--yyjl-pop-accent:${r.color || '#c8b38a'}">
 					<div class="yyjl-popover-sub-head">
-						<span style="color:${r.color || '#d8b4fe'};">${r.icon || '✦'} ${escapeHtml(r.name)}</span>
-						<span class="yyjl-popover-badge" style="color:${r.color || '#d8b4fe'};border-color:${r.color || '#d8b4fe'}">${escapeHtml(r.categoryLabel || '关联词条')}</span>
+						<span class="yyjl-popover-sub-name">${r.icon || '✦'} ${escapeHtml(r.name)}</span>
+						<span class="yyjl-popover-badge">${escapeHtml(r.categoryLabel || '关联词条')}</span>
 					</div>
 					<div class="yyjl-popover-sub-desc">${escapeHtml(r.desc)}</div>
 				</div>`
@@ -350,16 +501,16 @@ export function showGlossaryPopover(anchorEl, entry, opts = {}) {
 	pop.innerHTML = `
 		<div class="yyjl-popover-main">
 			<div class="yyjl-popover-head">
-				<span class="yyjl-popover-title" style="color:${entry.color || '#e9d5ff'};">
+				<span class="yyjl-popover-title">
 					<span class="yyjl-popover-icon">${entry.icon || '✦'}</span>
 					<span>${escapeHtml(entry.name)}</span>
+					${counterBadgeHtml}
 				</span>
-				<div style="display:flex;align-items:center;gap:6px;">
-					<span class="yyjl-popover-badge" style="color:${entry.color || '#d8b4fe'};border-color:${entry.color || '#d8b4fe'}">${escapeHtml(entry.categoryLabel || '说明')}</span>
+				<div class="yyjl-popover-head-right">
+					<span class="yyjl-popover-badge">${escapeHtml(entry.categoryLabel || '说明')}</span>
 					${closeBtnHtml}
 				</div>
 			</div>
-			${counterText}
 			<div class="yyjl-popover-desc">${escapeHtml(entry.desc || '')}</div>
 			${extraHtml}
 		</div>
@@ -474,7 +625,7 @@ function getGlossarySvgIcon(item) {
 	const key = String(item?.key || '');
 	if (key === 'mechanic:hujia') return GLOSSARY_SVG_ICONS.shield;
 	if (key === 'mechanic:supply') return GLOSSARY_SVG_ICONS.bag;
-	if (key === 'mechanic:refine') return GLOSSARY_SVG_ICONS.refine;
+	if (key === 'mechanic:zhanfa' || key === 'mechanic:enchant') return GLOSSARY_SVG_ICONS.refine;
 	if (key === 'mechanic:equip_contract') return GLOSSARY_SVG_ICONS.swords;
 	if (key.includes('blade_chain')) return GLOSSARY_SVG_ICONS.blade;
 	if (key.includes('arcane_flow')) return GLOSSARY_SVG_ICONS.spark;
@@ -518,7 +669,7 @@ export function openGlossaryModal(opts = {}) {
 		const filtered = allEntries.filter(item => {
 			if (activeCat !== 'all' && item.category !== activeCat) return false;
 			if (!kw) return true;
-			const hay = `${item.name} ${item.desc || ''} ${item.extra || ''} ${item.descLv1 || ''} ${item.descLv2 || ''} ${item.categoryLabel || ''}`.toLowerCase();
+			const hay = `${item.name} ${item.desc || ''} ${item.extra || ''} ${item.categoryLabel || ''}`.toLowerCase();
 			return hay.includes(kw);
 		});
 
@@ -535,28 +686,16 @@ export function openGlossaryModal(opts = {}) {
 						: '';
 
 				let bodyHtml = '';
-				if (item.descLv1 && item.descLv2) {
-					bodyHtml = `
-						<div class="yyjl-glossary-levels">
-							<div class="yyjl-glossary-level">
-								<span class="yyjl-level-label">Lv1</span>
-								<p class="yyjl-glossary-card-desc">${escapeHtml(item.descLv1)}</p>
-							</div>
-							<div class="yyjl-glossary-level">
-								<span class="yyjl-level-label yyjl-level-label--refined"><span class="yyjl-num">Lv2</span> 精炼</span>
-								<p class="yyjl-glossary-card-desc">${escapeHtml(item.descLv2)}</p>
-							</div>
-						</div>`;
-				} else if (item.extra) {
-					const cleanExtra = String(item.extra).replace(/^Lv2（精炼）：/, '');
+				if (item.extra) {
+					const extraLabel = item.category === 'relic' ? '代价' : '说明';
 					bodyHtml = `
 						<div class="yyjl-glossary-levels">
 							<div class="yyjl-glossary-level">
 								<p class="yyjl-glossary-card-desc">${escapeHtml(item.desc)}</p>
 							</div>
 							<div class="yyjl-glossary-level">
-								<span class="yyjl-level-label yyjl-level-label--refined"><span class="yyjl-num">Lv2</span> 精炼</span>
-								<p class="yyjl-glossary-card-desc">${escapeHtml(cleanExtra)}</p>
+								<span class="yyjl-level-label yyjl-level-label--refined">${extraLabel}</span>
+								<p class="yyjl-glossary-card-desc">${escapeHtml(item.extra)}</p>
 							</div>
 						</div>`;
 				} else {

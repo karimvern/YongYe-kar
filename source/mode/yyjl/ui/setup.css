@@ -2031,3 +2031,136 @@ body[data-yyjl-mode="1"] #window > .yyzj-cd-layer {
 	opacity: 1;
 	transform: translateX(-50%) translateY(0);
 }
+
+/* ===== v3 P1 武将首通 / 高进阶星标印记与赏金进度条 ===== */
+.yyjl-setup-viewport .yyjl-char-mastery-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 5px;
+	background-color: rgba(17, 18, 20, 0.88);
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-xs);
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	line-height: 1.2;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-setup-viewport .yyjl-char-mastery-tag.is-crown svg {
+	width: 11px;
+	height: 11px;
+	flex-shrink: 0;
+}
+
+.yyjl-setup-viewport .yyjl-inspect-bounty-bar {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 6px;
+}
+
+.yyjl-setup-viewport .yyjl-bounty-pill {
+	padding: 1px 6px;
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	color: var(--yyjl-text-muted);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface-subtle);
+	cursor: help;
+}
+
+.yyjl-setup-viewport .yyjl-bounty-pill.is-done {
+	color: var(--yyjl-accent);
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+/* ===== v3 P2 筹备页顶栏永夜异象多选抽屉 ===== */
+.yyjl-setup-viewport .yyjl-anom-menu {
+	width: 340px;
+	max-height: 440px;
+	overflow-y: auto;
+	padding: 8px;
+}
+
+.yyjl-setup-viewport .yyjl-anom-menu-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 6px 8px;
+	margin-bottom: 6px;
+	border-bottom: var(--yyjl-border-hairline);
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-setup-viewport .yyjl-anom-clear-btn {
+	font-size: 11px;
+	color: var(--yyjl-accent);
+	cursor: pointer;
+}
+
+.yyjl-setup-viewport .yyjl-anom-option {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px 10px;
+	margin-bottom: 5px;
+	text-align: left;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	cursor: pointer;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-setup-viewport .yyjl-anom-option:hover {
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-setup-viewport .yyjl-anom-option.is-active {
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-setup-viewport .yyjl-anom-opt-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.yyjl-setup-viewport .yyjl-anom-opt-name {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-setup-viewport .yyjl-anom-option.is-active .yyjl-anom-opt-name {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-setup-viewport .yyjl-anom-opt-tag {
+	font-family: var(--yyjl-font-num);
+	font-size: 10.5px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-setup-viewport .yyjl-anom-option.is-active .yyjl-anom-opt-tag {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-setup-viewport .yyjl-anom-opt-desc {
+	margin: 0;
+	font-size: 11px;
+	line-height: 1.5;
+	color: var(--yyjl-text-secondary);
+}

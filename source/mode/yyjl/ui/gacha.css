@@ -2423,3 +2423,671 @@ body[data-yyjl-mode="1"] #window > .yyzj-cd-layer {
 	color: var(--yyjl-text-secondary);
 	margin-top: 6px;
 }
+
+/* ==========================================================================
+   八、星轨 UP 定轨、永夜星屑兑换与底池保护样式（严格作用域隔离）
+   ========================================================================== */
+.yyjl-gacha-overlay .yyjl-gacha-stat-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 9px;
+	border-radius: var(--yyjl-radius-sm);
+	border: 1px solid transparent;
+	white-space: nowrap;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-stat-btn:hover {
+	background-color: var(--yyjl-surface-hover);
+	border: var(--yyjl-border-subtle);
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-stat-btn.is-ready .yyjl-gacha-stat-val {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-stardust-svg {
+	width: 14px;
+	height: 14px;
+	color: var(--yyjl-accent);
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-overlay .yyjl-stardust-dot {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background-color: var(--yyjl-accent);
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-main {
+	grid-template-columns: minmax(356px, 38%) minmax(0, 62%);
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-info-board {
+	max-width: 468px;
+	padding: clamp(22px, 3vh, 30px) clamp(22px, 2.2vw, 28px);
+	gap: clamp(14px, 1.9vh, 18px);
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-hero-title {
+	font-size: clamp(24px, 2.25vw, 31px);
+}
+
+.yyjl-gacha-overlay .yyjl-gacha-hero-desc {
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.65;
+}
+
+.yyjl-gacha-overlay .yyjl-pool-protect-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 7px;
+	border-radius: var(--yyjl-radius-xs);
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+	color: var(--yyjl-accent);
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.yyjl-gacha-overlay .yyjl-up-section {
+	padding-top: 14px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.yyjl-gacha-overlay .yyjl-up-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.yyjl-gacha-overlay .yyjl-up-head-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: var(--yyjl-fs-2xs);
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	color: var(--yyjl-accent);
+	text-transform: uppercase;
+}
+
+.yyjl-gacha-overlay .yyjl-up-head-label svg {
+	width: 13px;
+	height: 13px;
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-overlay .yyjl-up-edit-btn {
+	height: 26px;
+	padding: 0 10px;
+	border-radius: var(--yyjl-radius-xs);
+	border: var(--yyjl-border-default);
+	background-color: rgba(255, 255, 255, 0.03);
+	color: var(--yyjl-text-primary);
+	font-size: var(--yyjl-fs-2xs);
+	letter-spacing: 0.04em;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-gacha-overlay .yyjl-up-edit-btn:hover {
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-overlay .yyjl-up-edit-btn svg {
+	width: 11px;
+	height: 11px;
+}
+
+.yyjl-gacha-overlay .yyjl-up-targets {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot {
+	padding: 9px 11px;
+	border-radius: var(--yyjl-radius-sm);
+	border: var(--yyjl-border-subtle);
+	background-color: rgba(255, 255, 255, 0.025);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	text-align: left;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot:hover {
+	border: var(--yyjl-border-default);
+	background-color: rgba(255, 255, 255, 0.045);
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot.is-set {
+	border-color: rgba(200, 179, 138, 0.28);
+}
+
+[data-accent="silver"] .yyjl-gacha-overlay .yyjl-up-slot.is-set {
+	border-color: rgba(207, 214, 224, 0.28);
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot-kicker {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 10px;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.06em;
+}
+
+.yyjl-gacha-overlay .yyjl-up-rate-tag {
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	color: var(--yyjl-accent);
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot-main {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px;
+	min-width: 0;
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot-name {
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot-name.is-empty {
+	color: var(--yyjl-text-muted);
+	font-weight: 400;
+}
+
+.yyjl-gacha-overlay .yyjl-up-slot-sub {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-secondary);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-block {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-title {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-guar-badge {
+	padding: 1px 6px;
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+	color: var(--yyjl-accent);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-num {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--yyjl-fs-sm);
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-gacha-overlay .yyjl-pity-num strong {
+	color: var(--yyjl-accent);
+	font-size: var(--yyjl-fs-md);
+	font-weight: 700;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-track {
+	display: block;
+	position: relative;
+	width: 100%;
+	height: 4px;
+	border-radius: 2px;
+	background-color: rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+}
+
+.yyjl-gacha-overlay .yyjl-pity-fill {
+	display: block;
+	height: 100%;
+	width: 0%;
+	background-color: var(--yyjl-accent);
+	border-radius: 2px;
+	transition: width 280ms var(--yyjl-ease);
+}
+
+.yyjl-gacha-overlay .yyjl-pity-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-gacha-overlay .yyjl-pity-foot strong {
+	color: var(--yyjl-text-secondary);
+	font-weight: 500;
+}
+
+.yyjl-gacha-overlay .yyjl-secondary-btn.is-highlight {
+	border: var(--yyjl-border-accent);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-overlay .yyjl-secondary-btn.is-highlight .yyjl-secondary-btn-num {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-overlay .yyjl-showcase-up-badge,
+.yyjl-gacha-modal-mask .yyjl-showcase-up-badge {
+	position: absolute !important;
+	top: 6px;
+	left: 6px;
+	z-index: 8;
+	padding: 2px 7px;
+	border-radius: var(--yyjl-radius-xs);
+	background-color: rgba(17, 18, 20, 0.9);
+	border: var(--yyjl-border-accent);
+	color: var(--yyjl-accent);
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	pointer-events: none;
+}
+
+.yyjl-gacha-overlay .yyjl-showcase-up-badge--pack,
+.yyjl-gacha-modal-mask .yyjl-showcase-up-badge--pack {
+	border: var(--yyjl-border-default);
+	color: var(--yyjl-text-primary);
+	font-weight: 500;
+}
+
+/* 底池设置 3 列模式 */
+.yyjl-gacha-modal-mask .yyjl-cfg-scope-grid.is-three-cols {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 弹窗底部左右分栏 */
+.yyjl-gacha-modal-mask .yyjl-modal-footer--split {
+	justify-content: space-between;
+}
+
+.yyjl-gacha-modal-mask .yyjl-modal-footer-right {
+	display: flex;
+	align-items: center;
+	gap: var(--yyjl-space-3);
+}
+
+/* UP 定轨设置弹窗 */
+.yyjl-gacha-modal-mask .yyjl-modal-shell--up {
+	width: 980px;
+	height: min(84vh, 690px);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-modal-body {
+	gap: 12px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-modal-grid {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(270px, 37%) minmax(0, 63%);
+	gap: 18px;
+	overflow: hidden;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-col {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	gap: 10px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-col-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-col-title {
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	letter-spacing: 0.06em;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-col-sub {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-search-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-search-row .yyjl-search-box {
+	flex: 1 1 auto;
+	width: auto;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-clear-char-btn {
+	height: 32px;
+	padding: 0 10px;
+	border-radius: var(--yyjl-radius-xs);
+	border: var(--yyjl-border-subtle);
+	background-color: var(--yyjl-surface);
+	color: var(--yyjl-text-secondary);
+	font-size: var(--yyjl-fs-2xs);
+	white-space: nowrap;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-clear-char-btn:hover {
+	border: var(--yyjl-border-strong);
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-list {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding-right: 4px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-row {
+	width: 100%;
+	padding: 10px 12px;
+	border-radius: var(--yyjl-radius-sm);
+	border: var(--yyjl-border-subtle);
+	background-color: rgba(255, 255, 255, 0.02);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	text-align: left;
+	flex-shrink: 0;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-row:hover {
+	background-color: var(--yyjl-surface-hover);
+	border: var(--yyjl-border-default);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-row.is-active {
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-info {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-name-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-name {
+	font-size: var(--yyjl-fs-sm);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-tag {
+	padding: 1px 5px;
+	border-radius: var(--yyjl-radius-xs);
+	border: var(--yyjl-border-subtle);
+	font-size: 10px;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-tag--yy {
+	border-color: rgba(200, 179, 138, 0.36);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-progress {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-pack-full {
+	font-size: 10px;
+	color: var(--yyjl-text-muted);
+	padding: 2px 6px;
+	border-radius: var(--yyjl-radius-xs);
+	border: var(--yyjl-border-hairline);
+	flex-shrink: 0;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding-right: 4px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+	gap: 10px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-card {
+	position: relative !important;
+	aspect-ratio: 112 / 146;
+	border-radius: var(--yyjl-radius-sm);
+	overflow: hidden;
+	border: var(--yyjl-border-subtle);
+	background-color: var(--yyjl-bg-base);
+	cursor: pointer;
+	transition:
+		transform var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-card > .button.character {
+	position: relative !important;
+	display: block !important;
+	width: 100% !important;
+	height: 100% !important;
+	margin: 0 !important;
+	box-sizing: border-box !important;
+	pointer-events: none;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-card:hover {
+	transform: translateY(-2px);
+	border: var(--yyjl-border-strong);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-card.is-selected {
+	border: 2px solid var(--yyjl-accent);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-char-card.is-owned-dim > .button.character {
+	opacity: 0.62;
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-rules-bar {
+	flex-shrink: 0;
+	padding: 10px 14px;
+	border-radius: var(--yyjl-radius-sm);
+	border: var(--yyjl-border-hairline);
+	background-color: rgba(255, 255, 255, 0.02);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 16px;
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-gacha-modal-mask .yyjl-up-rules-bar strong {
+	color: var(--yyjl-accent);
+	font-weight: 600;
+}
+
+/* 永夜星屑自选兑换弹窗 */
+.yyjl-gacha-modal-mask .yyjl-modal-shell--stardust {
+	width: 960px;
+	height: min(82vh, 680px);
+}
+
+.yyjl-gacha-modal-mask .yyjl-stardust-banner {
+	flex-shrink: 0;
+	padding: 12px 16px;
+	border-radius: var(--yyjl-radius-sm);
+	border: var(--yyjl-border-subtle);
+	background-color: rgba(255, 255, 255, 0.025);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.yyjl-gacha-modal-mask .yyjl-stardust-balance {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.yyjl-gacha-modal-mask .yyjl-stardust-balance-num {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: 24px;
+	font-weight: 700;
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-modal-mask .yyjl-stardust-balance-desc {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-gacha-modal-mask .yyjl-stardust-cost-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: var(--yyjl-radius-sm);
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-primary);
+	white-space: nowrap;
+}
+
+.yyjl-gacha-modal-mask .yyjl-stardust-cost-pill strong {
+	font-family: var(--yyjl-font-num);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-gacha-modal-mask .yyjl-exchange-card-foot {
+	position: absolute !important;
+	inset: auto 0 0 0;
+	z-index: 8;
+	padding: 6px 6px 5px;
+	background: linear-gradient(180deg, transparent, rgba(11, 12, 14, 0.94) 40%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.yyjl-gacha-modal-mask .yyjl-exchange-pill {
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--yyjl-accent);
+	padding: 2px 7px;
+	border-radius: var(--yyjl-radius-xs);
+	background-color: rgba(17, 18, 20, 0.9);
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-gacha-modal-mask .yyjl-exchange-card.is-cannot-afford .yyjl-exchange-pill {
+	color: var(--yyjl-text-muted);
+	border: var(--yyjl-border-subtle);
+}
+
+@media (max-width: 960px) {
+	.yyjl-gacha-modal-mask .yyjl-up-modal-grid {
+		grid-template-columns: 1fr;
+	}
+	.yyjl-gacha-modal-mask .yyjl-cfg-scope-grid.is-three-cols {
+		grid-template-columns: 1fr;
+	}
+}

@@ -400,9 +400,22 @@
 		transform var(--yyjl-dur-base) var(--yyjl-ease);
 }
 
+/* 装备契约卡牌图主体位置各图不同：按内联焦点坐标平移对齐圆心，避免视觉偏移 */
 .yyjl-shop-viewport .yyjl-source-badge-img.is-card {
-	object-position: 50% 72%;
-	transform: scale(1.18);
+	--yyjl-card-zoom: 1.18;
+	object-position: 50% 50%;
+	transform:
+		translate(
+			calc((50% - var(--yyjl-card-fx, 50%)) * var(--yyjl-card-zoom)),
+			calc((50% - var(--yyjl-card-fy, 50%)) * var(--yyjl-card-zoom))
+		)
+		scale(var(--yyjl-card-zoom));
+}
+
+.yyjl-shop-viewport .yyjl-source-badge-img.is-zhanfa {
+	object-fit: cover;
+	object-position: 50% 50%;
+	transform: scale(1.06);
 }
 
 .yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge-img {
@@ -496,11 +509,27 @@
 }
 
 .yyjl-shop-viewport .yyjl-rarity-marks.is-rare .yyjl-rarity-diamond {
-	background-color: var(--yyjl-accent);
+	background-color: #60a5fa;
+}
+
+.yyjl-shop-viewport .yyjl-rarity-marks.is-epic .yyjl-rarity-diamond {
+	background-color: #c084fc;
+}
+
+.yyjl-shop-viewport .yyjl-rarity-marks.is-legend .yyjl-rarity-diamond {
+	background-color: #ffd166;
 }
 
 .yyjl-shop-viewport .yyjl-rarity-label.is-rare {
-	color: var(--yyjl-accent);
+	color: #60a5fa;
+}
+
+.yyjl-shop-viewport .yyjl-rarity-label.is-epic {
+	color: #c084fc;
+}
+
+.yyjl-shop-viewport .yyjl-rarity-label.is-legend {
+	color: #ffd166;
 }
 
 .yyjl-shop-viewport .yyjl-rarity-label.is-uncommon {
@@ -546,6 +575,11 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* 装备契约同槽位替换提示：强调色标注将被替换的现有契约 */
+.yyjl-shop-viewport .yyjl-offer-note.is-replace {
+	color: var(--yyjl-accent);
 }
 
 /* 卡片底栏：左弱灰注记 + 右 1px 价格按钮 */

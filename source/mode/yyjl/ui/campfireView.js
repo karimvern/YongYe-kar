@@ -8,8 +8,16 @@
  */
 
 import { lib as coreLib, _status } from '../../../../../../noname.js';
-import { YYJL_CUSTOM_SKILLS, getSkillDisplayInfo } from '../data/boons.js';
-import { getUpgradableCustomSkills, upgradeSkillInRun } from '../core/runState.js';
+import {
+	getUpgradableZhanfas,
+	upgradeZhanfaInRun,
+	cleanseCursedEquipSlot,
+	cleanseRunShadowCurse,
+	ensureSquadNormalized,
+	syncActiveSquadMember,
+	reviveSquadMember,
+} from '../core/runState.js';
+import { getEquipSlotLabel } from '../data/curses.js';
 import { hideYyjlPopover, escapeHtml } from './glossary.js';
 import { bindMinimalTooltip, hideMinimalTooltip } from './eventView.js';
 
@@ -79,6 +87,14 @@ const ACTION_ICONS = {
 		<line x1="5.6" y1="10.2" x2="7.8" y2="12.2" />
 		<line x1="18.4" y1="10.2" x2="16.2" y2="12.2" />
 	</svg>`,
+	cleanse: `<svg class="yyjl-option-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<circle cx="12" cy="12" r="7.5" />
+		<polygon points="12 7 14 12 12 17 10 12" />
+	</svg>`,
+	revive: `<svg class="yyjl-option-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+		<path d="M12 4v16M4 12h16" />
+		<circle cx="12" cy="12" r="7.5" />
+	</svg>`,
 };
 
 const OUTCOME_ICONS = {
@@ -117,11 +133,11 @@ const CAMPFIRE_TERMS = {
 		desc: '仅于下一场战斗开始时叠加至你的初始护甲中。护甲优先抵消等量伤害，但无法抵挡体力流失。',
 		extra: '自第 2 回合起，你的回合开始时护甲自然衰减 1 点（遗物「星铁徽章」可免疫流失）。',
 	},
-	custom_skill: {
-		title: '永夜战技',
+	yy_zhanfa: {
+		title: '永夜战法',
 		category: '远征构筑',
-		desc: '永夜将临模式专属的原创强化战技，初始为 Lv1，可在篝火营地通过「精炼顿悟」升阶至 Lv2。',
-		extra: '已升至 Lv2 的永夜战技不可重复精炼。',
+		desc: '独立于技能槽之外的持续战斗增益，每场战斗开局自动生效。可在篝火营地或特定事件中选择可升阶的永夜战法升阶至更高阶形态。',
+		extra: '已达最高阶或单阶战法不可继续升阶。',
 	},
 	skill_slot: {
 		title: '额外技能槽位',
@@ -129,15 +145,6 @@ const CAMPFIRE_TERMS = {
 		desc: '用于承载战斗外习得的经典技能与永夜战技，初始上限 4 格，可通过篝火营地或特定事件拓展至最高 6 格。',
 	},
 };
-
-function resolveSkillIconSvg(skillId) {
-	if (skillId === 'yyjl_skill_first_strike') return ACTION_ICONS.dawn;
-	const def = YYJL_CUSTOM_SKILLS[skillId];
-	if (def?.path && ACTION_ICONS[def.path]) {
-		return ACTION_ICONS[def.path];
-	}
-	return ACTION_ICONS.refine;
-}
 
 function bindCampfireTerms(rootEl) {
 	if (!rootEl) return;
@@ -160,57 +167,73 @@ export function renderCampfireView(runState, lib, onDone) {
 	hideMinimalTooltip(true);
 	document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
 
+	ensureSquadNormalized(runState);
 	const hp = Number(runState.hp || 0);
 	const maxHp = Number(runState.maxHp || 1);
 	const gold = Number(runState.gold || 0);
 	const maxSkills = Number(runState.maxSkills || 4);
+	const ascension = Number(runState.ascension || 0);
+	const healAmount = ascension >= 15 ? 1 : 2;
+	const hasNoCampfireHealAnom = Array.isArray(runState.anomalies) && runState.anomalies.includes('anom_no_campfire_heal');
+	const blockHeal = Boolean(runState.relics?.includes('yyjl_relic_blood_crown') || hasNoCampfireHealAnom);
+	const cursedEquipCount = (runState.cursedEquipSlots || []).length;
+	const runShadowCount = Number(runState.startShadowCount || 0);
+	const hasCorruption = cursedEquipCount > 0 || runShadowCount > 0;
+	const fallenMemberIdx = (runState.squad || []).findIndex(m => m && (!m.alive || m.hp <= 0));
+	const fallenMember = fallenMemberIdx >= 0 ? runState.squad[fallenMemberIdx] : null;
+	const fallenName = fallenMember
+		? String(libRef?.translate?.[fallenMember.charId] || fallenMember.charId).replace(/<[^>]+>/g, '')
+		: '';
 
 	const isFullHp = hp >= maxHp;
-	const upgradable = getUpgradableCustomSkills(runState);
+	const upgradable = getUpgradableZhanfas(runState, libRef);
 	const canRefine = upgradable.length > 0;
 	const isMaxSlot = maxSkills >= MAX_SKILL_SLOTS;
 	const hasEnoughGold = gold >= EXPAND_SLOT_COST;
 	const canExpand = !isMaxSlot && hasEnoughGold;
 
-	// 默认推荐项：满血且有可精炼战技时推荐「精炼顿悟」；未满血或无可精炼项时推荐「休整/整备护盾」
-	const recommendedId = !isFullHp ? 'rest' : canRefine ? 'refine' : 'rest';
+	// 默认推荐项：有侵蚀时优先提醒，未满血且可回血推荐休整，否则推荐精炼或整备
+	const recommendedId = !isFullHp && !blockHeal ? 'rest' : canRefine ? 'refine' : 'rest';
 
-	const restOption = isFullHp
-		? {
-				id: 'rest',
-				name: '整备护盾',
-				icon: ACTION_ICONS.shield,
-				tag: '护甲',
-				recommended: recommendedId === 'rest',
-				disabled: false,
-				effectHtml: `当前已满血（${hp}/${maxHp}），下场战斗开始额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>`,
-				metaLeft: '当前满血，休整转为战前护甲整备',
-				metaRight: `体力 ${hp}/${maxHp}`,
-			}
-		: {
-				id: 'rest',
-				name: '休整',
-				icon: ACTION_ICONS.heal,
-				tag: '回复',
-				recommended: recommendedId === 'rest',
-				disabled: false,
-				effectHtml: `在星火旁调息止伤，立即回复 2 点体力（当前 ${hp}/${maxHp}）`,
-				metaLeft: '恢复体力至安全线，稳固后续推进',
-				metaRight: `回复后 ${Math.min(maxHp, hp + 2)}/${maxHp}`,
-			};
+	const restOption =
+		isFullHp || blockHeal
+			? {
+					id: 'rest',
+					name: '整备护盾',
+					icon: ACTION_ICONS.shield,
+					tag: '护甲',
+					recommended: recommendedId === 'rest',
+					disabled: false,
+					effectHtml: blockHeal
+						? `${hasNoCampfireHealAnom ? '永夜异象【熄火荒原】' : '持有【血祭王冠】'}无法休整回血，改为下场战斗开始额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>`
+						: `当前已满血（${hp}/${maxHp}），下场战斗开始额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>`,
+					metaLeft: blockHeal ? '回血已禁用 · 改为战前护甲整备' : '当前满血，休整转为战前护甲整备',
+					metaRight: `体力 ${hp}/${maxHp}`,
+			  }
+			: {
+					id: 'rest',
+					name: '休整',
+					icon: ACTION_ICONS.heal,
+					tag: '回复',
+					recommended: recommendedId === 'rest',
+					disabled: false,
+					effectHtml: `在星火旁调息止伤，立即回复 ${healAmount} 点体力（当前 ${hp}/${maxHp}${ascension >= 15 ? ' · A15 减半' : ''}）`,
+					metaLeft: '恢复体力至安全线，稳固后续推进',
+					metaRight: `回复后 ${Math.min(maxHp, hp + healAmount)}/${maxHp}`,
+			  };
 
 	const refineOption = {
 		id: 'refine',
-		name: '精炼顿悟',
+		name: '战法升阶',
 		icon: ACTION_ICONS.refine,
-		tag: '精炼',
+		tag: '升阶',
 		recommended: recommendedId === 'refine' && canRefine,
 		disabled: !canRefine,
 		effectHtml: canRefine
-			? `选择 1 项 <span class="yyjl-ev-term" data-cf-term="custom_skill" role="button" tabindex="0">永夜战技</span> 由 Lv1 升级为 Lv2（共 ${upgradable.length} 项可升）`
-			: '当前构筑中所有永夜战技均已满级或尚未习得',
-		metaLeft: canRefine ? '点击进入战技精炼列表' : '无可精炼项 · 暂不可用',
-		metaRight: canRefine ? `${upgradable.length} 项 Lv1 可升` : '0 项可升',
+			? `选择 1 项已拥有的 <span class="yyjl-ev-term" data-cf-term="yy_zhanfa" role="button" tabindex="0">永夜战法</span> 升阶至下一阶（共 ${upgradable.length} 项可升阶）`
+			: '当前构筑中暂无可升阶的永夜战法',
+		metaLeft: canRefine ? '点击选择要升阶的永夜战法' : '无可升阶战法 · 暂不可用',
+		metaRight: canRefine ? `${upgradable.length} 项可升阶` : '0 项可升阶',
 	};
 
 	let expandDisabledReason = '';
@@ -233,7 +256,39 @@ export function renderCampfireView(runState, lib, onDone) {
 	};
 
 	const options = [restOption, refineOption, expandOption];
+	if (fallenMember) {
+		const reviveHp = Math.max(1, Math.ceil((fallenMember.maxHp || 4) * 0.5));
+		options.push({
+			id: 'revive',
+			name: '星火复苏',
+			icon: ACTION_ICONS.revive,
+			tag: '复苏',
+			recommended: false,
+			disabled: false,
+			effectHtml: `以星火唤醒力竭队员「${escapeHtml(fallenName)}」，使其恢复作战能力（回复至 ${reviveHp}/${fallenMember.maxHp} 体力）`,
+			metaLeft: '复活后可在地图战前换将或触发濒死接力',
+			metaRight: `回复至 ${reviveHp}/${fallenMember.maxHp}`,
+		});
+	}
+	if (hasCorruption) {
+		const targetDesc =
+			cursedEquipCount > 0
+				? `免费修复被废除的「${getEquipSlotLabel(runState.cursedEquipSlots[0])}」`
+				: '免费驱散 1 层开局持久【影】侵蚀';
+		options.push({
+			id: 'cleanse',
+			name: '净化永夜侵蚀',
+			icon: ACTION_ICONS.cleanse,
+			tag: '净化',
+			recommended: false,
+			disabled: false,
+			effectHtml: `借星火驱散身上的永夜诅咒：${escapeHtml(targetDesc)}`,
+			metaLeft: `当前侵蚀：废除装备栏 ${cursedEquipCount} · 持久影 ${runShadowCount}`,
+			metaRight: '免费净化',
+		});
+	}
 	const availableCount = options.filter(o => !o.disabled).length;
+	const totalCountStr = String(options.length).padStart(2, '0');
 
 	const overlay = document.createElement('div');
 	overlay.className = 'yyjl-overlay yyjl-main-screen yyjl-with-topbar yyjl-event-viewport yyjl-campfire-viewport';
@@ -259,7 +314,7 @@ export function renderCampfireView(runState, lib, onDone) {
 				<div class="yyjl-sidebar-pane" data-role="choice-pane">
 					<div class="yyjl-sidebar-head">
 						<span class="yyjl-sidebar-kicker">营地行动 · ACTIONS</span>
-						<span class="yyjl-sidebar-count">${String(availableCount).padStart(2, '0')} / 03 AVAILABLE</span>
+						<span class="yyjl-sidebar-count">${String(availableCount).padStart(2, '0')} / ${totalCountStr} AVAILABLE</span>
 					</div>
 
 					<div class="yyjl-option-scroll">
@@ -272,17 +327,17 @@ export function renderCampfireView(runState, lib, onDone) {
 					</div>
 				</div>
 
-				<!-- 精炼顿悟内联子选态 -->
-				<div class="yyjl-sidebar-pane is-hidden" data-role="refine-pane" aria-label="选择精炼战技">
+				<!-- 战法升阶内联子选态 -->
+				<div class="yyjl-sidebar-pane is-hidden" data-role="refine-pane" aria-label="选择升阶战法">
 					<div class="yyjl-sidebar-head">
-						<span class="yyjl-sidebar-kicker">精炼顿悟 · REFINE</span>
+						<span class="yyjl-sidebar-kicker">战法升阶 · UPGRADE</span>
 						<button type="button" class="yyjl-sidebar-back" data-act="refine-back">
 							${ARROW_LEFT_SVG}
 							<span>返回行动</span>
 						</button>
 					</div>
 
-					<p class="yyjl-refine-intro">选择 1 项 Lv1 永夜战技进行精炼，立即升阶为 Lv2 并完成本次营地休整。</p>
+					<p class="yyjl-refine-intro">选择 1 项已拥有的永夜战法进行升阶，立即替换为高阶形态并完成本次营地休整。</p>
 
 					<div class="yyjl-option-scroll">
 						<div class="yyjl-option-list" role="list" data-role="refine-list"></div>
@@ -290,7 +345,7 @@ export function renderCampfireView(runState, lib, onDone) {
 
 					<div class="yyjl-sidebar-foot">
 						${SPARK_FOOT_SVG}
-						<span>精炼效果将于后续所有战斗永久生效</span>
+						<span>升阶后的永夜战法将于后续所有战斗永久生效</span>
 					</div>
 				</div>
 
@@ -402,37 +457,35 @@ export function renderCampfireView(runState, lib, onDone) {
 
 	bindCampfireTerms(optionListEl);
 
-	// 渲染精炼子选列表（仅当存在可升战技时）
+	// 渲染战法升阶子选列表（仅当存在可升阶永夜战法时）
 	if (canRefine) {
 		refineListEl.innerHTML = upgradable
 			.map((entry, idx) => {
-				const info = getSkillDisplayInfo(entry.id, entry.level || 1, libRef);
-				const baseName = info?.baseName || info?.name || entry.id;
-				const descLv1 = info?.desc || '';
-				const descLv2 = info?.nextDesc || '';
+				const cur = entry.current;
+				const nxt = entry.next;
 				return `
 					<div
 						class="yyjl-option-item${idx === 0 ? ' is-recommended' : ''}"
 						role="button"
 						tabindex="0"
-						data-skill-id="${escapeHtml(entry.id)}"
+						data-zhanfa-id="${escapeHtml(entry.id)}"
 						data-sfx="buff"
 					>
 						<div class="yyjl-option-top">
 							<span class="yyjl-option-title-wrap">
-								${resolveSkillIconSvg(entry.id)}
-								<span class="yyjl-option-name">${escapeHtml(baseName)}</span>
+								${ACTION_ICONS.refine}
+								<span class="yyjl-option-name">${escapeHtml(cur.name)} → ${escapeHtml(nxt.name)}</span>
 							</span>
-							<span class="yyjl-option-tag">Lv1 → Lv2</span>
+							<span class="yyjl-option-tag">${escapeHtml(cur.rarityLabel)} → ${escapeHtml(nxt.rarityLabel)}</span>
 						</div>
 						<div class="yyjl-refine-compare">
 							<div class="yyjl-refine-row is-before">
-								<span class="yyjl-refine-lv">LV.1</span>
-								<span class="yyjl-refine-desc">${escapeHtml(descLv1)}</span>
+								<span class="yyjl-refine-lv">当前</span>
+								<span class="yyjl-refine-desc">${escapeHtml(cur.desc)}</span>
 							</div>
 							<div class="yyjl-refine-row is-after">
-								<span class="yyjl-refine-lv">LV.2</span>
-								<span class="yyjl-refine-desc">${escapeHtml(descLv2)}</span>
+								<span class="yyjl-refine-lv">升阶</span>
+								<span class="yyjl-refine-desc">${escapeHtml(nxt.desc)}</span>
 							</div>
 						</div>
 					</div>
@@ -440,30 +493,28 @@ export function renderCampfireView(runState, lib, onDone) {
 			})
 			.join('');
 
-		refineListEl.querySelectorAll('[data-skill-id]').forEach(cardEl => {
-			const pickSkill = () => {
+		refineListEl.querySelectorAll('[data-zhanfa-id]').forEach(cardEl => {
+			const pickZhanfa = () => {
 				if (settled) return;
-				const sid = cardEl.dataset.skillId;
-				const ok = upgradeSkillInRun(runState, sid);
-				if (!ok) return;
-				const info = getSkillDisplayInfo(sid, 2, libRef);
-				const baseName = info?.baseName || info?.name || sid;
+				const zfId = cardEl.dataset.zhanfaId;
+				const res = upgradeZhanfaInRun(runState, zfId, libRef);
+				if (!res.ok) return;
 				showSettlement({
-					optionName: `精炼顿悟 · ${baseName}`,
-					resultTag: 'REFINED',
-					narrativeHtml: `你在余烬前闭目推演招式脉络，滞涩之处豁然贯通。<span class="yyjl-ev-term" data-cf-term="custom_skill" role="button" tabindex="0">永夜战技</span>「${escapeHtml(baseName)}」已精炼升阶至 Lv2。`,
+					optionName: `战法升阶 · ${res.newName}`,
+					resultTag: 'UPGRADED',
+					narrativeHtml: `你在星火映照下重演兵势脉络，战法威能节节攀升。<span class="yyjl-ev-term" data-cf-term="yy_zhanfa" role="button" tabindex="0">永夜战法</span>「${escapeHtml(res.oldName)}」已成功升阶为「${escapeHtml(res.newName)}」。`,
 					outcomes: [
-						{ icon: 'refine', label: '精炼战技', value: `${baseName} · Lv1 → Lv2`, tone: 'gain' },
+						{ icon: 'refine', label: '战法升阶', value: `${res.oldName} → ${res.newName}`, tone: 'gain' },
 						{ icon: 'slot', label: '强化效果', value: '永久生效', tone: 'neutral' },
 					],
 				});
 			};
 
-			cardEl.addEventListener('click', pickSkill);
+			cardEl.addEventListener('click', pickZhanfa);
 			cardEl.addEventListener('keydown', e => {
 				if (e.key === 'Enter' || e.key === ' ') {
 					e.preventDefault();
-					pickSkill();
+					pickZhanfa();
 				}
 			});
 		});
@@ -476,22 +527,42 @@ export function renderCampfireView(runState, lib, onDone) {
 			const act = itemEl.dataset.act;
 
 			if (act === 'rest') {
-				if (runState.hp < runState.maxHp) {
+				if (!blockHeal && runState.hp < runState.maxHp) {
 					const beforeHp = Number(runState.hp || 0);
-					runState.hp = Math.min(runState.maxHp, beforeHp + 2);
+					runState.hp = Math.min(runState.maxHp, beforeHp + healAmount);
 					const healed = runState.hp - beforeHp;
+					syncActiveSquadMember(runState);
+					// 存活替补在篝火休整时同步回复 1 点体力
+					let benchRestoredName = null;
+					for (let i = 0; i < (runState.squad || []).length; i++) {
+						if (i === runState.activeSquadIndex) continue;
+						const m = runState.squad[i];
+						if (m && m.alive && m.hp > 0 && m.hp < m.maxHp) {
+							m.hp = Math.min(m.maxHp, m.hp + 1);
+							benchRestoredName = String(libRef?.translate?.[m.charId] || m.charId).replace(/<[^>]+>/g, '');
+						}
+					}
+					const outcomes = [
+						{
+							icon: 'hp',
+							label: '体力回复',
+							value: `+${healed}（当前 ${runState.hp}/${runState.maxHp}）`,
+							tone: 'gain',
+						},
+					];
+					if (benchRestoredName) {
+						outcomes.push({
+							icon: 'hp',
+							label: `替补休整 · ${benchRestoredName}`,
+							value: '+1 体力',
+							tone: 'gain',
+						});
+					}
 					showSettlement({
 						optionName: '休整',
 						resultTag: 'RESTED',
 						narrativeHtml: '火堆劈啪轻响，寒意被一点点逼出四肢。短暂调息后，你的伤势已稳步平复，足以继续深入长夜。',
-						outcomes: [
-							{
-								icon: 'hp',
-								label: '体力回复',
-								value: `+${healed}（当前 ${runState.hp}/${runState.maxHp}）`,
-								tone: 'gain',
-							},
-						],
+						outcomes,
 					});
 				} else {
 					runState.nextBattleHujia = (runState.nextBattleHujia || 0) + 2;
@@ -501,7 +572,56 @@ export function renderCampfireView(runState, lib, onDone) {
 						narrativeHtml: '你在微光下细细检视并扣紧甲片，寒铁映出星火微芒。下一场战斗打响时，你将在开局额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>。',
 						outcomes: [
 							{ icon: 'armor', label: '下战额外护甲', value: '+2', tone: 'gain' },
-							{ icon: 'hp', label: '体力状态', value: `${runState.hp}/${runState.maxHp}（满血）`, tone: 'neutral' },
+							{ icon: 'hp', label: '体力状态', value: `${runState.hp}/${runState.maxHp}`, tone: 'neutral' },
+						],
+					});
+				}
+			} else if (act === 'revive' && fallenMemberIdx >= 0) {
+				const res = reviveSquadMember(runState, fallenMemberIdx, 0.5);
+				if (res.ok) {
+					showSettlement({
+						optionName: `星火复苏 · ${fallenName}`,
+						resultTag: 'REVIVED',
+						narrativeHtml: `微弱星火重新点燃了「${escapeHtml(fallenName)}」的战意，其已脱离力竭状态，随时可在地图换上阵或临危接力。`,
+						outcomes: [
+							{
+								icon: 'hp',
+								label: `复苏队员 · ${fallenName}`,
+								value: `体力 ${res.restoredHp}/${res.member.maxHp}`,
+								tone: 'gain',
+							},
+						],
+					});
+				}
+			} else if (act === 'cleanse') {
+				if ((runState.cursedEquipSlots || []).length > 0) {
+					const repaired = cleanseCursedEquipSlot(runState);
+					showSettlement({
+						optionName: '净化永夜侵蚀',
+						resultTag: 'CLEANSED',
+						narrativeHtml: `星火灼烧着封锁器物的暗影裂痕，你被废除的「${escapeHtml(getEquipSlotLabel(repaired))}」终于恢复如初。`,
+						outcomes: [
+							{
+								icon: 'slot',
+								label: '装备栏修复',
+								value: getEquipSlotLabel(repaired),
+								tone: 'gain',
+							},
+						],
+					});
+				} else if ((runState.startShadowCount || 0) > 0) {
+					cleanseRunShadowCurse(runState, 1);
+					showSettlement({
+						optionName: '净化永夜侵蚀',
+						resultTag: 'CLEANSED',
+						narrativeHtml: '温暖火光驱散了萦绕指尖的暗影，你成功清除了 1 层持久的开局【影】侵蚀。',
+						outcomes: [
+							{
+								icon: 'refine',
+								label: '开局持久【影】',
+								value: `-1（剩余 ${runState.startShadowCount}）`,
+								tone: 'gain',
+							},
 						],
 					});
 				}

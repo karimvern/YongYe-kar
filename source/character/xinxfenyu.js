@@ -1,5 +1,6 @@
 ﻿import { lib, game, ui, get, ai, _status } from '../../../../noname.js';
 import { xinxfengyuCharacter as character } from "./character.js";
+import { chooseToUseFakeCards } from "../js/fakeCardSync.js";
 
 
 
@@ -18489,100 +18490,19 @@ export let info = {
                 return `依次使用任意张手牌`;
             },
             async content(event, trigger, player) {
-                let usecount = player.getRoundHistory("useSkill", evt => evt.skill === "fyrhyafeng").length;
-                const Cards = player.getExpansions("fyrhyafeng");
-                const cards = Cards.filter(card => {
-                    return player.hasUseTarget(card);
+                await chooseToUseFakeCards(player, {
+                    cards: () => player.getExpansions("fyrhyafeng"),
+                    tag: "fyrhbaohe",
+                    prompt: "是否使用一张手牌",
+                    includeHand: true,
+                    loop: true,
+                    addCount: false,
+                    ignoreUsable: true,
+                    validateCard: card => player.getExpansions("fyrhyafeng").includes(card),
+                    beforeUse() {
+                        game.playAudio("../extension/永夜之境/audio/", "fryhbaohe" + get.rand(1, 3) + ".mp3");
+                    },
                 });
-                //while (usecount > 0) {
-                while (cards.length) {
-                    // 每次使用前重新生成假牌
-                    const cardsx = game.createFakeCards(cards);
-                    player.directgains(cardsx, null, "fyrhbaohe");
-                    const result = await player
-                        .chooseToUse({
-                            filterCard(card) {
-                                if (get.itemtype(card) != "card" || (get.position(card) != "h" && get.position(card) != "s")) {
-                                    return false;
-                                }
-                                //return lib.filter.filterCard.apply(this, arguments);
-                                const info = get.info(card);
-                                if (!lib.filter.cardEnabled(card, player, event)) {
-                                    return false;
-                                }
-                                if (info.notarget) {
-                                    return true;
-                                }
-                                let range;
-                                const select = get.copy(info.selectTarget);
-                                if (select == null) {
-                                    if (info.filterTarget == null) {
-                                        return true;
-                                    }
-                                    range = [1, 1];
-                                } else if (typeof select === "number") {
-                                    range = [select, select];
-                                } else if (get.itemtype(select) === "select") {
-                                    range = select;
-                                } else if (typeof select === "function") {
-                                    range = select(card, player);
-                                    if (typeof range === "number") {
-                                        range = [range, range];
-                                    }
-                                }
-                                game.checkMod(card, player, range, "selectTarget", player);
-                                if (!range || range[1] !== -1) {
-                                    return true;
-                                }
-                                const filterTarget = event?.filterTarget || lib.filter.filterTarget;
-                                return game.hasPlayer2((current) => filterTarget(card, player, current), true);
-                            },
-                            //prompt: `是否使用一张手牌（还可使用${usecount}张）`,
-                            prompt: `是否使用一张手牌`,
-                            addCount: false,
-                            chooseonly: true,
-                        })
-                        .forResult();
-                    if (result?.bool && result.cards?.length) {
-                        game.playAudio("../extension/永夜之境/audio/", 'fryhbaohe' + [get.rand(1, 3)] + '.mp3');
-                        let hasSwapped = false;
-                        for (let i = 0; i < result.cards.length; i++) {
-                            const chosenCard = result.cards[i];
-                            // 如果选择的牌是假牌，则替换成真牌
-                            if (chosenCard.hasGaintag && chosenCard.hasGaintag("fyrhbaohe")) {
-                                const realCard = cards.find(c => c.cardid === chosenCard._cardid);
-                                if (realCard) {
-                                    cards.remove(realCard);
-                                    chosenCard.delete();
-                                    hasSwapped = true;
-                                    // 将 result 里的假牌替换成对应的真牌
-                                    result.cards[i] = realCard;
-                                    if (result.card === chosenCard) {
-                                        result.card = realCard;
-                                    } else if (result.card && result.card.cards) {
-                                        const idx = result.card.cards.indexOf(chosenCard);
-                                        if (idx !== -1) result.card.cards[idx] = realCard;
-                                    }
-                                }
-                            }
-                        }
-                        // 清理剩余假牌，防止在useResult过程中被用于响应其他事件
-                        const fakeCards = player.getCards("hs", card => card.hasGaintag("fyrhbaohe"));
-                        if (fakeCards.length) {
-                            game.deleteFakeCards(fakeCards);
-                        }
-                        if (hasSwapped) { ui.updatehl(); }
-                        await player.useResult(result);
-                        usecount--;
-                    } else {
-                        // 玩家未选择使用，清理假牌后退出
-                        const fakeCards = player.getCards("hs", card => card.hasGaintag("fyrhbaohe"));
-                        if (fakeCards.length) {
-                            game.deleteFakeCards(fakeCards);
-                        }
-                        break;
-                    }
-                }
             },
             ai: {
                 combo: 'fyrhyafeng',

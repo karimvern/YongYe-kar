@@ -60,7 +60,7 @@ const state = {
 };
 
 let initTimer = null;
-let boundContainer = null;
+let boundTarget = null;
 
 const raf = fn => new Promise(r => requestAnimationFrame(() => r(fn())));
 const getPoint = e => (hasPointer ? e : (e.touches?.[0] ?? e.changedTouches?.[0] ?? e));
@@ -392,10 +392,13 @@ const cleanup = (skipLayout = false) => {
 };
 
 /**
- * 拖拽开始处理（捕获阶段挂在 handcards1Container，兼容换人及接管十周年UI）
+ * 拖拽开始处理（捕获阶段委托在 document，按实时 ui.handcards1Container 过滤，
+ * 兼容无名杀换人、十周年UI接管及永夜将临无刷新切战重建手牌容器）
  * @param {Event} e
  */
 const onStart = e => {
+	const handContainer = ui?.handcards1Container;
+	if (!handContainer || !handContainer.contains(e.target)) return;
 	suppressDecadeUICardDrag();
 	if (!isCardDragSortEnabled()) return;
 	if (isMultiCardSelecting()) return;
@@ -449,7 +452,7 @@ const onStart = e => {
  */
 const onMove = async e => {
 	const card = state.sourceNode;
-	if (!card) return;
+	if (!card || !card.isConnected) return cleanup(true);
 	if (isScrollable()) return cleanup();
 
 	const { clientX, clientY } = getPoint(e);
@@ -634,7 +637,7 @@ const onEnd = e => {
 };
 
 /**
- * 绑定监听到手牌容器
+ * 绑定监听（捕获阶段委托在 document，避免无刷新模式重建 ui.handcards1Container 后监听失效）
  */
 const bindContainer = () => {
 	if (initTimer) {
@@ -643,17 +646,13 @@ const bindContainer = () => {
 	}
 	suppressDecadeUICardDrag();
 
-	const container = ui?.handcards1Container;
-	if (!container) {
-		initTimer = setTimeout(bindContainer, 500);
-		return;
+	if (boundTarget === document) return;
+	if (boundTarget) {
+		boundTarget.removeEventListener(evts[0], onStart, true);
 	}
-	if (boundContainer && boundContainer !== container) {
-		boundContainer.removeEventListener(evts[0], onStart, true);
-	}
-	container.removeEventListener(evts[0], onStart, true);
-	container.addEventListener(evts[0], onStart, { passive: false, capture: true });
-	boundContainer = container;
+	document.removeEventListener(evts[0], onStart, true);
+	document.addEventListener(evts[0], onStart, { passive: false, capture: true });
+	boundTarget = document;
 };
 
 /**
@@ -677,11 +676,11 @@ export function applyCardDragSort(enabled) {
 	if (!enabled) {
 		destroyCardDragSort();
 		// 保持捕获阶段拦截器以防原版十周年UI延迟挂载后绕过开关
-		if (window.decadeUI?.destroyCardDragSwap && ui?.handcards1Container) {
+		if (window.decadeUI?.destroyCardDragSwap) {
 			bindContainer();
-		} else if (boundContainer) {
-			boundContainer.removeEventListener(evts[0], onStart, true);
-			boundContainer = null;
+		} else if (boundTarget) {
+			boundTarget.removeEventListener(evts[0], onStart, true);
+			boundTarget = null;
 		}
 		return;
 	}

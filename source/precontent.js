@@ -3,12 +3,14 @@ import { voices } from './voices.js';
 import { poptip } from './poptip.js';
 import { characterIntro } from './characterIntro.js';
 import { } from "./js/globalskill.js";
+import { chooseToUseFakeCards } from "./js/fakeCardSync.js";
 import "./js/effects.js";
 //import "./js/xinianfx.js";
 import { initExtraContent } from './js/index.js';
 //MVP结算（默认关闭，开关在扩展设置里）；副作用导入：注册样式与lib.onover钩子
 import './mvp/mvp.js';
 import { installBackgroundWatcher } from './background.js';
+import { initYongyeZhanfa } from './zhanfa/index.js';
 
 export let charPack = {
     xinx1: {
@@ -38,6 +40,9 @@ export async function precontent(config, pack) {
 
     // 让开始界面也能应用扩展设置里选中的游戏背景
     installBackgroundWatcher();
+
+    // 初始化独立「永夜战法」系统（扩展级全局 lib.yyZhanfa，与本体 lib.zhanfa 完全隔离）
+    initYongyeZhanfa(lib, game, ui, get, ai, _status);
 
     await initExtraContent(config, pack);
 
@@ -774,6 +779,10 @@ export async function precontent(config, pack) {
             next.num = (typeof num === "number") ? num : 1;
             next.setContent("addxGouyu");
             return next;
+        },
+        //将候选真牌复制为手牌区假牌，通过原生 chooseToUse 选牌并使用真牌（详见 source/js/fakeCardSync.js）
+        xinxChooseToUseFakeCards(options) {
+            return chooseToUseFakeCards(this, options);
         },
     });
     Object.assign(lib.element.content, {

@@ -398,17 +398,25 @@ export default {
 		},
 	},
 	yyjl_gacha_pool_scope: {
-		name: '《永夜将临》抽卡卡池范围',
+		name: '《永夜将临》抽卡基础底池范围',
 		init: 'inherit',
 		item: {
 			inherit: '继承当前游戏将池（同身份/对决，默认）',
 			yongye_only: '仅永夜之境武将',
 			all: '全部已载入武将',
-			custom: '自定义勾选将包',
+			custom: '自定义勾选将包（需开启下方开关）',
 		},
-		intro: '控制《永夜将临》抽卡模式五连跃迁的可抽取将池范围（默认与当前人机/身份对决将池保持一致，也可在抽卡大厅右上角直接修改）。',
+		intro: '控制《永夜将临》抽卡模式的基础底池范围（与 UP 定轨将包解耦并同步生效；常规底池不足 30 将时自动补入永夜四包）。若未开启下方「允许自定义勾选抽卡将包」开关，选自定义将自动回退为当前游戏将池。',
 		onclick(item) {
 			game.saveConfig('extension_永夜之境_yyjl_gacha_pool_scope', item);
+		},
+	},
+	yyjl_gacha_enable_custom_pool: {
+		name: '《永夜将临》自定义勾选抽卡将包',
+		init: false,
+		intro: '默认关闭（推荐使用 3 档底池 + UP 定轨将包）。开启后，抽卡界面「底池设置」将恢复原版第 4 档「自定义勾选将包」自由模式，且该自由模式下不触发 30 将底池保护。',
+		onclick(item) {
+			game.saveConfig('extension_永夜之境_yyjl_gacha_enable_custom_pool', Boolean(item));
 		},
 	},
 	yyjl_enemy_pool_scope: {

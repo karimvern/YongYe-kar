@@ -19,7 +19,10 @@ import {
 	loadSelectedAscension,
 	saveSelectedAscension,
 	getAscensionEffectsSummary,
+	getCharacterMasteryTier,
 } from '../core/runState.js';
+import { CHARACTER_BOUNTY_TIERS, SINGLE_PULL_COST } from '../data/gachaConfig.js';
+import { YYJL_ANOMALY_LIST, computeAnomalyStars } from '../data/anomalies.js';
 import {
 	getFreeChooseCharacterPool,
 	getRandomCharacterPool,
@@ -72,6 +75,11 @@ const AUDIO_ICON_SVG = `<svg class="yyjl-skill-audio-icon" viewBox="0 0 24 24" f
 
 const STAR_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
 	<polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.9 12 17.8 6.2 20.9 7.3 14.4 2.6 9.8 9.1 8.9 12 3" />
+</svg>`;
+
+const CROWN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+	<path d="M4 17.5L6.5 8.5l5.5 4.2 5.5-4.2 2.5 9H4z" />
+	<line x1="5" y1="20" x2="19" y2="20" />
 </svg>`;
 
 function getCharacterCapt(id) {
@@ -427,6 +435,8 @@ export function renderExpeditionSetupView({
 		batchSelected: new Set(),
 		packMenuOpen: false,
 		ascMenuOpen: false,
+		anomMenuOpen: false,
+		selectedAnomalies: new Set(),
 	};
 
 	let groups = [];
@@ -488,6 +498,15 @@ export function renderExpeditionSetupView({
 
 				<div class="yyjl-header-right">
 					${gachaMode ? '<span class="yyjl-header-mode-tag">抽卡模式</span>' : ''}
+					<div class="yyjl-asc-dropdown yyjl-anom-dropdown" data-role="anom-dropdown">
+						<button type="button" class="yyjl-asc-trigger" data-role="anom-trigger" aria-haspopup="listbox" aria-expanded="false">
+							<span data-role="anom-label">永夜异象 · 0★</span>
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
+								<path d="M6 9l6 6 6-6" />
+							</svg>
+						</button>
+						<div class="yyjl-asc-menu yyjl-anom-menu is-hidden" data-role="anom-menu" role="listbox"></div>
+					</div>
 					${
 						maxAsc > 0
 							? `
@@ -542,7 +561,7 @@ export function renderExpeditionSetupView({
 							<div class="yyjl-detail-section">
 								<div class="yyjl-section-head">
 									<span class="yyjl-section-label">命途核心技</span>
-									<span class="yyjl-section-hint">可于篝火精炼至 Lv2</span>
+									<span class="yyjl-section-hint">初始即为满级</span>
 								</div>
 								<div class="yyjl-entry-title" data-role="detail-skill-name"></div>
 								<p class="yyjl-entry-desc" data-role="detail-skill-desc"></p>
@@ -683,6 +702,7 @@ export function renderExpeditionSetupView({
 											<span class="yyjl-inspect-stat-value" data-role="inspect-shield"></span>
 										</span>
 									</div>
+									<div class="yyjl-inspect-bounty-bar" data-role="inspect-bounty-bar"></div>
 								</div>
 							</div>
 
@@ -760,6 +780,10 @@ export function renderExpeditionSetupView({
 		ascTrigger: q('[data-role="asc-trigger"]'),
 		ascLabel: q('[data-role="asc-label"]'),
 		ascMenu: q('[data-role="asc-menu"]'),
+		anomDropdown: q('[data-role="anom-dropdown"]'),
+		anomTrigger: q('[data-role="anom-trigger"]'),
+		anomLabel: q('[data-role="anom-label"]'),
+		anomMenu: q('[data-role="anom-menu"]'),
 		pathList: q('[data-role="path-list"]'),
 		detailCode: q('[data-role="detail-code"]'),
 		detailName: q('[data-role="detail-name"]'),
@@ -803,6 +827,7 @@ export function renderExpeditionSetupView({
 		inspectFavBtn: q('[data-act="toggle-fav"]'),
 		inspectHp: q('[data-role="inspect-hp"]'),
 		inspectShield: q('[data-role="inspect-shield"]'),
+		inspectBountyBar: q('[data-role="inspect-bounty-bar"]'),
 		inspectSkillsLabel: q('[data-role="inspect-skills-label"]'),
 		openNativeDetailBtn: q('[data-act="open-native-detail"]'),
 		inspectSkillsScroll: q('[data-role="inspect-skills-scroll"]'),
@@ -846,6 +871,12 @@ export function renderExpeditionSetupView({
 			const recentList = getRecentCharacterList(lib, activeSet);
 			const recentOrder = new Map(recentList.map((id, idx) => [id, idx]));
 			list = list.filter(id => recentOrder.has(id)).sort((a, b) => recentOrder.get(a) - recentOrder.get(b));
+		} else if (state.category === 'uncleared') {
+			const recs = metaProfile?.characterRecords || {};
+			list = list.filter(id => (recs[id]?.wins || 0) <= 0);
+		} else if (state.category === 'cleared') {
+			const recs = metaProfile?.characterRecords || {};
+			list = list.filter(id => (recs[id]?.wins || 0) > 0);
 		}
 
 		if (state.group) {
@@ -919,6 +950,36 @@ export function renderExpeditionSetupView({
 		}).join('');
 	};
 
+	const renderAnomDropdown = () => {
+		if (!els.anomDropdown || !els.anomMenu) return;
+		const info = computeAnomalyStars(Array.from(state.selectedAnomalies));
+		const activeCount = info.ids.length;
+		els.anomLabel.textContent =
+			activeCount > 0
+				? info.hasFunModifier
+					? `永夜异象 · ${activeCount}项(娱乐)`
+					: `永夜异象 · ${info.totalStars}★`
+				: '永夜异象 · 0★';
+		els.anomTrigger.classList.toggle('is-elevated', activeCount > 0);
+		els.anomMenu.innerHTML =
+			`<div class="yyjl-anom-menu-head">
+				<span>自选规则词条（可多选叠加）</span>
+				${activeCount > 0 ? '<button type="button" class="yyjl-anom-clear-btn" data-act="clear-anoms">清空</button>' : ''}
+			</div>` +
+			YYJL_ANOMALY_LIST.map(a => {
+				const picked = state.selectedAnomalies.has(a.id);
+				return `
+					<button type="button" class="yyjl-anom-option${picked ? ' is-active' : ''}${a.category === 'fun' ? ' is-fun' : ''}" data-anom-id="${escapeHtml(a.id)}" role="option" aria-selected="${picked}">
+						<div class="yyjl-anom-opt-top">
+							<span class="yyjl-anom-opt-name">${escapeHtml(a.name)}</span>
+							<span class="yyjl-anom-opt-tag">${escapeHtml(a.shortTag)}</span>
+						</div>
+						<p class="yyjl-anom-opt-desc">${escapeHtml(a.desc)}</p>
+					</button>
+				`;
+			}).join('');
+	};
+
 	const closeAllDropdowns = () => {
 		if (state.packMenuOpen) {
 			state.packMenuOpen = false;
@@ -931,6 +992,12 @@ export function renderExpeditionSetupView({
 			els.ascDropdown?.classList.remove('is-open');
 			els.ascMenu?.classList.add('is-hidden');
 			els.ascTrigger?.setAttribute('aria-expanded', 'false');
+		}
+		if (state.anomMenuOpen) {
+			state.anomMenuOpen = false;
+			els.anomDropdown?.classList.remove('is-open');
+			els.anomMenu?.classList.add('is-hidden');
+			els.anomTrigger?.setAttribute('aria-expanded', 'false');
 		}
 	};
 
@@ -1001,10 +1068,9 @@ export function renderExpeditionSetupView({
 		`;
 
 		els.detailSkillName.textContent = coreSkill?.name || '-';
-		els.detailSkillDesc.innerHTML = formatRichPlainText(coreSkill?.descLv1 || '');
-		els.detailSkillUpgrade.innerHTML = coreSkill?.descLv2
-			? `<span>Lv2</span>${formatRichPlainText(coreSkill.descLv2)}`
-			: '';
+		els.detailSkillDesc.innerHTML = formatRichPlainText(coreSkill?.desc || '');
+		els.detailSkillUpgrade.innerHTML = '';
+		els.detailSkillUpgrade.style.display = 'none';
 
 		els.detailRelicName.textContent = starterRelic?.name || '-';
 		els.detailRelicDesc.innerHTML = formatRichPlainText(starterRelic?.desc || '');
@@ -1068,7 +1134,12 @@ export function renderExpeditionSetupView({
 				`<button type="button" class="yyjl-filter-chip${state.category === 'free' ? ' is-active' : ''}" data-cat="free"><span>本周限免</span><span class="yyjl-chip-num">${freeCount}</span></button>`
 			);
 		}
+		const recs = metaProfile?.characterRecords || {};
+		const unclearedCount = avail.filter(id => (recs[id]?.wins || 0) <= 0).length;
+		const clearedCount = avail.length - unclearedCount;
 		parts.push(
+			`<button type="button" class="yyjl-filter-chip${state.category === 'uncleared' ? ' is-active' : ''}" data-cat="uncleared"><span>未首通</span><span class="yyjl-chip-num">${unclearedCount}</span></button>`,
+			`<button type="button" class="yyjl-filter-chip${state.category === 'cleared' ? ' is-active' : ''}" data-cat="cleared"><span>已通关</span><span class="yyjl-chip-num">${clearedCount}</span></button>`,
 			`<button type="button" class="yyjl-filter-chip${state.category === 'fav' ? ' is-active' : ''}" data-cat="fav">收藏</button>`,
 			`<button type="button" class="yyjl-filter-chip${state.category === 'recent' ? ' is-active' : ''}" data-cat="recent">最近</button>`,
 			'<span class="yyjl-filter-vsep" aria-hidden="true"></span>'
@@ -1137,11 +1208,22 @@ export function renderExpeditionSetupView({
 			'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>';
 		slot.appendChild(batchCheck);
 
-		if (isFree || isFav) {
+		const charRec = metaProfile?.characterRecords?.[id] || null;
+		const masteryTier = getCharacterMasteryTier(charRec);
+		const bestAsc = masteryTier > 0 ? Math.max(0, Number(charRec?.bestAscension) || 0) : -1;
+
+		if (isFree || isFav || masteryTier > 0) {
 			const badges = document.createElement('span');
 			badges.className = 'yyjl-char-slot-badges';
 			badges.setAttribute('aria-hidden', 'true');
+			const masteryHtml =
+				masteryTier >= 4
+					? `<span class="yyjl-char-mastery-tag is-crown">${CROWN_SVG}<span>A20</span></span>`
+					: masteryTier > 0
+						? `<span class="yyjl-char-mastery-tag"><span>${'★'.repeat(masteryTier)}</span><span>A${bestAsc}</span></span>`
+						: '';
 			badges.innerHTML = `
+				${masteryHtml}
 				${isFree ? '<span class="yyjl-char-free-tag">限免</span>' : ''}
 				${
 					isFav
@@ -1330,6 +1412,21 @@ export function renderExpeditionSetupView({
 			els.inspectShield.textContent = String(totalShield);
 		}
 
+		// 渲染单将 4 档远征印记与首通/高进阶赏金进度
+		if (els.inspectBountyBar) {
+			const rec = metaProfile?.characterRecords?.[charId] || null;
+			const bestAsc = rec && (rec.wins || 0) > 0 ? Math.max(0, Number(rec.bestAscension) || 0) : -1;
+			const claimedSet = new Set(Array.isArray(rec?.claimedTiers) ? rec.claimedTiers : []);
+			els.inspectBountyBar.innerHTML = CHARACTER_BOUNTY_TIERS.map(tier => {
+				const done = bestAsc >= tier.minAsc || claimedSet.has(tier.id);
+				const rewardTip = gachaMode
+					? `${tier.label}（通关 A${tier.minAsc}+）：+${tier.pulls * SINGLE_PULL_COST} 晶钻${done ? ' · 已达成' : ''}`
+					: `${tier.label}（通关 A${tier.minAsc}+）${done ? ' · 已点亮' : ''}`;
+				const shortText = tier.id === 'clear' ? '首通' : `A${tier.minAsc}`;
+				return `<span class="yyjl-bounty-pill${done ? ' is-done' : ''}" title="${escapeHtml(rewardTip)}">${shortText}</span>`;
+			}).join('');
+		}
+
 		// 剔除按钮文案：抽卡模式且为已拥有武将时显示“删除武将”，否则显示“剔除武将”
 		const isGachaOwned = Boolean(gachaMode && ownedSet && ownedSet.has(charId));
 		els.excludeBtnLabel.textContent = isGachaOwned ? '删除武将' : '剔除武将';
@@ -1398,12 +1495,7 @@ export function renderExpeditionSetupView({
 								<h3 class="yyjl-direct-skill-name">${escapeHtml(coreSkill.name)}</h3>
 								<span class="yyjl-direct-skill-kind is-accent">命途核心技</span>
 							</div>
-							<p class="yyjl-direct-skill-desc">${formatRichPlainText(coreSkill.descLv1)}</p>
-							${
-								coreSkill.descLv2
-									? `<p class="yyjl-direct-skill-upgrade"><span>Lv2</span>${formatRichPlainText(coreSkill.descLv2)}</p>`
-									: ''
-							}
+							<p class="yyjl-direct-skill-desc">${formatRichPlainText(coreSkill.desc || '')}</p>
 						</article>
 					`
 					: ''
@@ -1705,6 +1797,36 @@ export function renderExpeditionSetupView({
 			onExitMode?.();
 		}
 	});
+
+	// 永夜异象多选下拉
+	if (els.anomTrigger && els.anomMenu) {
+		els.anomTrigger.addEventListener('click', e => {
+			e.stopPropagation();
+			const nextOpen = !state.anomMenuOpen;
+			closeAllDropdowns();
+			state.anomMenuOpen = nextOpen;
+			els.anomDropdown.classList.toggle('is-open', nextOpen);
+			els.anomMenu.classList.toggle('is-hidden', !nextOpen);
+			els.anomTrigger.setAttribute('aria-expanded', String(nextOpen));
+		});
+		els.anomMenu.addEventListener('click', e => {
+			e.stopPropagation();
+			if (e.target.closest('[data-act="clear-anoms"]')) {
+				state.selectedAnomalies.clear();
+				renderAnomDropdown();
+				return;
+			}
+			const opt = e.target.closest('[data-anom-id]');
+			if (!opt) return;
+			const aid = opt.dataset.anomId;
+			if (state.selectedAnomalies.has(aid)) {
+				state.selectedAnomalies.delete(aid);
+			} else {
+				state.selectedAnomalies.add(aid);
+			}
+			renderAnomDropdown();
+		});
+	}
 
 	// 进阶难度下拉
 	if (els.ascTrigger && els.ascMenu) {
@@ -2010,11 +2132,13 @@ export function renderExpeditionSetupView({
 			character: charId,
 			pathId: state.selectedPathId,
 			ascension: state.selectedAscension,
+			anomalies: Array.from(state.selectedAnomalies),
 		});
 	});
 
 	// 初始渲染
 	renderAscDropdown();
+	renderAnomDropdown();
 	renderStepState();
 	renderStep1();
 

@@ -1480,23 +1480,29 @@ export let info = {
 					const result = await player.chooseToDiscard(num, "he", true).forResult();
 					if (result.bool && result.cards?.length) {
 						const cards = result.cards;
-						if (cards.length) {
-							while (cards.some(card => player.hasUseTarget(card))) {
-								const result = await player.chooseCardButton(`铩雪：是否使用其中一张牌`, cards)
+						while (cards.some(card => player.hasUseTarget(card))) {
+							const usable = cards.filter(card => player.hasUseTarget(card));
+							let card;
+							if (usable.length === 1) {
+								card = usable[0];
+							} else {
+								const truth = await player.chooseCardButton(`铩雪：是否使用其中一张牌`, cards)
 									.set('filterButton', button => {
 										return get.player().hasUseTarget(button.link);
 									}).set('ai', button => {
 										return get.player().getUseValue(button.link);
 									}).forResult();
-								if (result?.bool && result.links?.length > 0) {
-									const card = result.links[0];
-									cards.remove(card);
-									player.$gain2(card, false);
-									await game.delayx();
-									await player.chooseUseTarget(card, true, false);
-								} else {
+								if (!truth?.bool || !truth.links?.length) {
 									break;
 								}
+								card = truth.links[0];
+							}
+							cards.remove(card);
+							player.$gain2(card, false);
+							await game.delayx();
+							const useResult = await player.chooseUseTarget(card, `铩雪：是否使用${get.translation(card)}`, false, false).forResult();
+							if (!useResult?.bool) {
+								break;
 							}
 						}
 					}

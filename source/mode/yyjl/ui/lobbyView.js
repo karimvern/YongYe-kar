@@ -29,6 +29,13 @@ import {
 	escapeHtml,
 } from './glossary.js';
 import {
+	getClaimableAchievementStats,
+	computeCompendiumSummary,
+} from '../data/achievements.js';
+import { getDailyTrialConfig } from '../core/trialEngine.js';
+import { openTrialModal } from './trialModal.js';
+import { openCompendiumModal } from './compendiumModal.js';
+import {
 	YyjlSfx,
 	isYyjlUiSfxSelfEnabled,
 	setYyjlUiSfxEnabled,
@@ -111,6 +118,7 @@ export function renderEntryLobbyView({
 	onOpenGacha = null,
 	onContinue = null,
 	onOpenPrep = null,
+	onStartNew = null,
 	onExitMode = null,
 }) {
 	hideYyjlPopover();
@@ -149,6 +157,10 @@ export function renderEntryLobbyView({
 	const relicPct = Math.min(100, Math.round((seenRelics / totalRelics) * 100));
 	const totalRuns = Math.max(0, Number(metaProfile?.totalRuns) || 0);
 	const totalWins = Math.max(0, Number(metaProfile?.totalWins) || 0);
+	const compSummary = computeCompendiumSummary(metaProfile);
+	const claimableAch = getClaimableAchievementStats(metaProfile);
+	const dailyTrialPreview = getDailyTrialConfig(lib);
+	const dailyCleared = Boolean(metaProfile?.trialRecords?.daily?.[dailyTrialPreview.key]?.cleared);
 
 	// 标题副信息（严格单行）
 	const titleSubHtml = gachaMode
@@ -171,7 +183,7 @@ export function renderEntryLobbyView({
 					<span class="yyjl-nav-label">星轨祈愿</span>
 				</span>
 				<span class="yyjl-nav-meta">
-					<span>${diamondCount.toLocaleString('en-US')}</span>
+					<span data-role="lobby-diamonds">${diamondCount.toLocaleString('en-US')}</span>
 					${canFivePull ? '<span class="yyjl-nav-meta-accent">可五连</span>' : ''}
 				</span>
 			</button>
@@ -242,9 +254,24 @@ export function renderEntryLobbyView({
 									<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4z" />
 									<path d="M5 20a3 3 0 0 1 3-3h11" />
 								</svg>
-								<span class="yyjl-nav-label">永夜图鉴</span>
+								<span class="yyjl-nav-label">图鉴与成就</span>
 							</span>
-							<span class="yyjl-nav-meta">词条与遗物</span>
+							<span class="yyjl-nav-meta">
+								<span>${compSummary.percent}%</span>
+								${gachaMode && claimableAch.count > 0 ? `<span class="yyjl-nav-meta-accent" data-role="lobby-ach-dot">可领 ${claimableAch.count}</span>` : ''}
+							</span>
+						</button>
+						<button type="button" class="yyjl-nav-btn" data-act="open-trial">
+							<span class="yyjl-nav-left">
+								<svg class="yyjl-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+									<circle cx="12" cy="12" r="8" />
+									<polygon points="12 7 14 12 12 17 10 12" />
+								</svg>
+								<span class="yyjl-nav-label">星穹试炼</span>
+							</span>
+							<span class="yyjl-nav-meta">
+								<span>${dailyCleared ? '今日已通' : `A${dailyTrialPreview.ascension} · ${dailyTrialPreview.anomalyStars}★`}</span>
+							</span>
 						</button>
 						${navGachaHtml}
 					</nav>
@@ -1002,10 +1029,31 @@ export function renderEntryLobbyView({
 	glossaryBtn?.addEventListener('click', () => {
 		glossaryBtn.classList.add('is-active');
 		const clearActive = () => glossaryBtn.classList.remove('is-active');
-		openGlossaryModal({
+		openCompendiumModal({
 			lib,
+			gachaMode,
 			ownedRelics: savedRun?.relics || [],
+			onDiamondsChanged: newBalance => {
+				const dEl = overlay.querySelector('[data-role="lobby-diamonds"]');
+				if (dEl && typeof newBalance === 'number') {
+					dEl.textContent = newBalance.toLocaleString('en-US');
+				}
+				const achDot = overlay.querySelector('[data-role="lobby-ach-dot"]');
+				if (achDot) achDot.remove();
+			},
 			onClose: clearActive,
+		});
+	});
+
+	overlay.querySelector('[data-act="open-trial"]')?.addEventListener('click', () => {
+		openTrialModal({
+			lib,
+			metaProfile,
+			gachaMode,
+			onStartTrial: cfg => {
+				cleanupAndRemove();
+				onStartNew?.(cfg);
+			},
 		});
 	});
 

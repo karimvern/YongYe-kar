@@ -2236,6 +2236,7 @@ export const xinxhuaijiuCharacter = {
         img: "image/character/yj_sb_guojia.jpg",
         trashBin: ["character:yj_sb_guojia", 'legend'],
         skills: ["xinxhjxianmou", "xinxhjlunshi"],
+        tempname: ["yj_sb_guojia"],
         dieAudios: ["yj_sb_guojia"],
     },
     xinxhj_dc_xiahouxuan: {

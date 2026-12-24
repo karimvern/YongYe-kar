@@ -541,7 +541,7 @@ export function showRunEndView(
 	victory,
 	metaProfile,
 	onBackToLobby,
-	{ gachaReward = null, onOpenGacha = null } = {}
+	{ lib = null, gachaReward = null, bountySummary = null, trialSummary = null, onOpenGacha = null } = {}
 ) {
 	hideYyjlPopover();
 	hideMinimalTooltip(true);
@@ -553,6 +553,7 @@ export function showRunEndView(
 	const showGachaBtn = Boolean(isGachaVictory && typeof onOpenGacha === 'function');
 
 	const boonCount =
+		(runState.zhanfas || []).length +
 		Object.values(runState.boons || {}).reduce((sum, n) => sum + (Number(n) || 0), 0) +
 		Object.keys(runState.startEquips || {}).length;
 
@@ -600,11 +601,59 @@ export function showRunEndView(
 		</div>`
 		: '';
 
+	const bountyRows = Array.isArray(bountySummary?.unlockedBounties) ? bountySummary.unlockedBounties : [];
+	const bountyHtml =
+		isVictory && bountyRows.length > 0
+			? `<div class="yyjl-settlement-bounty">
+				<div class="yyjl-settlement-bounty-head">
+					<span>武将首通 / 高进阶赏金达成</span>
+					<span>${
+						runState.gachaMode
+							? `+${formatSettlementNum(bountySummary.totalDiamonds)} 晶钻`
+							: '印记已点亮'
+					}</span>
+				</div>
+				<div class="yyjl-settlement-bounty-list">
+					${bountyRows
+						.map(entry => {
+							const cName = stripTreasureText(lib?.translate?.[entry.charId] || entry.charId);
+							const tierNames = (entry.tiers || []).map(t => t.label).join(' · ');
+							const valText = runState.gachaMode
+								? `+${formatSettlementNum(entry.diamonds)} 钻`
+								: `★×${Math.max(...(entry.tiers || []).map(t => t.stars || 1))}`;
+							return `<div class="yyjl-settlement-bounty-row">
+								<span>${escapeHtml(cName)} <span class="yyjl-settlement-bounty-tiers">(${escapeHtml(tierNames)})</span></span>
+								<span class="yyjl-settlement-bounty-val">${escapeHtml(valText)}</span>
+							</div>`;
+						})
+						.join('')}
+				</div>
+			</div>`
+			: '';
+
+	const trialHtml =
+		trialSummary && trialSummary.score > 0
+			? `<div class="yyjl-settlement-bounty">
+				<div class="yyjl-settlement-bounty-head">
+					<span>${escapeHtml(trialSummary.title || '星穹试炼评分')}</span>
+					<span>${formatSettlementNum(trialSummary.score)} 分${trialSummary.isNewBest ? ' · 新纪录' : ''}</span>
+				</div>
+				${
+					trialSummary.rewardedDiamonds > 0
+						? `<div class="yyjl-settlement-bounty-row">
+							<span>周期首通试炼晶钻已入账</span>
+							<span class="yyjl-settlement-bounty-val">+${formatSettlementNum(trialSummary.rewardedDiamonds)} 钻</span>
+						</div>`
+						: ''
+				}
+			</div>`
+			: '';
+
 	const stats = [
 		{ label: '胜场', value: formatSettlementNum(runState.stats?.battlesWon) },
 		{ label: '精英', value: formatSettlementNum(runState.stats?.elitesWon) },
 		{ label: '装配技能', value: formatSettlementNum((runState.skills || []).length) },
-		{ label: '强化词条', value: formatSettlementNum(boonCount) },
+		{ label: '战法与强化', value: formatSettlementNum(boonCount) },
 		{ label: '遗物', value: formatSettlementNum((runState.relics || []).length) },
 		{ label: '累计输出', value: formatSettlementNum(runState.stats?.damageDealt) },
 	];
@@ -657,6 +706,8 @@ export function showRunEndView(
 				<p class="yyjl-settlement-subtitle">${subtitle}</p>
 				<span class="${ruleClass}" aria-hidden="true"></span>
 				${rewardHtml}
+				${bountyHtml}
+				${trialHtml}
 				<div class="yyjl-settlement-stats">${statsHtml}</div>
 				<div class="yyjl-treasure-actions yyjl-settlement-actions">${actionsHtml}</div>
 			</div>

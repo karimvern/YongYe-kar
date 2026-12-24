@@ -224,6 +224,63 @@
 	background-color: var(--yyjl-surface-active);
 }
 
+/* 右上角按钮组：只读地图入口 + 关闭（同一行、同高、同为 1px 细描边幽灵按钮） */
+.yyjl-v3-modal-backdrop .yyjl-modal-header-actions {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn {
+	height: 30px;
+	padding: 0 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn svg {
+	width: 13px;
+	height: 13px;
+	color: var(--yyjl-text-muted);
+	flex-shrink: 0;
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn-floor {
+	font-family: var(--yyjl-font-num);
+	color: var(--yyjl-text-muted);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn:hover svg,
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn:hover .yyjl-modal-map-btn-floor {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-modal-map-btn:active {
+	background-color: var(--yyjl-surface-active);
+}
+
 /* 弹窗内部可滚动内容区（细窄低存在感纵向滚动） */
 .yyjl-v3-modal-backdrop .yyjl-modal-body {
 	flex: 1;
@@ -1405,4 +1462,875 @@
 	.yyjl-v3-modal-backdrop .yyjl-treasure-actions {
 		flex-wrap: wrap;
 	}
+}
+
+/* ==========================================================================
+   七、v3 P1 第一幕星穹征召（随机 3 选 1 替补 / 孤勇独行）
+   ========================================================================== */
+.yyjl-recruit-viewport {
+	background-color: var(--yyjl-bg-base);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 64px var(--yyjl-safe-x) 32px;
+	overflow: hidden;
+}
+
+.yyjl-recruit-stage {
+	width: 100%;
+	max-width: 1120px;
+	max-height: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.yyjl-recruit-header {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 8px;
+}
+
+.yyjl-recruit-eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: var(--yyjl-font-num);
+	font-size: 11px;
+	letter-spacing: 0.16em;
+	color: var(--yyjl-accent);
+}
+
+.yyjl-recruit-eyebrow svg {
+	width: 15px;
+	height: 15px;
+}
+
+.yyjl-recruit-title {
+	margin: 0;
+	font-family: var(--yyjl-font-display);
+	font-size: clamp(24px, 2.3vw, 32px);
+	font-weight: 500;
+	letter-spacing: 0.1em;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-recruit-lead {
+	margin: 0;
+	max-width: 740px;
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.65;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-recruit-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	min-height: 0;
+}
+
+.yyjl-recruit-card {
+	display: flex;
+	flex-direction: column;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	padding: 16px;
+	gap: 14px;
+	cursor: pointer;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-recruit-card:hover {
+	border: var(--yyjl-border-strong);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-recruit-card.is-selected {
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-recruit-card-top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-bottom: 12px;
+	border-bottom: var(--yyjl-border-hairline);
+}
+
+.yyjl-recruit-portrait {
+	width: 56px;
+	height: 68px;
+	flex-shrink: 0;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	overflow: hidden;
+	background-color: var(--yyjl-bg-elevated);
+}
+
+.yyjl-recruit-portrait-bg {
+	width: 100%;
+	height: 100%;
+	background-size: cover;
+	background-position: center top;
+}
+
+.yyjl-recruit-identity {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.yyjl-recruit-name-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.yyjl-recruit-name {
+	margin: 0;
+	font-size: var(--yyjl-fs-md);
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.yyjl-recruit-group {
+	padding: 1px 6px;
+	font-size: 11px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-secondary);
+	flex-shrink: 0;
+}
+
+.yyjl-recruit-meta-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 11.5px;
+}
+
+.yyjl-recruit-hp {
+	font-family: var(--yyjl-font-num);
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-recruit-badge {
+	padding: 1px 6px;
+	font-size: 10.5px;
+	border-radius: var(--yyjl-radius-xs);
+	border: var(--yyjl-border-hairline);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-recruit-badge.is-bounty {
+	border: var(--yyjl-border-accent);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-recruit-skills {
+	flex: 1;
+	min-height: 132px;
+	max-height: 224px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-right: 4px;
+}
+
+.yyjl-recruit-skill-row {
+	padding: 7px 9px;
+	background-color: var(--yyjl-bg-elevated);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-recruit-skill-name {
+	display: block;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--yyjl-accent);
+	margin-bottom: 3px;
+}
+
+.yyjl-recruit-skill-desc {
+	margin: 0;
+	font-size: 11.5px;
+	line-height: 1.5;
+	color: var(--yyjl-text-secondary);
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.yyjl-recruit-skill-empty {
+	margin: 0;
+	font-size: 12px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-recruit-card-foot {
+	padding-top: 10px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	justify-content: center;
+}
+
+.yyjl-recruit-pick-hint {
+	font-size: 11px;
+	letter-spacing: 0.06em;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-recruit-card.is-selected .yyjl-recruit-pick-hint {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-recruit-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding-top: 10px;
+	border-top: var(--yyjl-border-hairline);
+}
+
+.yyjl-recruit-solo-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 16px;
+	height: 44px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-default);
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-secondary);
+	font-size: 13px;
+	cursor: pointer;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-recruit-solo-btn:hover {
+	border: var(--yyjl-border-strong);
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-recruit-solo-btn svg {
+	width: 15px;
+	height: 15px;
+}
+
+.yyjl-recruit-solo-perk {
+	padding-left: 8px;
+	border-left: var(--yyjl-border-hairline);
+	font-size: 11.5px;
+	color: var(--yyjl-accent);
+}
+
+.yyjl-recruit-footer .yyjl-primary-btn {
+	height: 44px;
+	padding: 0 24px;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	border: none;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: 13.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	cursor: pointer;
+}
+
+.yyjl-recruit-footer .yyjl-primary-btn:disabled {
+	opacity: 0.42;
+	cursor: not-allowed;
+}
+
+.yyjl-recruit-footer .yyjl-primary-btn svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* ==========================================================================
+   八、v3 P1 终局结算 · 武将首通/高进阶赏金明细条
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-settlement-bounty {
+	width: 100%;
+	margin-bottom: 18px;
+	padding: 11px 16px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-sm);
+	text-align: left;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-bounty-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 11.5px;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.08em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-bounty-list {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-bounty-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	font-size: 12px;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-bounty-tiers {
+	color: var(--yyjl-text-secondary);
+	font-size: 11.5px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-settlement-bounty-val {
+	font-family: var(--yyjl-font-num);
+	color: var(--yyjl-accent);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+/* ==========================================================================
+   九、v3 P2 星穹试炼弹窗（每日 / 每周固定种子）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--trial {
+	width: min(860px, 92vw);
+	max-height: min(680px, 88vh);
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-tabs {
+	display: flex;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-secondary);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-tab.is-active {
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-tab-code {
+	font-family: var(--yyjl-font-num);
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-body {
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	overflow-y: auto;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-meta-strip {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-meta-cell {
+	padding: 10px 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-meta-cell + .yyjl-trial-meta-cell {
+	border-left: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-meta-label {
+	font-size: 10.5px;
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.08em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-meta-val {
+	font-family: var(--yyjl-font-num);
+	font-size: 12.5px;
+	color: var(--yyjl-text-primary);
+	font-weight: 500;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-section {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-section-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 11.5px;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-status-chip {
+	padding: 2px 8px;
+	border: var(--yyjl-border-accent);
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-accent);
+	font-size: 11px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-status-chip.is-done {
+	border: var(--yyjl-border-subtle);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-card {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-portrait {
+	width: 48px;
+	height: 58px;
+	flex-shrink: 0;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-size: cover;
+	background-position: center top;
+	background-color: var(--yyjl-bg-elevated);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-info {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-role {
+	font-size: 10.5px;
+	color: var(--yyjl-accent);
+	letter-spacing: 0.08em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-name {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-hero-hp {
+	font-family: var(--yyjl-font-num);
+	font-size: 11px;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-anom-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-anom-card {
+	padding: 10px 12px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-hairline);
+	border-left: 2px solid var(--yyjl-danger);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-anom-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 5px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-anom-name {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-anom-tag {
+	font-family: var(--yyjl-font-num);
+	font-size: 10.5px;
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-anom-desc {
+	margin: 0;
+	font-size: 11.5px;
+	line-height: 1.5;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-footer {
+	padding: 14px 24px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-footer-hint {
+	font-size: 11.5px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-footer .yyjl-primary-btn {
+	height: 40px;
+	padding: 0 20px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	border: none;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-trial-footer .yyjl-primary-btn svg {
+	width: 15px;
+	height: 15px;
+}
+
+/* ==========================================================================
+   十、v3 P2 局外图鉴与成就墙（6 栏左右分栏模态）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--compendium {
+	width: min(1040px, 94vw);
+	height: min(680px, 88vh);
+	display: flex;
+	flex-direction: column;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-shell {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: 168px minmax(0, 1fr);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-sidebar {
+	border-right: var(--yyjl-border-hairline);
+	padding: 14px 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	background-color: rgba(17, 18, 20, 0.45);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-nav-btn {
+	width: 100%;
+	height: 36px;
+	padding: 0 12px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	border: 1px solid transparent;
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-secondary);
+	font-size: 12.5px;
+	text-align: left;
+	cursor: pointer;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-nav-btn:hover {
+	background-color: var(--yyjl-surface-hover);
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-nav-btn.is-active {
+	background-color: var(--yyjl-accent-subtle);
+	border: var(--yyjl-border-accent);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-nav-dot {
+	padding: 1px 6px;
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	font-family: var(--yyjl-font-num);
+	font-size: 10.5px;
+	font-weight: 600;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-main {
+	padding: 18px 22px 24px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-chips {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-chip {
+	padding: 4px 10px;
+	font-size: 11.5px;
+	color: var(--yyjl-text-secondary);
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	cursor: pointer;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-chip.is-active {
+	color: var(--yyjl-accent);
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-claim-all-btn {
+	padding: 6px 14px;
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	border: none;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-summary-num {
+	font-family: var(--yyjl-font-num);
+	font-size: 12px;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-section {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-section-title {
+	margin: 0;
+	padding-bottom: 6px;
+	border-bottom: var(--yyjl-border-hairline);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-grid--3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card {
+	padding: 12px 14px;
+	background-color: var(--yyjl-surface);
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card.is-unlocked {
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card.is-locked {
+	opacity: 0.62;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-title {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card.is-unlocked .yyjl-comp-card-title {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-desc {
+	margin: 0;
+	font-size: 11.5px;
+	line-height: 1.55;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-danger {
+	margin: 0;
+	font-size: 11px;
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-foot {
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-claim-btn {
+	padding: 2px 8px;
+	background-color: var(--yyjl-accent);
+	color: var(--yyjl-accent-ink);
+	border: none;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: 11px;
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-done-tag {
+	font-size: 11px;
+	color: var(--yyjl-accent);
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-reward-hint {
+	font-family: var(--yyjl-font-num);
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+	white-space: nowrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-prog-wrap {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: auto;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-prog-track {
+	flex: 1;
+	height: 3px;
+	background-color: rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-prog-fill {
+	height: 100%;
+	background-color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-prog-num {
+	font-family: var(--yyjl-font-num);
+	font-size: 10.5px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-tier-row {
+	display: flex;
+	gap: 5px;
+	margin-top: 2px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-tier-pill {
+	padding: 1px 6px;
+	font-family: var(--yyjl-font-num);
+	font-size: 10px;
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-tier-pill.is-done {
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-empty {
+	padding: 40px 20px;
+	text-align: center;
+	font-size: 13px;
+	color: var(--yyjl-text-secondary);
 }

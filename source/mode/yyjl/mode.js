@@ -6,11 +6,12 @@
 import { buildBlessingEvent, rollUnknownEvent } from './data/events.js';
 import {
 	createNewRunState,
+	parseCharacterNativeHp,
 	saveRunState,
 	loadRunState,
 	clearRunState,
 	loadMetaProfile,
-	recordRunResult,
+	recordRunResultDetailed,
 	advanceToNextAct,
 	isGachaModeEnabled,
 } from './core/runState.js';
@@ -18,12 +19,14 @@ import {
 	loadGachaProfile,
 	prepareStarterPacks,
 	grantActClearDiamonds,
+	grantBonusDiamonds,
 } from './core/gachaState.js';
 import { registerYyjlGlobalSkills } from './core/globalSkills.js';
 import { installYyjlUiSfx } from './core/uiSfx.js';
 import { YyjlBattleManager } from './core/battleManager.js';
 import { YyjlTopBar } from './ui/topBar.js';
 import { showMapView } from './ui/mapView.js';
+import { showRecruitView } from './ui/recruitView.js';
 import { YyjlBattleHud } from './ui/battleHud.js';
 import { showGachaHubView, showPackTearStage } from './ui/gachaView.js';
 import {
@@ -76,6 +79,7 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 				}
 			};
 			_status.yyjlRefreshAffixBadges = () => battleHud.refreshAffixBadges();
+			_status.yyjlShowBattleToast = msg => battleHud.showToast(msg);
 
 			// 锁定 checkResult 使其始终通知 battleManager
 			game.checkResult = () => battleManager.checkBattleResult();
@@ -193,35 +197,15 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 					} else {
 						clearRunState(lib, game, gachaMode);
 						battleManager.resetArenaState(false);
-						const charInfo = lib.character[lobbyChoice.cfg.character];
-						let parsedHp;
-						let parsedMaxHp;
-						if (charInfo && !Array.isArray(charInfo) && typeof charInfo.maxHp === 'number') {
-							parsedMaxHp = charInfo.maxHp;
-							parsedHp = typeof charInfo.hp === 'number' ? charInfo.hp : charInfo.maxHp;
-						} else {
-							const rawHp = Array.isArray(charInfo)
-								? charInfo[2]
-								: charInfo?.[2] ?? charInfo?.maxHp ?? charInfo?.hp;
-							parsedMaxHp =
-								typeof get?.infoMaxHp === 'function'
-									? get.infoMaxHp(rawHp)
-									: typeof rawHp === 'string' && rawHp.includes('/')
-										? Number(rawHp.split('/')[1])
-										: Number(rawHp);
-							parsedHp =
-								typeof get?.infoHp === 'function'
-									? get.infoHp(rawHp)
-									: typeof rawHp === 'string' && rawHp.includes('/')
-										? Number(rawHp.split('/')[0])
-										: Number(rawHp);
-						}
-						const baseMaxHp = Number.isFinite(parsedMaxHp) && parsedMaxHp > 0 ? parsedMaxHp : 4;
-						const baseHp =
-							Number.isFinite(parsedHp) && parsedHp > 0 ? Math.min(baseMaxHp, parsedHp) : baseMaxHp;
+						const { hp: baseHp, maxHp: baseMaxHp } = parseCharacterNativeHp(
+							lobbyChoice.cfg.character,
+							lib,
+							get
+						);
 						const rawShield = lib.config.extension_永夜之境_yyjl_start_shield;
 						const startShield =
 							rawShield === undefined || rawShield === null ? 1 : Math.max(0, Number(rawShield) || 0);
+						const initialBackup = lobbyChoice.cfg.initialBackup || null;
 						runState = createNewRunState({
 							character: lobbyChoice.cfg.character,
 							pathId: lobbyChoice.cfg.pathId,
@@ -229,6 +213,10 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 							baseMaxHp,
 							startShield,
 							ascension: lobbyChoice.cfg.ascension || 0,
+							seed: lobbyChoice.cfg.seed ?? Date.now(),
+							anomalies: lobbyChoice.cfg.anomalies || [],
+							trialMeta: lobbyChoice.cfg.trialMeta || null,
+							initialBackup,
 							gachaMode,
 						});
 						saveRunState(lib, game, runState, gachaMode);
@@ -259,9 +247,32 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 							topBar.render(runState);
 						}
 
+						// B1.5 第一幕星穹征召（随机 3 选 1 招募 1 名替补 / 放弃征召孤勇独行）
+						if (runState.pendingRecruit && runState.act === 1) {
+							const liveGacha = runGachaMode ? loadGachaProfile(lib) : null;
+							const liveMeta = loadMetaProfile(lib, runGachaMode);
+							const recRes = await waitPromise(done => {
+								showRecruitView(
+									runState,
+									lib,
+									liveGacha,
+									liveMeta,
+									val => done(val),
+									() => saveRunState(lib, game, runState, runGachaMode)
+								);
+							});
+							if (recRes?.cancelled || returnToLobbyRequested) break;
+							runState.pendingRecruit = false;
+							saveRunState(lib, game, runState, runGachaMode);
+							topBar.render(runState);
+						}
+
 						// B2. 展示分支爬塔地图
 						const picked = await waitPromise(done => {
-							showMapView(runState, node => done({ node }));
+							showMapView(runState, node => done({ node }), {
+								lib,
+								onPersist: () => saveRunState(lib, game, runState, runGachaMode),
+							});
 						});
 						if (!picked || picked.cancelled || !picked.node || returnToLobbyRequested) break;
 
@@ -303,7 +314,13 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 							if (returnToLobbyRequested || outcome?.aborted) break;
 
 							if (!outcome.victory) {
-								const updatedMeta = recordRunResult(lib, game, runState, false, runGachaMode);
+								const { profile: updatedMeta, trialSummary } = recordRunResultDetailed(
+									lib,
+									game,
+									runState,
+									false,
+									runGachaMode
+								);
 								clearRunState(lib, game, runGachaMode);
 								_status.yyjlRun = null;
 								topBar.hide();
@@ -327,7 +344,9 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 										updatedMeta,
 										() => done({ openGacha: false }),
 										{
+											lib,
 											gachaReward: gachaRunSummary,
+											trialSummary,
 											onOpenGacha: () => done({ openGacha: true }),
 										}
 									);
@@ -363,22 +382,59 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 								}
 							}
 
-							const rewRes = await waitPromise(done => {
-								showRewardView(runState, outcome.reward, lib, () => done({ ok: true }), {
-									gachaActReward: runState.act < 3 ? actClearGachaReward : null,
+							// 第三幕首领战胜利后直接进入远征结算，不再弹出战后奖励选择
+							const isFinalBoss = node.type === 'boss' && runState.act >= 3;
+							if (!isFinalBoss) {
+								const rewRes = await waitPromise(done => {
+									showRewardView(runState, outcome.reward, lib, () => done({ ok: true }), {
+										gachaActReward: runState.act < 3 ? actClearGachaReward : null,
+									});
 								});
-							});
-							if (rewRes?.cancelled || returnToLobbyRequested) {
-								if (node.type === 'boss' && runState.act < 3) {
-									advanceToNextAct(runState);
+								if (rewRes?.cancelled || returnToLobbyRequested) {
+									if (node.type === 'boss' && runState.act < 3) {
+										advanceToNextAct(runState);
+									}
+									saveRunState(lib, game, runState, runGachaMode);
+									break;
 								}
-								saveRunState(lib, game, runState, runGachaMode);
-								break;
 							}
 
 							if (node.type === 'boss') {
 								if (runState.act >= 3) {
-									const updatedMeta = recordRunResult(lib, game, runState, true, runGachaMode);
+									const { profile: updatedMeta, bountySummary, trialSummary } = recordRunResultDetailed(
+										lib,
+										game,
+										runState,
+										true,
+										runGachaMode
+									);
+									let latestBalance = null;
+									if (runGachaMode && bountySummary?.totalDiamonds > 0) {
+										const granted = grantBonusDiamonds(
+											lib,
+											game,
+											bountySummary.totalDiamonds,
+											'character_bounty',
+											loadGachaProfile(lib)
+										);
+										latestBalance = granted.balance;
+										runState.stats.gachaDiamondsEarned =
+											(runState.stats.gachaDiamondsEarned || 0) + granted.awarded;
+										runState.stats.gachaPullsEarned =
+											(runState.stats.gachaPullsEarned || 0) + (bountySummary.totalPulls || 0);
+									}
+									if (runGachaMode && trialSummary?.rewardedDiamonds > 0) {
+										const granted = grantBonusDiamonds(
+											lib,
+											game,
+											trialSummary.rewardedDiamonds,
+											`trial_${trialSummary.mode}`,
+											loadGachaProfile(lib)
+										);
+										latestBalance = granted.balance;
+										runState.stats.gachaDiamondsEarned =
+											(runState.stats.gachaDiamondsEarned || 0) + granted.awarded;
+									}
 									clearRunState(lib, game, runGachaMode);
 									_status.yyjlRun = null;
 									topBar.hide();
@@ -388,8 +444,9 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 													act: 3,
 													pulls: 0,
 													awarded: 0,
-													balance: loadGachaProfile(lib).diamonds,
+													balance: latestBalance ?? loadGachaProfile(lib).diamonds,
 												}),
+												balance: latestBalance ?? loadGachaProfile(lib).diamonds,
 												runTotalAwarded:
 													runState.stats?.gachaDiamondsEarned ||
 													actClearGachaReward?.awarded ||
@@ -407,7 +464,10 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 											updatedMeta,
 											() => done({ openGacha: false }),
 											{
+												lib,
 												gachaReward,
+												bountySummary,
+												trialSummary,
 												onOpenGacha: () => done({ openGacha: true }),
 											}
 										);

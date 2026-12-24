@@ -6,8 +6,10 @@
 
 import { lib as coreLib, _status } from '../../../../../../noname.js';
 import { YYJL_RELICS } from '../data/relics.js';
-import { YYJL_BOONS, YYJL_START_EQUIPS, getSkillDisplayInfo } from '../data/boons.js';
+import { YYJL_BOONS, YYJL_START_EQUIPS, getSkillDisplayInfo, getZhanfaDisplayInfo } from '../data/boons.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
+import { getUpgradableZhanfas } from '../core/runState.js';
+import { openZhanfaUpgradeModal } from './topBar.js';
 import { getYyjlGlossary, hideYyjlPopover, escapeHtml } from './glossary.js';
 
 // =====================================================================
@@ -427,8 +429,8 @@ function snapshotRunState(state) {
 		nextBattleHujia: Number(state.nextBattleHujia || 0),
 		gold: Number(state.gold || 0),
 		maxSkills: Number(state.maxSkills || 4),
-		pathSkillLevel: Number(state.pathSkillLevel || 1),
 		skills: (state.skills || []).map(s => ({ id: s.id, level: s.level || 1 })),
+		zhanfas: [...(state.zhanfas || [])],
 		relics: [...(state.relics || [])],
 		boons: { ...(state.boons || {}) },
 		startEquips: { ...(state.startEquips || {}) },
@@ -503,25 +505,29 @@ function buildOutcomeSummary(before, after, libRef) {
 		}
 	}
 
-	// 精炼升级的永夜战技或命途核心技
-	if (Number(after.pathSkillLevel || 1) > before.pathSkillLevel && after.pathCoreSkill) {
-		const info = getSkillDisplayInfo(after.pathCoreSkill, after.pathSkillLevel, lib);
+	// 新增或升阶的永夜战法
+	const beforeZhanfas = Array.isArray(before.zhanfas) ? before.zhanfas : [];
+	const afterZhanfas = Array.isArray(after.zhanfas) ? after.zhanfas : [];
+	const beforeZfSet = new Set(beforeZhanfas);
+	const afterZfSet = new Set(afterZhanfas);
+	const removedZfs = beforeZhanfas.filter(id => !afterZfSet.has(id));
+	const addedZfs = afterZhanfas.filter(id => !beforeZfSet.has(id));
+	if (removedZfs.length && addedZfs.length) {
+		const oldInfo = getZhanfaDisplayInfo(removedZfs[0], lib);
+		const newInfo = getZhanfaDisplayInfo(addedZfs[0], lib);
 		rows.push({
-			icon: 'skill',
-			label: '战技精炼',
-			value: `${stripEmojis(info?.name || after.pathCoreSkill)} Lv${after.pathSkillLevel}`,
+			icon: 'boon',
+			label: '战法升阶',
+			value: `${stripEmojis(oldInfo.name)} → ${stripEmojis(newInfo.name)}`,
 			tone: 'gain',
 		});
-	}
-	const prevLevelById = new Map(before.skills.map(s => [s.id, s.level]));
-	for (const entry of after.skills || []) {
-		const oldLv = prevLevelById.get(entry.id);
-		if (oldLv && (entry.level || 1) > oldLv) {
-			const info = getSkillDisplayInfo(entry.id, entry.level || 1, lib);
+	} else {
+		for (const zfId of addedZfs) {
+			const zfInfo = getZhanfaDisplayInfo(zfId, lib);
 			rows.push({
-				icon: 'skill',
-				label: '战技精炼',
-				value: `${stripEmojis(info?.name || entry.id)} Lv${entry.level}`,
+				icon: 'boon',
+				label: '获得永夜战法',
+				value: stripEmojis(zfInfo.name),
 				tone: 'gain',
 			});
 		}
@@ -766,16 +772,29 @@ export function renderEventView(runState, eventObj, onComplete) {
 
 	let settled = false;
 	optionListEl.querySelectorAll('.yyjl-option-item').forEach(btn => {
+		const executeOptionApply = (item, selectedZhanfaId = null) => {
+			settled = true;
+			const before = snapshotRunState(runState);
+			const resultText = item.opt.apply(runState, selectedZhanfaId) || '已完成抉择。';
+			const outcomes = buildOutcomeSummary(before, runState, coreLib);
+			showSettlement(item, resultText, outcomes);
+		};
+
 		const triggerOption = () => {
 			if (settled || btn.classList.contains('is-disabled')) return;
 			const item = parsedOptions[Number(btn.dataset.idx)];
 			if (!item) return;
-			settled = true;
 
-			const before = snapshotRunState(runState);
-			const resultText = item.opt.apply(runState) || '已完成抉择。';
-			const outcomes = buildOutcomeSummary(before, runState, coreLib);
-			showSettlement(item, resultText, outcomes);
+			if (item.opt.pickZhanfaUpgrade && getUpgradableZhanfas(runState, coreLib).length > 0) {
+				openZhanfaUpgradeModal(runState, coreLib, {
+					title: item.opt.pickTitle || `${item.name} · 选择升阶战法`,
+					subtitle: item.opt.pickSubtitle || '选择 1 项已拥有的永夜战法升阶，点取消不产生任何消耗',
+					onSelect: entry => executeOptionApply(item, entry.id),
+				});
+				return;
+			}
+
+			executeOptionApply(item, null);
 		};
 
 		btn.addEventListener('click', e => {

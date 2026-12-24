@@ -12,8 +12,10 @@ import {
 	YYJL_START_EQUIPS,
 	getCharacterNativeSkills,
 	getSkillDisplayInfo,
+	getZhanfaDisplayInfo,
 	getRewardOfferDisplay,
 } from '../data/boons.js';
+import { getUpgradableZhanfas } from '../core/runState.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { makeHudDraggable, applySavedHudPosition, getDefaultBattleHudPosition } from './draggableHud.js';
 import {
@@ -25,6 +27,7 @@ import {
 	escapeHtml,
 } from './glossary.js';
 import { bindMinimalTooltip, hideMinimalTooltip } from './eventView.js';
+import { showMapView } from './mapView.js';
 
 const TOPBAR_PATH_SVGS = {
 	blade: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
@@ -102,6 +105,7 @@ const MODAL_SVG_ICONS = {
 	relicMetric: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12 3 19 8 16 20 8 20 5 8" /><line x1="5" y1="8" x2="19" y2="8" /></svg>`,
 	bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>`,
 	close: `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><line x1="2" y1="2" x2="10" y2="10" /><line x1="10" y1="2" x2="2" y2="10" /></svg>`,
+	map: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="6" cy="17.5" r="2.2" /><circle cx="18" cy="6.5" r="2.2" /><path d="M8 16.2C12.5 15 11.5 9 16 7.6" /></svg>`,
 	blade: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M19.5 4.5L9.5 14.5M19.5 4.5L15 5l-7 7M19.5 4.5L19 9l-7 7" /><path d="M6.5 11.5l6 6M7.5 16.5L4.5 19.5" /></svg>`,
 	spark: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3v18M3 12h18" /><path d="M7 7l10 10M17 7L7 17" /></svg>`,
 	shield: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3l7 3v5.4c0 4.5-3 7.9-7 9.6-4-1.7-7-5.1-7-9.6V6l7-3z" /></svg>`,
@@ -146,10 +150,10 @@ function stripModalPlainText(str) {
 
 function getSkillSvgIcon(skillId, isCustom = false) {
 	const id = String(skillId || '');
-	if (id.includes('blade_chain')) return MODAL_SVG_ICONS.blade;
-	if (id.includes('arcane_flow')) return MODAL_SVG_ICONS.spark;
-	if (id.includes('bulwark_guard')) return MODAL_SVG_ICONS.shield;
-	if (id.includes('eclipse_reap')) return MODAL_SVG_ICONS.moon;
+	if (id.includes('blade_chain') || id.includes('break_pursuit')) return MODAL_SVG_ICONS.blade;
+	if (id.includes('arcane_flow') || id.includes('empty_zen')) return MODAL_SVG_ICONS.spark;
+	if (id.includes('bulwark_guard') || id.includes('shadow_shield') || id.includes('armor_slam')) return MODAL_SVG_ICONS.shield;
+	if (id.includes('eclipse_reap') || id.includes('shadow_forge') || id.includes('eclipse_brand')) return MODAL_SVG_ICONS.moon;
 	if (id.includes('blood_siphon')) return MODAL_SVG_ICONS.drop;
 	if (id.includes('first_strike')) return MODAL_SVG_ICONS.dawn;
 	return isCustom ? MODAL_SVG_ICONS.blade : MODAL_SVG_ICONS.scroll;
@@ -369,6 +373,113 @@ export function openSkillSelectModal(skillEntries, lib, opts = {}) {
 }
 
 /**
+ * 弹出「永夜战法升阶」自选弹窗（供事件等场景复用，展示当前阶 → 下一阶效果对比；取消不产生消耗）
+ */
+export function openZhanfaUpgradeModal(runState, lib, opts = {}) {
+	document.querySelectorAll('.yyjl-deck-modal-root').forEach(el => el.remove());
+
+	const upgradable = getUpgradableZhanfas(runState, lib);
+	const modalTitle = opts.title || '永夜战法 · 升阶选择';
+	const modalSubtitle =
+		opts.subtitle || '选择 1 项已拥有的可升阶永夜战法立即升阶，或点击取消返回';
+	const actionLabel = opts.actionLabel || '点击升阶';
+
+	const backdrop = document.createElement('div');
+	backdrop.className = 'yyjl-v3-modal-backdrop yyjl-deck-modal-root';
+	backdrop.setAttribute('role', 'dialog');
+	backdrop.setAttribute('aria-modal', 'true');
+	backdrop.setAttribute('aria-label', modalTitle);
+
+	const modal = document.createElement('section');
+	modal.className = 'yyjl-modal-shell yyjl-modal-shell--replace';
+	modal.innerHTML = `
+		<header class="yyjl-modal-header">
+			<div class="yyjl-modal-header-left">
+				<div class="yyjl-modal-title-row">
+					<h2 class="yyjl-modal-title">${escapeHtml(stripModalPlainText(modalTitle))}</h2>
+				</div>
+				<p class="yyjl-modal-subtitle">${escapeHtml(stripModalPlainText(modalSubtitle))}</p>
+			</div>
+			<button type="button" class="yyjl-modal-close">
+				<span>取消</span>
+			</button>
+		</header>
+		<div class="yyjl-modal-body">
+			<div class="yyjl-replace-grid-head">
+				<span class="yyjl-build-section-title">可升阶的永夜战法</span>
+				<span class="yyjl-build-section-rule" aria-hidden="true"></span>
+				<span class="yyjl-build-section-count">${upgradable.length} 项可升阶</span>
+			</div>
+			<div class="yyjl-replace-grid" data-role="zhanfa-upgrade-grid"></div>
+		</div>
+	`;
+
+	let resolved = false;
+	const onKeyDown = e => {
+		if (e.key === 'Escape' && opts.allowClose !== false) close(true);
+	};
+	const close = (cancelled = false) => {
+		document.removeEventListener('keydown', onKeyDown);
+		hideYyjlPopover();
+		backdrop.remove();
+		if (cancelled && !resolved) {
+			resolved = true;
+			opts.onCancel?.();
+		}
+	};
+	document.addEventListener('keydown', onKeyDown);
+	modal.querySelector('.yyjl-modal-close').addEventListener('click', () => close(true));
+	backdrop.addEventListener('click', e => {
+		if (e.target === backdrop && opts.allowClose !== false) close(true);
+	});
+
+	const grid = modal.querySelector('[data-role="zhanfa-upgrade-grid"]');
+	if (!upgradable.length) {
+		grid.innerHTML = `<div class="yyjl-glossary-empty">当前没有可升阶的永夜战法</div>`;
+	} else {
+		for (const entry of upgradable) {
+			const cur = entry.current;
+			const nxt = entry.next;
+			const card = document.createElement('button');
+			card.type = 'button';
+			card.className = 'yyjl-replace-card';
+			card.dataset.sfx = opts.selectSfx || 'buff';
+
+			card.innerHTML = `
+				<span class="yyjl-replace-action-badge" aria-hidden="true">${escapeHtml(actionLabel)}</span>
+				<div class="yyjl-replace-card-head">
+					<div class="yyjl-skill-badge is-fallback">
+						<div class="yyjl-skill-badge-core">
+							<span class="yyjl-skill-badge-fallback" aria-hidden="true">${MODAL_SVG_ICONS.refine}</span>
+						</div>
+					</div>
+					<div class="yyjl-replace-card-meta">
+						<span class="yyjl-replace-card-name">${escapeHtml(cur.name)} → ${escapeHtml(nxt.name)}</span>
+						<span class="yyjl-tag">${escapeHtml(cur.rarityLabel)} → ${escapeHtml(nxt.rarityLabel)}</span>
+					</div>
+				</div>
+				<p class="yyjl-replace-card-desc">${escapeHtml(cur.desc)}</p>
+				<div class="yyjl-replace-card-upgrade">
+					<span class="yyjl-level-label yyjl-level-label--refined">升阶后 · ${escapeHtml(nxt.name)}</span>
+					<p class="yyjl-replace-card-desc">${escapeHtml(nxt.desc)}</p>
+				</div>
+			`;
+			card.addEventListener('click', () => {
+				if (resolved) return;
+				resolved = true;
+				close(false);
+				opts.onSelect?.(entry);
+			});
+			grid.appendChild(card);
+		}
+	}
+
+	backdrop.appendChild(modal);
+	document.body.appendChild(backdrop);
+	return backdrop;
+}
+
+/**
  * 弹出当前远征构筑总览弹窗（原技能 + 命途核心技 + 额外技能槽 + 开局装备 + 常驻强化 + 战备道具）
  */
 export function openBuildModal(runState, lib) {
@@ -384,11 +495,12 @@ export function openBuildModal(runState, lib) {
 	const charName = stripModalPlainText(lib?.translate?.[runState.character] || runState.character);
 	const nativeSkillIds = getCharacterNativeSkills(runState.character, lib);
 	const coreInfo = runState.pathCoreSkill
-		? getSkillDisplayInfo(runState.pathCoreSkill, runState.pathSkillLevel || 1, lib)
+		? getSkillDisplayInfo(runState.pathCoreSkill, 2, lib)
 		: null;
 
 	const extraSkills = runState.skills || [];
 	const maxSkills = runState.maxSkills || 4;
+	const zhanfaIds = Array.isArray(runState.zhanfas) ? runState.zhanfas : [];
 	const relicList = (runState.relics || []).map(rid => YYJL_RELICS[rid]).filter(Boolean);
 	const potions = runState.potions || [];
 	const maxPotions = runState.maxPotions || 3;
@@ -422,10 +534,10 @@ export function openBuildModal(runState, lib) {
 	const coreSectionHtml = coreInfo
 		? renderSection(
 				'命途核心技',
-				`Lv${runState.pathSkillLevel || 1}`,
+				'初始满级',
 				renderBuildCard({
 					name: coreInfo.name,
-					tag: `Lv${runState.pathSkillLevel || 1}`,
+					tag: '命途核心',
 					iconSvg: getSkillSvgIcon(runState.pathCoreSkill, true),
 					desc: coreInfo.desc,
 				})
@@ -435,12 +547,8 @@ export function openBuildModal(runState, lib) {
 	// 2. 已装配额外技能
 	const extraCardsHtml = extraSkills
 		.map(entry => {
-			const info = getSkillDisplayInfo(entry.id, entry.level || 1, lib);
-			const tag = info.isCustom
-				? (entry.level || 1) >= 2
-					? '永夜战技 · Lv2'
-					: '永夜战技'
-				: '经典技能';
+			const info = getSkillDisplayInfo(entry.id, 2, lib);
+			const tag = info.isCustom ? '永夜战技' : '经典技能';
 			return renderBuildCard({
 				name: info.name,
 				tag,
@@ -453,7 +561,31 @@ export function openBuildModal(runState, lib) {
 		'已装配额外技能',
 		`${extraSkills.length} / ${maxSkills} 槽位`,
 		extraCardsHtml,
-		extraSkills.length ? [] : ['尚未习得额外技能，战胜敌人或探索事件即可获取']
+		extraSkills.length ? [] : ['尚未习得额外技能，战胜精英/首领或探索事件即可获取']
+	);
+
+	// 2.5 已拥有永夜战法
+	const zhanfaCardsHtml = zhanfaIds
+		.map(zfId => {
+			const info = getZhanfaDisplayInfo(zfId, lib);
+			const tag = info.canUpgrade ? `${info.rarityLabel} · 可升阶` : info.rarityLabel;
+			const descText = info.upgradeTarget
+				? `${info.desc}（下一阶：${info.upgradeTarget.name}）`
+				: info.desc;
+			return renderBuildCard({
+				name: info.name,
+				tag,
+				iconSvg: MODAL_SVG_ICONS.refine,
+				desc: descText,
+				annotate: false,
+			});
+		})
+		.join('');
+	const zhanfaSectionHtml = renderSection(
+		'已拥有永夜战法',
+		`${zhanfaIds.length} 项`,
+		zhanfaCardsHtml,
+		zhanfaIds.length ? [] : ['尚未获得永夜战法，击败敌人或造访商铺即可获取']
 	);
 
 	// 3. 已携带遗物
@@ -533,6 +665,37 @@ export function openBuildModal(runState, lib) {
 		potions.length ? [] : ['暂无随身战备道具（战斗中己方出牌阶段空闲时可点击发动）']
 	);
 
+	// 0. 远征小队概览
+	const squadList = Array.isArray(runState.squad) ? runState.squad : [];
+	const squadCardsHtml = squadList
+		.map((m, idx) => {
+			const isActive = idx === (runState.activeSquadIndex || 0);
+			const mName = stripModalPlainText(lib?.translate?.[m.charId] || m.charId);
+			const statusTag = isActive ? '当前主战' : m.alive && m.hp > 0 ? '待命替补' : '力竭';
+			return renderBuildCard({
+				name: mName,
+				tag: `${statusTag} · ${m.hp}/${m.maxHp}`,
+				iconSvg: MODAL_SVG_ICONS.native,
+				desc: isActive
+					? '当前出战主将，继承全部远征技能、强化词条与遗物。'
+					: m.alive && m.hp > 0
+						? '可在地图左侧随时免费换上阵；主将濒死时自动临危接力（敌方全员获 1 甲摸 1 牌平衡）。'
+						: '已在本幕战斗中力竭，可于篝火营地「星火复苏」或跨幕自动复苏。',
+				accent: isActive,
+				annotate: false,
+			});
+		})
+		.join('');
+	const squadSectionHtml =
+		squadList.length > 1 || runState.isSoloRun
+			? renderSection(
+					runState.isSoloRun ? '孤勇旅者（单将独行）' : '远征小队',
+					runState.isSoloRun ? '1 / 1' : `${squadList.length} / 2`,
+					squadCardsHtml,
+					runState.isSoloRun ? ['已激活「孤勇旅者」：战后金币 +20%'] : []
+			  )
+			: '';
+
 	// 5. 武将原生技能
 	const nativeCardsHtml = nativeSkillIds
 		.map(sid => {
@@ -552,6 +715,16 @@ export function openBuildModal(runState, lib) {
 		nativeCardsHtml,
 		nativeSkillIds.length ? [] : ['该武将暂无原生技能']
 	);
+
+	// 只读地图入口：仅在已生成路线图时提供，层数文案与地图视图保持一致
+	const mapNodes = runState.map?.nodes || null;
+	const currentMapNode = runState.currentNodeId ? mapNodes?.[runState.currentNodeId] : null;
+	const hasMap = Boolean(mapNodes);
+	const mapFloorText = currentMapNode
+		? currentMapNode.type === 'boss'
+			? '幕末首领'
+			: `第 ${currentMapNode.row + 1} 层`
+		: '';
 
 	const modal = document.createElement('section');
 	modal.className = 'yyjl-modal-shell yyjl-modal-shell--build';
@@ -583,6 +756,12 @@ export function openBuildModal(runState, lib) {
 					</span>
 					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
 					<span class="yyjl-build-metric">
+						${MODAL_SVG_ICONS.refine}
+						<span>永夜战法</span>
+						<span class="yyjl-build-metric-val">${zhanfaIds.length}</span>
+					</span>
+					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+					<span class="yyjl-build-metric">
 						${MODAL_SVG_ICONS.relicMetric}
 						<span>遗物</span>
 						<span class="yyjl-build-metric-val">${relicList.length}</span>
@@ -595,15 +774,28 @@ export function openBuildModal(runState, lib) {
 					</span>
 				</div>
 			</div>
-			<button type="button" class="yyjl-modal-close">
-				<span>关闭</span>
-				${MODAL_SVG_ICONS.close}
-			</button>
+			<div class="yyjl-modal-header-actions">
+				${
+					hasMap
+						? `<button type="button" class="yyjl-modal-map-btn" data-act="open-map">
+							${MODAL_SVG_ICONS.map}
+							<span>地图</span>
+							${mapFloorText ? `<span class="yyjl-modal-map-btn-floor">${escapeHtml(mapFloorText)}</span>` : ''}
+						</button>`
+						: ''
+				}
+				<button type="button" class="yyjl-modal-close">
+					<span>关闭</span>
+					${MODAL_SVG_ICONS.close}
+				</button>
+			</div>
 		</header>
 		<div class="yyjl-modal-body">
 			<div class="yyjl-build-sections">
+				${squadSectionHtml}
 				${coreSectionHtml}
 				${extraSectionHtml}
+				${zhanfaSectionHtml}
 				${relicSectionHtml}
 				${contractSectionHtml}
 				${supplySectionHtml}
@@ -612,7 +804,25 @@ export function openBuildModal(runState, lib) {
 		</div>
 	`;
 
+	// 只读地图预览：悬浮于构筑弹窗之上，关闭后构筑弹窗与滚动位置原样保留
+	let mapPreviewOpen = false;
+	const openMapPreview = () => {
+		if (mapPreviewOpen) return;
+		const overlay = showMapView(runState, null, {
+			lib,
+			preview: true,
+			backLabel: '返回构筑',
+			onClose: () => {
+				mapPreviewOpen = false;
+			},
+		});
+		if (!overlay) return;
+		mapPreviewOpen = true;
+	};
+
 	const onKeyDown = e => {
+		// 地图预览打开时 Esc 交给地图层处理（仅关闭地图，构筑弹窗保持）
+		if (mapPreviewOpen) return;
 		if (e.key === 'Escape') close();
 	};
 	const close = () => {
@@ -622,6 +832,7 @@ export function openBuildModal(runState, lib) {
 	};
 	document.addEventListener('keydown', onKeyDown);
 	modal.querySelector('.yyjl-modal-close').addEventListener('click', close);
+	modal.querySelector('[data-act="open-map"]')?.addEventListener('click', openMapPreview);
 	backdrop.addEventListener('click', e => {
 		if (e.target === backdrop) close();
 	});

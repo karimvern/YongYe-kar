@@ -1,11 +1,15 @@
 /**
  * 《永夜将临》经典杀戮尖塔 DAG 爬塔地图生成器（纯函数，支持 Node.js 独立测试）
- * 结构：7 列 × 15 层 + 第 16 层（row = 15）Boss 节点
- * 保证：无孤立节点、无边交叉、第 1 层全小怪、第 9 层全宝箱、第 15 层全篝火、所有起点均通向 Boss
+ * 结构：7 列 × 10 层 + 第 11 层（row = 10）Boss 节点（适配无名杀单战节奏）
+ * 保证：无孤立节点、无边交叉、第 1 层全小怪、第 6 层全宝箱、第 10 层全篝火、所有起点均通向 Boss
+ * v4 更新：压缩单幕至 10 层 + Boss，提升普通战战场奇变覆盖率，兼容旧 15 层存档
  */
 
+import { pickWeatherId } from '../data/curses.js';
+import { pickActBossIds } from '../data/enemies.js';
+
 export const MAP_COLS = 7;
-export const MAP_ROWS = 15; // 0..14 为常规层，15 为 Boss 层
+export const MAP_ROWS = 10; // 0..9 为常规层，10 为 Boss 层
 
 export const ROOM_TYPES = {
 	monster: { id: 'monster', icon: '⚔️', label: '普通战斗', color: '#e2e8f0' },
@@ -36,7 +40,10 @@ function createRng(seed) {
  * @param {number} [seed] - 随机种子
  * @param {number} [ascension=0] - 进阶等级（A1+ 精英概率提升）
  */
-export function generateActMap(act = 1, seed = Date.now(), ascension = 0) {
+export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomalies = []) {
+	const anomSet = new Set(Array.isArray(anomalies) ? anomalies : []);
+	const hasEliteHorde = anomSet.has('anom_elite_horde');
+	const hasChaosWeather = anomSet.has('anom_chaos_weather');
 	const rng = createRng(seed + act * 9973);
 	const randInt = (min, max) => min + Math.floor(rng() * (max - min + 1));
 
@@ -110,19 +117,24 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0) {
 		}
 	}
 
-	// Boss 节点（row = 15，居中列 3）
+	// Boss 节点（row = MAP_ROWS，居中列 3；第一幕 1 首领，第二幕 2 首领，第三幕 2 首领）
+	const actBossIds = pickActBossIds(act, seed);
+	const actBossId = actBossIds[0];
 	const bossNode = {
 		id: `a${act}_boss`,
 		row: MAP_ROWS,
 		col: Math.floor(MAP_COLS / 2),
 		type: 'boss',
+		bossId: actBossId,
+		bossIds: actBossIds,
+		weatherId: act >= 2 || hasChaosWeather ? pickWeatherId(act, rng) : null,
 		children: [],
 		parents: [],
 		jitterX: 0,
 		jitterY: 0,
 	};
 
-	// 第 15 层（row = 14）全部连向 Boss
+	// 常规顶层（row = MAP_ROWS - 1）全部连向 Boss
 	for (let c = 0; c < MAP_COLS; c++) {
 		const topNode = grid[MAP_ROWS - 1][c];
 		if (topNode) {
@@ -142,8 +154,10 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0) {
 	}
 	nodes[bossNode.id] = bossNode;
 
-	// 按尖塔规则分配房间类型
-	const eliteRate = ascension >= 1 ? 0.16 : 0.12;
+	// 按紧凑 10 层爬塔规则分配房间类型
+	const treasureRow = Math.floor(MAP_ROWS / 2); // row = 5（第 6 层）全秘宝宝箱
+	const baseEliteRate = ascension >= 1 ? 0.3 : 0.25;
+	const eliteRate = hasEliteHorde ? Math.min(0.34, baseEliteRate * 2) : baseEliteRate;
 	const restrictedNoRepeat = new Set(['elite', 'shop', 'campfire']);
 
 	for (let r = 0; r < MAP_ROWS; r++) {
@@ -153,7 +167,7 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0) {
 
 			if (r === 0) {
 				node.type = 'monster';
-			} else if (r === 8) {
+			} else if (r === treasureRow) {
 				node.type = 'treasure';
 			} else if (r === MAP_ROWS - 1) {
 				node.type = 'campfire';
@@ -161,19 +175,19 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0) {
 				const parentTypes = new Set(node.parents.map(pid => nodes[pid]?.type));
 				const rollType = () => {
 					const x = rng();
-					if (x < 0.46) return 'monster';
-					if (x < 0.68) return 'event';
-					if (x < 0.68 + eliteRate) return 'elite';
-					if (x < 0.68 + eliteRate + 0.08) return 'shop';
+					if (x < 0.4) return 'monster';
+					if (x < 0.64) return 'event';
+					if (x < 0.64 + eliteRate) return 'elite';
+					if (x < 0.64 + eliteRate + 0.1) return 'shop';
 					return 'campfire';
 				};
 
 				let chosen = 'monster';
 				for (let attempt = 0; attempt < 12; attempt++) {
 					const cand = rollType();
-					// 前 5 层不刷精英和篝火（与尖塔一致）
-					if (r < 5 && (cand === 'elite' || cand === 'campfire')) continue;
-					// 第 14 层不刷篝火（因为第 15 层必是篝火）
+					// 前 3 层不刷精英和篝火（适配 10 层节奏）
+					if (r < 3 && (cand === 'elite' || cand === 'campfire')) continue;
+					// 倒数第二层不刷篝火（因为顶层必是篝火）
 					if (r === MAP_ROWS - 2 && cand === 'campfire') continue;
 					// 禁止连续精英/商店/篝火
 					if (restrictedNoRepeat.has(cand) && parentTypes.has(cand)) continue;
@@ -182,12 +196,32 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0) {
 				}
 				node.type = chosen;
 			}
+
+			// 确定性分配节点战场天象/奇变预告（精英 100%，万象倾覆 100%，Act2/3 普通战 75%/A17+ 100%，Act1 第 2 层起 50%）
+			if (node.type === 'elite') {
+				node.weatherId = pickWeatherId(act, rng);
+			} else if (node.type === 'monster') {
+				const monsterWeatherChance = hasChaosWeather
+					? 1
+					: act >= 2
+						? ascension >= 17
+							? 1
+							: 0.75
+						: r >= 1
+							? 0.5
+							: 0;
+				node.weatherId = rng() < monsterWeatherChance ? pickWeatherId(act, rng) : null;
+			} else {
+				node.weatherId = null;
+			}
 		}
 	}
 
 	return {
 		act,
 		seed,
+		actBossId,
+		actBossIds,
 		rows: MAP_ROWS,
 		cols: MAP_COLS,
 		nodes,
