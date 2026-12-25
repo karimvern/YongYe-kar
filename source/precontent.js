@@ -1617,9 +1617,12 @@ export async function precontent(config, pack) {
                 const origin_checkResult = game.checkResult;
                 const checkResult = function () {
                     if (isMinionDying()) return;
-                    const me = game.me._trueMe || game.me;
-                    if (game.players.filter(i => i !== me).every(i => getMaster(i) === getMaster(me))) {
-                        game.over(true);
+                    // 永夜将临由 battleManager 自主接管单场战斗胜负与后续奖励/地图流转，严禁直接调用原生 game.over(true) 截断肉鸽循环
+                    if (lib.config.mode !== "yyjl" && !_status.yyjlBattleActive) {
+                        const me = game.me._trueMe || game.me;
+                        if (game.players.filter(i => i !== me).every(i => getMaster(i) === getMaster(me))) {
+                            game.over(true);
+                        }
                     }
                     return origin_checkResult.apply(this, arguments);
                 };

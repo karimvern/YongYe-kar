@@ -2117,6 +2117,8 @@ export function showGachaHubView({ lib = defaultLib, game = defaultGame, onClose
 	const overlay = document.createElement('div');
 	overlay.className = 'yyjl-gacha-overlay yyjl-gacha-hub-overlay';
 	document.body.appendChild(overlay);
+	// 清掉可能残留的主屏/结算遮罩（如远征终局结算），避免高层级弹窗盖住祈愿界面
+	document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
 
 	let destroyBg = null;
 

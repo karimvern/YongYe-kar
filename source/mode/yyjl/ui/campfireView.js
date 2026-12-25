@@ -175,7 +175,7 @@ export function renderCampfireView(runState, lib, onDone) {
 	const ascension = Number(runState.ascension || 0);
 	const healAmount = ascension >= 15 ? 1 : 2;
 	const hasNoCampfireHealAnom = Array.isArray(runState.anomalies) && runState.anomalies.includes('anom_no_campfire_heal');
-	const blockHeal = Boolean(runState.relics?.includes('yyjl_relic_blood_crown') || hasNoCampfireHealAnom);
+	const blockHeal = hasNoCampfireHealAnom;
 	const cursedEquipCount = (runState.cursedEquipSlots || []).length;
 	const runShadowCount = Number(runState.startShadowCount || 0);
 	const hasCorruption = cursedEquipCount > 0 || runShadowCount > 0;
@@ -205,7 +205,7 @@ export function renderCampfireView(runState, lib, onDone) {
 					recommended: recommendedId === 'rest',
 					disabled: false,
 					effectHtml: blockHeal
-						? `${hasNoCampfireHealAnom ? '永夜异象【熄火荒原】' : '持有【血祭王冠】'}无法休整回血，改为下场战斗开始额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>`
+						? `永夜异象【熄火荒原】无法休整回血，改为下场战斗开始额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>`
 						: `当前已满血（${hp}/${maxHp}），下场战斗开始额外获得 2 点 <span class="yyjl-ev-term" data-cf-term="next_armor" role="button" tabindex="0">护甲</span>`,
 					metaLeft: blockHeal ? '回血已禁用 · 改为战前护甲整备' : '当前满血，休整转为战前护甲整备',
 					metaRight: `体力 ${hp}/${maxHp}`,

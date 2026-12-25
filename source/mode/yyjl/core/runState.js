@@ -4,7 +4,7 @@
  */
 
 import { YYJL_PATHS } from '../data/paths.js';
-import { YYJL_RELICS, migrateLegacyRelicId } from '../data/relics.js';
+import { YYJL_RELICS, migrateLegacyRelicId, applyBloodCrownMaxHpPenalty } from '../data/relics.js';
 import { YYJL_CUSTOM_SKILLS, YYJL_BOONS, YYJL_START_EQUIPS, getZhanfaDisplayInfo } from '../data/boons.js';
 import { rollRandomSupply } from '../data/supplies.js';
 import { SINGLE_PULL_COST, CHARACTER_BOUNTY_TIERS } from '../data/gachaConfig.js';
@@ -347,8 +347,9 @@ export function addSquadBackupMember(runState, { charId, baseHp = null, baseMaxH
 	if (runState.squad.length >= 2) return { ok: false, reason: 'squad_full' };
 	if (runState.squad.some(m => m.charId === charId)) return { ok: false, reason: 'duplicate' };
 	const hasBloodPact = Array.isArray(runState.anomalies) && runState.anomalies.includes('anom_blood_pact');
+	const hasBloodCrown = Array.isArray(runState.relics) && runState.relics.includes('yyjl_relic_blood_crown');
 	const rawMax = Math.max(1, Math.round(Number(baseMaxHp) || 4));
-	const maxHp = hasBloodPact ? Math.max(2, rawMax - 1) : rawMax;
+	const maxHp = Math.max(1, (hasBloodPact ? Math.max(2, rawMax - 1) : rawMax) - (hasBloodCrown ? 1 : 0));
 	const parsedHp = baseHp === null || baseHp === undefined ? maxHp : Math.round(Number(baseHp));
 	const hp = Number.isFinite(parsedHp) && parsedHp > 0 ? Math.min(maxHp, parsedHp) : maxHp;
 	const member = {
@@ -721,14 +722,14 @@ export function cleanseRunShadowCurse(runState, count = 1) {
 }
 
 /**
- * 统一计算永夜商铺价格倍率（综合 A14 涨价、荒年行商异象、永夜商会契 75 折、孤注骰盅 7 折）
+ * 统一计算永夜商铺价格倍率（综合 A14 涨价、荒年行商异象、永夜商会契 75 折、孤注骰盅 5 折）
  */
 export function getShopPriceMultiplier(runState) {
 	let mult = 1;
 	if ((runState?.ascension || 0) >= 14) mult *= 1.15;
 	if ((runState?.anomalies || []).includes('anom_famine_market')) mult *= 1.35;
 	if (runState?.relics?.includes('yyjl_relic_merchant_vip')) mult *= 0.75;
-	if (runState?.relics?.includes('yyjl_relic_gambler_dice')) mult *= 0.7;
+	if (runState?.relics?.includes('yyjl_relic_gambler_dice')) mult *= 0.5;
 	return mult;
 }
 
@@ -842,7 +843,6 @@ export function advanceToNextAct(runState) {
 	runState.act += 1;
 	runState.currentNodeId = null;
 	runState.visitedNodeIds = [];
-	const blockHeal = Boolean(runState.relics?.includes('yyjl_relic_blood_crown'));
 	// 跨幕回血与力竭队员复苏（存活成员：A5+ 恢复已损 75% 至少 +1，否则回满；力竭成员：A5+ 复苏至 1 血，否则半血）
 	for (const member of runState.squad) {
 		if (!member.alive || member.hp <= 0) {
@@ -851,13 +851,11 @@ export function advanceToNextAct(runState) {
 				runState.ascension >= 5
 					? 1
 					: Math.max(1, Math.ceil(member.maxHp * 0.5));
-		} else if (!blockHeal) {
-			if (runState.ascension >= 5 && member.hp < member.maxHp) {
-				const missing = member.maxHp - member.hp;
-				member.hp = Math.min(member.maxHp, member.hp + Math.max(1, Math.round(missing * 0.75)));
-			} else {
-				member.hp = member.maxHp;
-			}
+		} else if (runState.ascension >= 5 && member.hp < member.maxHp) {
+			const missing = member.maxHp - member.hp;
+			member.hp = Math.min(member.maxHp, member.hp + Math.max(1, Math.round(missing * 0.75)));
+		} else {
+			member.hp = member.maxHp;
 		}
 	}
 	const active = runState.squad[runState.activeSquadIndex];
@@ -933,6 +931,8 @@ export function loadRunState(lib, gachaMode = undefined) {
 		}
 	}
 	ensureSquadNormalized(cloned);
+	// 旧存档兼容：若已持有【血祭王冠】但尚未扣除体力上限，则补扣一次（幂等）
+	applyBloodCrownMaxHpPenalty(cloned);
 	return cloned;
 }
 
@@ -1232,6 +1232,36 @@ export function recordRunResultDetailed(lib, game, runState, victory, gachaMode 
 		};
 	}
 
+	const buildSnapshot = {
+		pathCoreSkill: runState.pathCoreSkill || YYJL_PATHS[runState.pathId]?.coreSkill || null,
+		hp: Number.isFinite(Number(runState.hp)) ? Number(runState.hp) : 0,
+		maxHp: Math.max(1, Number(runState.maxHp) || 4),
+		baseHujia: Math.max(0, Number(runState.baseHujia) || 0),
+		nextBattleHujia: Math.max(0, Number(runState.nextBattleHujia) || 0),
+		maxSkills: Math.max(1, Number(runState.maxSkills) || 4),
+		skills: (runState.skills || [])
+			.filter(s => s?.id)
+			.map(s => ({
+				id: s.id,
+				level: s.level || 2,
+				isCustom: Boolean(s.isCustom),
+			})),
+		zhanfas: Array.isArray(runState.zhanfas) ? [...runState.zhanfas] : [],
+		boons: runState.boons && typeof runState.boons === 'object' ? { ...runState.boons } : {},
+		startEquips:
+			runState.startEquips && typeof runState.startEquips === 'object' ? { ...runState.startEquips } : {},
+		potions: Array.isArray(runState.potions) ? [...runState.potions] : [],
+		maxPotions: Math.max(1, Number(runState.maxPotions) || 3),
+		activeSquadIndex: Math.max(0, Number(runState.activeSquadIndex) || 0),
+		squad: (runState.squad || []).map(m => ({
+			charId: m.charId,
+			hp: Number.isFinite(Number(m.hp)) ? Number(m.hp) : 0,
+			maxHp: Math.max(1, Number(m.maxHp) || 4),
+			alive: Boolean(m.alive),
+			participated: Boolean(m.participated),
+		})),
+	};
+
 	profile.history.unshift({
 		at: Date.now(),
 		victory,
@@ -1245,8 +1275,10 @@ export function recordRunResultDetailed(lib, game, runState, victory, gachaMode 
 		act: runState.act,
 		floor: runState.floor,
 		skillCount: (runState.skills || []).length,
+		zhanfaCount: (runState.zhanfas || []).length,
 		relics: [...(runState.relics || [])],
 		stats: { ...runState.stats },
+		buildSnapshot,
 	});
 	profile.history = profile.history.slice(0, 30);
 

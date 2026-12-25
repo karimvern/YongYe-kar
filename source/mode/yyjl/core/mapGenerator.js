@@ -158,7 +158,7 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 	const treasureRow = Math.floor(MAP_ROWS / 2); // row = 5（第 6 层）全秘宝宝箱
 	const baseEliteRate = ascension >= 1 ? 0.3 : 0.25;
 	const eliteRate = hasEliteHorde ? Math.min(0.34, baseEliteRate * 2) : baseEliteRate;
-	const restrictedNoRepeat = new Set(['elite', 'shop', 'campfire']);
+	const restrictedNoRepeat = new Set(['elite', 'shop']);
 
 	for (let r = 0; r < MAP_ROWS; r++) {
 		for (let c = 0; c < MAP_COLS; c++) {
@@ -179,17 +179,15 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 					if (x < 0.64) return 'event';
 					if (x < 0.64 + eliteRate) return 'elite';
 					if (x < 0.64 + eliteRate + 0.1) return 'shop';
-					return 'campfire';
+					return 'monster'; // 原篝火余量改给普通战，篝火由下方配额阶段保底投放
 				};
 
 				let chosen = 'monster';
 				for (let attempt = 0; attempt < 12; attempt++) {
 					const cand = rollType();
-					// 前 3 层不刷精英和篝火（适配 10 层节奏）
-					if (r < 3 && (cand === 'elite' || cand === 'campfire')) continue;
-					// 倒数第二层不刷篝火（因为顶层必是篝火）
-					if (r === MAP_ROWS - 2 && cand === 'campfire') continue;
-					// 禁止连续精英/商店/篝火
+					// 前 3 层不刷精英（适配 10 层节奏）
+					if (r < 3 && cand === 'elite') continue;
+					// 禁止连续精英/商店
 					if (restrictedNoRepeat.has(cand) && parentTypes.has(cand)) continue;
 					chosen = cand;
 					break;
@@ -215,6 +213,59 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 				node.weatherId = null;
 			}
 		}
+	}
+
+	// 商店配额：每幕非固定层最多 2 家永夜商铺，多余的退回未知事件
+	const SHOP_QUOTA = 2;
+	const shopNodes = [];
+	for (let r = 1; r < MAP_ROWS - 1; r++) {
+		for (let c = 0; c < MAP_COLS; c++) {
+			const node = grid[r][c];
+			if (node && node.type === 'shop') shopNodes.push(node);
+		}
+	}
+	for (let i = shopNodes.length - 1; i > 0; i--) {
+		const j = randInt(0, i);
+		[shopNodes[i], shopNodes[j]] = [shopNodes[j], shopNodes[i]];
+	}
+	while (shopNodes.length > SHOP_QUOTA) {
+		shopNodes.pop().type = 'event';
+	}
+
+	// 篝火配额：每幕额外保底 2 个篝火（第 10 层整行固定篝火不计入）
+	// 可放行 = 第 3 行起至倒数第三行，排除宝箱行；洗牌挑行，每行最多 1 个，且不与相邻层篝火连成两行
+	const CAMPFIRE_QUOTA = 2;
+	const campfireRowPool = [];
+	for (let r = 3; r <= MAP_ROWS - 3; r++) {
+		if (r !== treasureRow) campfireRowPool.push(r);
+	}
+	for (let i = campfireRowPool.length - 1; i > 0; i--) {
+		const j = randInt(0, i);
+		[campfireRowPool[i], campfireRowPool[j]] = [campfireRowPool[j], campfireRowPool[i]];
+	}
+	let campfiresPlaced = 0;
+	for (const r of campfireRowPool) {
+		if (campfiresPlaced >= CAMPFIRE_QUOTA) break;
+		const candidates = { event: [], shop: [], monster: [] };
+		for (let c = 0; c < MAP_COLS; c++) {
+			const node = grid[r][c];
+			if (!node || !(node.type in candidates)) continue;
+			const touchesCampfire = node.parents.some(pid => nodes[pid]?.type === 'campfire')
+				|| node.children.some(cid => nodes[cid]?.type === 'campfire');
+			if (touchesCampfire) continue;
+			candidates[node.type].push(node);
+		}
+		// 优先占据未知事件，其次商店，最后普通战兜底
+		const pool = candidates.event.length
+			? candidates.event
+			: candidates.shop.length
+				? candidates.shop
+				: candidates.monster;
+		if (!pool.length) continue;
+		const picked = pool[randInt(0, pool.length - 1)];
+		picked.type = 'campfire';
+		picked.weatherId = null;
+		campfiresPlaced++;
 	}
 
 	return {

@@ -32,6 +32,7 @@ import {
 	RELIC_RARITY_META,
 	escapeHtml,
 } from './glossary.js';
+import { getSemanticIconSpec, renderSemanticSvg } from './semanticIcons.js';
 
 const CLOSE_SVG = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
 	<line x1="2" y1="2" x2="10" y2="10" />
@@ -203,10 +204,17 @@ export function openCompendiumModal({
 				.map(r => {
 					const seen = seenSet.has(r.id);
 					const rar = RELIC_RARITY_META[r.rarity] || RELIC_RARITY_META.common;
+					const spec = seen
+						? getSemanticIconSpec('relic', r.id, { rarity: r.rarity })
+						: { svg: renderSemanticSvg('lock'), color: '' };
+					const iconHtml = `<span class="yyjl-comp-card-icon${seen ? ' has-icon-accent' : ''}"${spec.color ? ` style="--yyjl-icon-accent:${escapeHtml(spec.color)}"` : ''} aria-hidden="true">${spec.svg}</span>`;
 					return `
 						<article class="yyjl-comp-card${seen ? ' is-unlocked' : ' is-locked'}">
 							<div class="yyjl-comp-card-top">
-								<h3 class="yyjl-comp-card-title">${seen ? escapeHtml(stripPlain(r.name)) : '未知遗物'}</h3>
+								<div class="yyjl-comp-card-title-wrap">
+									${iconHtml}
+									<h3 class="yyjl-comp-card-title">${seen ? escapeHtml(stripPlain(r.name)) : '未知遗物'}</h3>
+								</div>
 								<span class="yyjl-comp-reward-hint">${escapeHtml(rar.label)}</span>
 							</div>
 							<p class="yyjl-comp-card-desc">${seen ? escapeHtml(stripPlain(r.desc)) : '尚未在远征中发现此遗物。'}</p>
@@ -228,10 +236,15 @@ export function openCompendiumModal({
 			const seenWeathers = new Set(meta.seenWeathers || []);
 			const weatherCards = YYJL_WEATHER_LIST.map(w => {
 				const seen = seenWeathers.has(w.id);
+				const spec = getSemanticIconSpec('weather', w.id, { color: w.color });
+				const iconHtml = `<span class="yyjl-comp-card-icon${seen ? ' has-icon-accent' : ''}" style="--yyjl-icon-accent:${escapeHtml(spec.color)}" aria-hidden="true">${spec.svg}</span>`;
 				return `
 					<article class="yyjl-comp-card${seen ? ' is-unlocked' : ' is-locked'}">
 						<div class="yyjl-comp-card-top">
-							<h3 class="yyjl-comp-card-title">${escapeHtml(w.name)}</h3>
+							<div class="yyjl-comp-card-title-wrap">
+								${iconHtml}
+								<h3 class="yyjl-comp-card-title">${escapeHtml(w.name)}</h3>
+							</div>
 							<span class="yyjl-comp-done-tag">${seen ? '已遍历' : '未遭遇'}</span>
 						</div>
 						<p class="yyjl-comp-card-desc">${escapeHtml(w.desc)}</p>

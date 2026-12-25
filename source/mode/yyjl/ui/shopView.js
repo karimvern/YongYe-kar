@@ -25,6 +25,7 @@ import { openSkillSelectModal } from './topBar.js';
 import { hideYyjlPopover, RELIC_RARITY_META, escapeHtml } from './glossary.js';
 import { hideMinimalTooltip } from './eventView.js';
 import { resolveOfferCardMeta } from './rewardView.js';
+import { getSemanticIconSpec } from './semanticIcons.js';
 import { YyjlSfx } from '../core/uiSfx.js';
 
 const SHOP_OFFER_PRICE_VERSION = 3;
@@ -229,9 +230,14 @@ function renderRarityMarks(rarity) {
 }
 
 function renderSourceBadge(meta) {
-	const fallbackSvg = OFFER_FALLBACK_ICONS[meta.iconType] || OFFER_FALLBACK_ICONS.skill;
+	const fallbackSvg = meta.semanticIconSvg || OFFER_FALLBACK_ICONS[meta.iconType] || OFFER_FALLBACK_ICONS.skill;
 	const firstSrc = meta.imgCandidates?.[0] || '';
 	const hasImg = Boolean(firstSrc);
+	const accentStyle =
+		!hasImg && meta.semanticIconColor
+			? ` style="--yyjl-icon-accent:${escapeHtml(meta.semanticIconColor)}"`
+			: '';
+	const accentCls = !hasImg && meta.semanticIconColor ? ' has-icon-accent' : '';
 	const imgClass =
 		meta.imgKind === 'card'
 			? 'yyjl-source-badge-img is-card'
@@ -247,7 +253,7 @@ function renderSourceBadge(meta) {
 		: '';
 
 	return `
-		<div class="yyjl-source-badge${hasImg ? '' : ' is-fallback'}">
+		<div class="yyjl-source-badge${hasImg ? '' : ' is-fallback'}${accentCls}"${accentStyle}>
 			<div class="yyjl-source-badge-core">
 				${imgHtml}
 				<span class="yyjl-source-badge-fallback" aria-hidden="true">${fallbackSvg}</span>
@@ -487,7 +493,11 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 
 						const name = stripPlainText(supply.name);
 						const desc = stripPlainText(supply.desc);
-						const iconSvg = SUPPLY_ICONS[supply.id] || SUPPLY_ICONS.default;
+						const supplySpec = getSemanticIconSpec('supply', supply.id, {
+							color: supply.color,
+							rarity: supply.rarity,
+							className: '',
+						});
 
 						const btnHtml = renderPriceButton({
 							price,
@@ -507,7 +517,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 							<article class="${cardCls}">
 								<div class="yyjl-item-head">
 									<div class="yyjl-item-title-wrap">
-										<span class="yyjl-line-icon" aria-hidden="true">${iconSvg}</span>
+										<span class="yyjl-line-icon has-icon-accent" style="--yyjl-icon-accent:${escapeHtml(supplySpec.color)}" aria-hidden="true">${supplySpec.svg}</span>
 										<h3 class="yyjl-item-name">${escapeHtml(name)}</h3>
 									</div>
 									<span class="yyjl-item-tag">一次性战备</span>
@@ -542,7 +552,10 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 
 				const name = stripPlainText(relic.name);
 				const desc = stripPlainText(relic.desc);
-				const iconSvg = RELIC_ICONS[relic.id] || RELIC_ICONS.default;
+				const relicSpec = getSemanticIconSpec('relic', relic.id, {
+					rarity: relic.rarity,
+					className: '',
+				});
 
 				const btnHtml = renderPriceButton({
 					price,
@@ -558,7 +571,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 					<article class="${cardCls}">
 						<div class="yyjl-item-head">
 							<div class="yyjl-item-title-wrap">
-								<span class="yyjl-line-icon" aria-hidden="true">${iconSvg}</span>
+								<span class="yyjl-line-icon has-icon-accent" style="--yyjl-icon-accent:${escapeHtml(relicSpec.color)}" aria-hidden="true">${relicSpec.svg}</span>
 								<h3 class="yyjl-item-name">${escapeHtml(name)}</h3>
 							</div>
 							<span class="yyjl-item-tag">

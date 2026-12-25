@@ -11,6 +11,7 @@ import { getWeatherDef, getChargeSkillDef } from '../data/curses.js';
 import { getFallbackAliveSquadIndex } from '../core/runState.js';
 import { hideYyjlPopover, installYyjlGlossaryEvents, escapeHtml } from './glossary.js';
 import { showMinimalTooltip, hideMinimalTooltip } from './eventView.js';
+import { getSemanticIconSpec } from './semanticIcons.js';
 import { YyjlSfx } from '../core/uiSfx.js';
 
 // 单色线性 SVG 图标库（与顶部通用状态栏 .yyjl-topbar 完全同源，零 Emoji）
@@ -287,7 +288,11 @@ export class YyjlBattleHud {
 			const sid = potions[i];
 			const def = sid ? YYJL_SUPPLIES[sid] : null;
 			if (def) {
-				const iconSvg = SUPPLY_ITEM_ICONS[def.id] || SUPPLY_DEFAULT_ICON_SVG;
+				const supplySpec = getSemanticIconSpec('supply', def.id, {
+					color: def.color,
+					rarity: def.rarity,
+					className: '',
+				});
 				slotsHtml.push(`
 					<button
 						type="button"
@@ -297,7 +302,7 @@ export class YyjlBattleHud {
 						data-sfx="none"
 						aria-label="${escapeHtml(def.name)}：${escapeHtml(def.desc)}"
 					>
-						<span class="yyjl-supply-icon" aria-hidden="true">${iconSvg}</span>
+						<span class="yyjl-supply-icon" style="color:${escapeHtml(supplySpec.color)}" aria-hidden="true">${supplySpec.svg}</span>
 						<span class="yyjl-supply-name">${escapeHtml(def.name)}</span>
 					</button>
 				`);
@@ -311,6 +316,12 @@ export class YyjlBattleHud {
 		}
 
 		const weatherDef = getWeatherDef(this._status?.yyjlActiveWeather);
+		const weatherSpec = weatherDef
+			? getSemanticIconSpec('weather', weatherDef.id, {
+					color: weatherDef.color,
+					className: 'yyjl-weather-icon',
+				})
+			: null;
 		const weatherHtml = weatherDef
 			? `
 				<span class="yyjl-supply-sep" aria-hidden="true"></span>
@@ -320,7 +331,7 @@ export class YyjlBattleHud {
 					tabindex="0"
 					style="--yyjl-weather-color:${escapeHtml(weatherDef.color || '#c084fc')}"
 				>
-					${WEATHER_ICON_SVG}
+					${weatherSpec?.svg || WEATHER_ICON_SVG}
 					<span>天象·${escapeHtml(weatherDef.shortLabel || weatherDef.name)}</span>
 				</span>
 			`

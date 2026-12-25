@@ -18,6 +18,34 @@ export function migrateLegacyRelicId(id) {
 	return LEGACY_RELIC_ID_MAP[id] || id;
 }
 
+/**
+ * 血祭王冠代价：你的体力上限 -1（全队成员生效，最低 1；幂等，旧存档迁移复用）
+ */
+export function applyBloodCrownMaxHpPenalty(runState) {
+	if (!runState || runState.bloodCrownMaxHpApplied) return false;
+	if (!Array.isArray(runState.relics) || !runState.relics.includes('yyjl_relic_blood_crown')) return false;
+	runState.bloodCrownMaxHpApplied = true;
+	const members = Array.isArray(runState.squad) ? runState.squad : [];
+	if (members.length) {
+		for (const member of members) {
+			if (!member) continue;
+			member.maxHp = Math.max(1, (Number(member.maxHp) || 1) - 1);
+			member.hp = Math.max(0, Math.min(member.maxHp, Number(member.hp) || 0));
+			if (member.alive && member.hp <= 0) member.alive = false;
+		}
+		const idx = Math.max(0, Math.min(members.length - 1, Number(runState.activeSquadIndex) || 0));
+		const active = members[idx] || members[0];
+		if (active) {
+			runState.maxHp = active.maxHp;
+			runState.hp = active.hp;
+		}
+	} else {
+		runState.maxHp = Math.max(1, (Number(runState.maxHp) || 4) - 1);
+		runState.hp = Math.max(0, Math.min(runState.maxHp, Number(runState.hp) || 0));
+	}
+	return true;
+}
+
 export const YYJL_RELICS = {
 	// ===== 4 件命途起始遗物 =====
 	yyjl_relic_crimson_tassel: {
@@ -111,7 +139,7 @@ export const YYJL_RELICS = {
 		icon: '🥁',
 		rarity: 'common',
 		price: 140,
-		desc: '你对本回合处于【破防】状态的敌方造成的伤害额外 +1（与破防基础易伤叠加）。',
+		desc: '你对处于【破防】状态的敌方造成的伤害额外 +1（与破防基础易伤叠加）。',
 	},
 	yyjl_relic_bare_hand_band: {
 		id: 'yyjl_relic_bare_hand_band',
@@ -282,9 +310,9 @@ export const YYJL_RELICS = {
 		icon: '💜',
 		rarity: 'boss',
 		price: 490,
-		desc: '每场战斗开局基础护甲 +2；出牌阶段使用【杀】的次数上限 +1。',
+		desc: '每场战斗开局基础护甲 +1；出牌阶段使用【杀】的次数上限 +1。',
 		onAcquire(runState) {
-			runState.baseHujia = Math.min(8, (runState.baseHujia || 1) + 2);
+			runState.baseHujia = Math.min(8, (runState.baseHujia || 1) + 1);
 		},
 	},
 	yyjl_relic_void_mirror: {
@@ -311,9 +339,10 @@ export const YYJL_RELICS = {
 		rarity: 'boss',
 		price: 300,
 		desc: '每场战斗开局基础护甲 +2，且每回合首次造成伤害 +1。',
-		tradeoff: '代价：你无法在篝火休整回血，战后也不再自然回血。',
+		tradeoff: '代价：你的体力上限 -1。',
 		onAcquire(runState) {
 			runState.baseHujia = Math.min(8, (runState.baseHujia || 0) + 2);
+			applyBloodCrownMaxHpPenalty(runState);
 		},
 	},
 	yyjl_relic_empty_codex: {
@@ -340,7 +369,7 @@ export const YYJL_RELICS = {
 		icon: '🎲',
 		rarity: 'boss',
 		price: 290,
-		desc: '战后获得金币 +60%，且永夜商铺所有商品享 7 折优惠。',
+		desc: '战后获得金币 +100%，且永夜商铺所有商品享 5 折优惠。',
 		tradeoff: '代价：战后构筑奖励由 3 选 1 缩减为 2 选 1。',
 	},
 };

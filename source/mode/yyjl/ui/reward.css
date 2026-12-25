@@ -444,12 +444,47 @@
 	display: block;
 }
 
+.yyjl-reward-viewport .yyjl-card-badge.is-fallback.has-icon-accent .yyjl-card-badge-core {
+	background-image: radial-gradient(
+		circle at 50% 50%,
+		color-mix(in srgb, var(--yyjl-icon-accent) 16%, transparent) 0%,
+		transparent 74%
+	);
+}
+
+.yyjl-reward-viewport .yyjl-card-badge.is-fallback.has-icon-accent .yyjl-card-badge-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 0.85;
+}
+
 .yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge.is-fallback .yyjl-card-badge-fallback {
 	color: var(--yyjl-text-primary);
 }
 
+.yyjl-reward-viewport .yyjl-reward-card:hover .yyjl-card-badge.is-fallback.has-icon-accent .yyjl-card-badge-fallback,
+.yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-badge.is-fallback.has-icon-accent .yyjl-card-badge-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 1;
+}
+
 .yyjl-reward-viewport .yyjl-reward-card.is-selected .yyjl-card-badge.is-fallback .yyjl-card-badge-fallback {
 	color: var(--yyjl-accent);
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	color: var(--yyjl-icon-accent, var(--yyjl-text-secondary));
+}
+
+.yyjl-reward-viewport .yyjl-reward-drop-icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
 }
 
 /* 居中大号卡名 */

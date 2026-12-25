@@ -350,7 +350,7 @@ export let info = {
         xinxzhuhun: '铸魂',
         xinxzhuhun_info: `①游戏开始时，你从${get.poptip('xinx_yingzhiwuqi')}中选择两把武器依次置入主、副武器栏。②你在场时，影之装备不计入你的手牌上限且其技能仅对你生效，其离开你的装备区后，你可以于每个回合结束时重新获得之。③你每累计造成3点伤害，选择一张游戏内的装备牌，或来自游戏外的影之装备置入装备区。（若选择非影之装备，则改为获得此牌的装备技能或坐骑效果）`,
         xinxnewchizhan: '炽斩',
-        xinxnewchizhan_info: `当你使用或被使用【杀】时，可以重铸所有无法对自己单独使用的手牌并摸一张牌，若重铸了所有手牌，则于此牌结算后你获得一张【影】，然后令对方获得此【杀】并令其${get.poptip('xinx_chuxue')}。`,
+        xinxnewchizhan_info: `当你使用或被使用【杀】时，可以重铸所有无法对自己单独使用的手牌并获得一张【影】，若重铸了所有手牌，则于此牌结算后你再获得一张【影】，然后令对方获得此【杀】并令其${get.poptip('xinx_chuxue')}。`,
         xinxzhuohen: '灼痕',
         xinxzhuohen_info: `其他角色获得你的牌后，这些牌视为无法弃置的【影】，若不因${get.poptip('xinxnewchizhan')}获得，你可以对其造成等量伤害。`,
         xinxchizhan: '炽斩',
@@ -3906,7 +3906,8 @@ export let info = {
                 //在recast前判定：recast内部会在弃牌后立刻摸牌，await结束后手牌数不为0
                 const loseAll = cards.length === player.countCards("h");
                 await player.recast(cards);
-                await player.draw();
+                //await player.draw();
+                await player.gain(lib.card.ying.getYing(1), "gain2");
                 game.trySkillAudio("xinxnewchizhan", player, true, null, null, [[loseAll ? "gain" : "lose"]]);
                 lib.yeyeFx?.syncNewchizhanCards?.();
                 if (!loseAll) {
@@ -3944,7 +3945,14 @@ export let info = {
                         player2.line(target, "fire");
                         const shaCards = trigger2.cards?.filterInD("od") || [];
                         if (shaCards.length) {
-                            await target.gain(shaCards, "gain2").set("xinxnewchizhan", player2);
+                            //await target.gain(shaCards, "gain2").set("xinxnewchizhan", player2);
+                            const gainEvent = target.gain(shaCards, "gain2");
+                            //仅当此【杀】原属于你（由你使用）时，才标记为因炽斩获得，使xinxzhuohen将其视为【影】且不造成伤害；
+                            //对方使用【杀】时此牌不属于你的牌，不标记，从而不触发xinxzhuohen
+                            if (trigger2.player === player2) {
+                                gainEvent.set("xinxnewchizhan", player2);
+                            }
+                            await gainEvent;
                         }
                         if (target.isIn()) {
                             lib.skill._xinxchuxue.apply(target, player2, "xinxnewchizhan");
@@ -8325,13 +8333,21 @@ export let info = {
             },
             // 事件是否因本技能而起
             isFromSkill(event) {
+                let evt = event?.getParent?.(1, true);
+                for (let i = 0; i < 4 && evt; i++) {
+                    if (evt.name === 'xinxyingbie') return true;
+                    evt = evt.getParent?.(1, true);
+                }
+                return false;
+            },
+            /* isFromSkill(event) {
                 let evt = event.getParent();
                 for (let i = 0; i < 4 && evt; i++) {
                     if (evt.name === 'xinxyingbie') return true;
                     evt = evt.getParent();
                 }
                 return false;
-            },
+            }, */
             filter(event, player, name) {
                 if (name !== 'hideCharacterAfter' && this.isFromSkill(event)) return false;
                 return !!this.getTriggerItem(event, player, name);

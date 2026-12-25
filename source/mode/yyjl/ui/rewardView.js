@@ -26,6 +26,7 @@ import { FIVE_PULL_COST } from '../core/gachaState.js';
 import { openSkillSelectModal } from './topBar.js';
 import { hideYyjlPopover, escapeHtml } from './glossary.js';
 import { bindMinimalTooltip, hideMinimalTooltip } from './eventView.js';
+import { getSemanticIconSpec } from './semanticIcons.js';
 import { YyjlSfx } from '../core/uiSfx.js';
 
 // =====================================================================
@@ -271,6 +272,23 @@ export function resolveOfferCardMeta(offer, lib, runState = null) {
 		iconType = 'affix';
 	}
 
+	const semanticKind =
+		offer.kind === 'skill'
+			? 'skill'
+			: offer.kind === 'boon'
+				? 'boon'
+				: offer.kind === 'equip'
+					? 'equip'
+					: offer.kind === 'zhanfa'
+						? 'zhanfa'
+						: '';
+	const semanticSpec = semanticKind
+		? getSemanticIconSpec(semanticKind, offer.id, {
+				rarity: disp.rarity,
+				className: '',
+			})
+		: null;
+
 	return {
 		offer,
 		disp,
@@ -284,6 +302,8 @@ export function resolveOfferCardMeta(offer, lib, runState = null) {
 		rarity: disp.rarity || 'common',
 		rarityLabel: disp.rarityLabel || '普通',
 		iconType,
+		semanticIconSvg: semanticSpec?.svg || '',
+		semanticIconColor: semanticSpec?.color || '',
 		imgCandidates,
 		imgKind,
 		imgFocus,
@@ -316,9 +336,14 @@ function renderRarityMarks(rarity, rarityLabel) {
 }
 
 function renderBadge(meta) {
-	const iconSvg = CATEGORY_ICONS[meta.iconType] || CATEGORY_ICONS.skill;
+	const iconSvg = meta.semanticIconSvg || CATEGORY_ICONS[meta.iconType] || CATEGORY_ICONS.skill;
 	const firstSrc = meta.imgCandidates[0] || '';
 	const hasImg = Boolean(firstSrc);
+	const accentStyle =
+		!hasImg && meta.semanticIconColor
+			? ` style="--yyjl-icon-accent:${escapeHtml(meta.semanticIconColor)}"`
+			: '';
+	const accentCls = !hasImg && meta.semanticIconColor ? ' has-icon-accent' : '';
 	const imgClass =
 		meta.imgKind === 'card'
 			? 'yyjl-card-badge-img is-card'
@@ -335,7 +360,7 @@ function renderBadge(meta) {
 		: '';
 
 	return `
-		<div class="yyjl-card-badge${hasImg ? '' : ' is-fallback'}">
+		<div class="yyjl-card-badge${hasImg ? '' : ' is-fallback'}${accentCls}"${accentStyle}>
 			<div class="yyjl-card-badge-core">
 				${imgHtml}
 				<span class="yyjl-card-badge-fallback" aria-hidden="true">${iconSvg}</span>
@@ -422,9 +447,13 @@ export function renderRewardView(
 	const dropSegments = [];
 	if (safeReward.relic) {
 		const relicName = stripPlainText(safeReward.relic.name);
+		const relicSpec = getSemanticIconSpec('relic', safeReward.relic.id, {
+			rarity: safeReward.relic.rarity,
+			className: '',
+		});
 		dropSegments.push(`
 			<span class="yyjl-reward-drop-item">
-				${DROP_ICONS.relic}
+				<span class="yyjl-reward-drop-icon" style="--yyjl-icon-accent:${escapeHtml(relicSpec.color)}" aria-hidden="true">${relicSpec.svg}</span>
 				<span>遗物</span>
 				<span class="yyjl-reward-drop-term" data-drop-term="relic" tabindex="0">${escapeHtml(relicName)}</span>
 			</span>
@@ -433,9 +462,14 @@ export function renderRewardView(
 	if (safeReward.supply) {
 		const supplyName = stripPlainText(safeReward.supply.name);
 		const suffix = supplySoldForGold ? '（栏满已折算 +30 金币）' : '';
+		const supplySpec = getSemanticIconSpec('supply', safeReward.supply.id, {
+			color: safeReward.supply.color,
+			rarity: safeReward.supply.rarity,
+			className: '',
+		});
 		dropSegments.push(`
 			<span class="yyjl-reward-drop-item">
-				${DROP_ICONS.supply}
+				<span class="yyjl-reward-drop-icon" style="--yyjl-icon-accent:${escapeHtml(supplySpec.color)}" aria-hidden="true">${supplySpec.svg}</span>
 				<span>道具</span>
 				<span class="yyjl-reward-drop-term" data-drop-term="supply" tabindex="0">${escapeHtml(supplyName)}</span>${suffix ? `<span>${suffix}</span>` : ''}
 			</span>
@@ -884,6 +918,10 @@ function renderBossRelicSelectStage(runState, bossRelics, onDone, lib = null) {
 			const tradeoff = relic.tradeoff ? stripPlainText(relic.tradeoff) : '';
 			const isBossRar = relic.rarity === 'boss';
 			const tagText = tradeoff ? '首领遗物 · 双刃剑' : isBossRar ? '首领遗物' : '稀有遗物';
+			const relicSpec = getSemanticIconSpec('relic', relic.id, {
+				rarity: relic.rarity,
+				className: '',
+			});
 			return `
 				<article
 					class="yyjl-reward-card yyjl-boss-relic-card${tradeoff ? ' has-tradeoff' : ''}"
@@ -894,9 +932,9 @@ function renderBossRelicSelectStage(runState, bossRelics, onDone, lib = null) {
 				>
 					<span class="yyjl-card-anchor" aria-hidden="true"></span>
 					<div class="yyjl-card-head">
-						<div class="yyjl-card-badge is-fallback">
+						<div class="yyjl-card-badge is-fallback has-icon-accent" style="--yyjl-icon-accent:${escapeHtml(relicSpec.color)}">
 							<div class="yyjl-card-badge-core">
-								<span class="yyjl-card-badge-fallback" aria-hidden="true">${DROP_ICONS.relic}</span>
+								<span class="yyjl-card-badge-fallback" aria-hidden="true">${relicSpec.svg}</span>
 							</div>
 						</div>
 						<h2 class="yyjl-card-name">${escapeHtml(name)}</h2>

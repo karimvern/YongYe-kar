@@ -536,6 +536,29 @@ export class YyjlBattleManager {
 				p.side = false;
 				p.identity = 'fan';
 				p.setIdentity(cfg.isBoss ? '首领' : cfg.isElite ? '精英' : '敌');
+				// 精英 / 首领：身份文字换成右上角（距上 6px、距右 2px）的 30px 圆形图片徽章（普通「敌」保持原样）
+				// 首领 / 精英徽章图片路径：各自独立，换图只需改这里对应的路径
+				const rankBadgeFile = cfg.isBoss
+					? 'extension/永夜之境/skin/xinx_changyeyue/溶于永昼.png'
+					: cfg.isElite
+					? 'extension/永夜之境/skin/xinx_changyeyue/后会无期.png'
+					: null;
+				if (rankBadgeFile) {
+					const badgeNode = p.node.identity.firstChild;
+					badgeNode.innerHTML = '';
+					badgeNode.classList.add('yyjl-rank-badge');
+					badgeNode.style.position = 'absolute';
+					badgeNode.style.top = '6px';
+					badgeNode.style.right = '2px';
+					badgeNode.style.left = 'auto';
+					badgeNode.style.width = '30px';
+					badgeNode.style.height = '30px';
+					badgeNode.style.borderRadius = '50%';
+					badgeNode.style.backgroundImage = `url('${lib.assetURL}${encodeURI(rankBadgeFile)}')`;
+					badgeNode.style.backgroundSize = 'cover';
+					badgeNode.style.backgroundPosition = 'center';
+					badgeNode.style.boxShadow = '0 1px 4px rgba(0,0,0,.65)';
+				}
 				p.identityShown = true;
 				p.ai.shown = 1;
 				p.yyjlIsBoss = Boolean(cfg.isBoss);
@@ -941,6 +964,28 @@ export class YyjlBattleManager {
 	}
 
 	/**
+	 * 判断场上角色是否属于玩家友方（包含玩家本人及其召唤物/随从，如唤灵迷迷、幻影等）
+	 */
+	_isPlayerAlly(p) {
+		const { game } = this;
+		const me = game.me;
+		if (!p || !me) return false;
+		if (p === me) return true;
+		if (typeof p.getMinionMaster === 'function' && p.getMinionMaster() === me) return true;
+		let cur = p;
+		let guard = 0;
+		while (cur && guard++ < 10) {
+			const master = cur.xinx_master || cur.host || cur.zombieshibian;
+			if (!master) break;
+			if (master === me) return true;
+			cur = master;
+		}
+		if (typeof p.side === 'boolean' && typeof me.side === 'boolean' && p.side === me.side) return true;
+		if (p.identity === 'friend') return true;
+		return false;
+	}
+
+	/**
 	 * 由 mode.js 的 game.checkResult() 调用，实时检查战斗胜负
 	 */
 	checkBattleResult() {
@@ -948,7 +993,7 @@ export class YyjlBattleManager {
 		if (!_status.yyjlBattleActive) return;
 
 		const meAlive = game.me && game.me.isAlive();
-		const enemiesAlive = game.players.some(p => p !== game.me && p.isAlive());
+		const enemiesAlive = game.players.some(p => p.isAlive() && !this._isPlayerAlly(p));
 
 		if (!meAlive) {
 			this._finishBattle(false);
@@ -981,7 +1026,7 @@ export class YyjlBattleManager {
 			if ((run.anomalies || []).includes('anom_famine_market')) goldMult *= 0.75;
 			if (run.isSoloRun) goldMult *= 1.2;
 			if (run.relics.includes('yyjl_relic_gilded_coin')) goldMult *= 1.25;
-			if (run.relics.includes('yyjl_relic_gambler_dice')) goldMult *= 1.6;
+			if (run.relics.includes('yyjl_relic_gambler_dice')) goldMult *= 2;
 			let gold = Math.max(10, Math.round(baseGold * goldMult));
 
 			// 窃金夜盗额外缴获与逃跑损失记录
@@ -1095,18 +1140,17 @@ export class YyjlBattleManager {
 					? rollRandomSupply(isSpecial ? ['uncommon', 'rare', 'common'] : ['common', 'uncommon'])
 					: null;
 
-			// 战后回血：若持有【血祭王冠】则禁止战后回血；否则按 Boss/A10+/遗物/强化/悬赏结算
-			const blockHeal = run.relics.includes('yyjl_relic_blood_crown');
-			const basePostHeal = !blockHeal && node.type === 'boss' && (run.ascension || 0) < 10 ? 1 : 0;
-			const relicHeal = !blockHeal && run.relics.includes('yyjl_relic_dawn_chalice') ? 1 : 0;
-			const boonHeal = !blockHeal ? Number(run.boons?.boon_post_heal || 0) : 0;
+			// 战后回血：按 Boss/A10+/遗物/强化/悬赏结算
+			const basePostHeal = node.type === 'boss' && (run.ascension || 0) < 10 ? 1 : 0;
+			const relicHeal = run.relics.includes('yyjl_relic_dawn_chalice') ? 1 : 0;
+			const boonHeal = Number(run.boons?.boon_post_heal || 0);
 			const preHealHp = Math.max(1, remainingHp);
 			const baseTotalHeal = basePostHeal + relicHeal + boonHeal;
 			const midHp = Math.min(run.maxHp, preHealHp + baseTotalHeal);
 			let finalHp = midHp;
 			let bountyShieldBonus = 0;
 			if (bountyExtraHeal > 0) {
-				if (!blockHeal && midHp < run.maxHp) {
+				if (midHp < run.maxHp) {
 					finalHp = Math.min(run.maxHp, midHp + bountyExtraHeal);
 				} else {
 					run.nextBattleHujia = (run.nextBattleHujia || 0) + 1;
@@ -1132,8 +1176,8 @@ export class YyjlBattleManager {
 			};
 			run.hp = finalHp;
 			syncActiveSquadMember(run);
-			// 替补胜利后微休整（若未满血、非血祭王冠且 A<15，替补额外回复 1 点体力鼓励战前轮换）
-			if (!blockHeal && (run.ascension || 0) < 15 && Array.isArray(run.squad)) {
+			// 替补胜利后微休整（若未满血且 A<15，替补额外回复 1 点体力鼓励战前轮换）
+			if ((run.ascension || 0) < 15 && Array.isArray(run.squad)) {
 				for (let i = 0; i < run.squad.length; i++) {
 					if (i === run.activeSquadIndex) continue;
 					const bench = run.squad[i];

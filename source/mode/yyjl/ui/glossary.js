@@ -8,6 +8,7 @@ import { YYJL_RELICS } from '../data/relics.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { YYJL_ENEMY_AFFIXES } from '../data/enemies.js';
 import { YYJL_SHADOW_CARD, YYJL_WEATHERS, YYJL_CHARGE_SKILLS } from '../data/curses.js';
+import { getSemanticIconSpec } from './semanticIcons.js';
 
 export const GLOSSARY_CATEGORIES = [
 	{ id: 'all', label: '全部名词', color: '#e9d5ff' },
@@ -317,7 +318,7 @@ export function getYyjlGlossary() {
 			icon: '⚡',
 			color: ch.color || '#fbbf24',
 			desc: ch.desc,
-			extra: '破防条件：单回合对其造成 ≥2 伤害，或将其护甲击穿归零即可清空蓄能并令其下回合摸牌 -1；破防后你摸 1 张牌，该敌人本回合受到伤害 +1 且随机 1 个非锁定技失效。',
+			extra: '破防条件（其蓄能>0时）：单回合其造成 ≥2 伤害，或将其护甲击穿归零即可清空蓄能并令其下回合摸牌 -1；破防后你摸 1 张牌，该敌人本回合受到伤害 +1 且随机 1 个非锁定技失效。',
 		});
 	}
 
@@ -482,18 +483,28 @@ export function showGlossaryPopover(anchorEl, entry, opts = {}) {
 		: '';
 
 	const related = extractRelatedTerms(`${entry.desc || ''} ${entry.extra || ''}`, [entry.key], 3);
+	const entryIconSpec = getSemanticIconSpec(entry.key, '', {
+		rarity: entry.rarity,
+		color: entry.color,
+		className: 'yyjl-popover-svg-icon',
+	});
 	const relatedHtml = related.length
 		? `<div class="yyjl-popover-related">
 			${related
-				.map(
-					r => `<div class="yyjl-popover-sub" style="--yyjl-pop-accent:${r.color || '#c8b38a'}">
+				.map(r => {
+					const rSpec = getSemanticIconSpec(r.key, '', {
+						rarity: r.rarity,
+						color: r.color,
+						className: 'yyjl-popover-sub-svg-icon',
+					});
+					return `<div class="yyjl-popover-sub" style="--yyjl-pop-accent:${rSpec.color}">
 					<div class="yyjl-popover-sub-head">
-						<span class="yyjl-popover-sub-name">${r.icon || '✦'} ${escapeHtml(r.name)}</span>
+						<span class="yyjl-popover-sub-name"><span class="yyjl-popover-sub-icon">${rSpec.svg}</span><span>${escapeHtml(r.name)}</span></span>
 						<span class="yyjl-popover-badge">${escapeHtml(r.categoryLabel || '关联词条')}</span>
 					</div>
 					<div class="yyjl-popover-sub-desc">${escapeHtml(r.desc)}</div>
-				</div>`
-				)
+				</div>`;
+				})
 				.join('')}
 		</div>`
 		: '';
@@ -502,7 +513,7 @@ export function showGlossaryPopover(anchorEl, entry, opts = {}) {
 		<div class="yyjl-popover-main">
 			<div class="yyjl-popover-head">
 				<span class="yyjl-popover-title">
-					<span class="yyjl-popover-icon">${entry.icon || '✦'}</span>
+					<span class="yyjl-popover-icon" style="--yyjl-icon-accent:${entryIconSpec.color}">${entryIconSpec.svg}</span>
 					<span>${escapeHtml(entry.name)}</span>
 					${counterBadgeHtml}
 				</span>
@@ -606,40 +617,12 @@ export function installYyjlGlossaryEvents() {
 	);
 }
 
-const GLOSSARY_SVG_ICONS = {
-	shield: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3l7 3v5.4c0 4.5-3 7.9-7 9.6-4-1.7-7-5.1-7-9.6V6l7-3z" /></svg>`,
-	bag: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>`,
-	refine: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12 3 19.5 12 12 21 4.5 12" /><polygon points="12 7.5 15.8 12 12 16.5 8.2 12" /></svg>`,
-	swords: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M19 5l-9.5 9.5M19 5h-4.5M19 5v4.5" /><path d="M7.5 12.5l4 4M8.5 15.5L5 19" /><path d="M5 5l6 6M15.5 15.5L19 19" /></svg>`,
-	blade: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M19.5 4.5L9.5 14.5M19.5 4.5L15 5l-7 7M19.5 4.5L19 9l-7 7" /><path d="M6.5 11.5l6 6M7.5 16.5L4.5 19.5" /></svg>`,
-	spark: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3v18M3 12h18" /><path d="M7 7l10 10M17 7L7 17" /></svg>`,
-	moon: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M18.5 14.8A7.5 7.5 0 0 1 9.2 5.5a7.5 7.5 0 1 0 9.3 9.3z" /></svg>`,
-	drop: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3.5c3.8 5 6 8 6 11a6 6 0 1 1-12 0c0-3 2.2-6 6-11z" /></svg>`,
-	dawn: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 17h16" /><path d="M7.5 17a4.5 4.5 0 0 1 9 0" /><line x1="12" y1="5" x2="12" y2="9" /><line x1="6" y1="8.5" x2="8.2" y2="10.7" /><line x1="18" y1="8.5" x2="15.8" y2="10.7" /></svg>`,
-	scroll: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4z" /><line x1="9" y1="8.5" x2="15" y2="8.5" /><line x1="9" y1="12.5" x2="15" y2="12.5" /></svg>`,
-	relic: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z" /><line x1="12" y1="13" x2="12" y2="19" /><line x1="8" y1="19" x2="16" y2="19" /></svg>`,
-	enemy: `<svg class="yyjl-card-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polygon points="12 3 20 8 18 18 12 21 6 18 4 8" /><line x1="9" y1="11" x2="11" y2="11" /><line x1="13" y1="11" x2="15" y2="11" /><line x1="10" y1="15.5" x2="14" y2="15.5" /></svg>`,
-};
-
-function getGlossarySvgIcon(item) {
-	const key = String(item?.key || '');
-	if (key === 'mechanic:hujia') return GLOSSARY_SVG_ICONS.shield;
-	if (key === 'mechanic:supply') return GLOSSARY_SVG_ICONS.bag;
-	if (key === 'mechanic:zhanfa' || key === 'mechanic:enchant') return GLOSSARY_SVG_ICONS.refine;
-	if (key === 'mechanic:equip_contract') return GLOSSARY_SVG_ICONS.swords;
-	if (key.includes('blade_chain')) return GLOSSARY_SVG_ICONS.blade;
-	if (key.includes('arcane_flow')) return GLOSSARY_SVG_ICONS.spark;
-	if (key.includes('bulwark_guard')) return GLOSSARY_SVG_ICONS.shield;
-	if (key.includes('eclipse_reap')) return GLOSSARY_SVG_ICONS.moon;
-	if (key.includes('blood_siphon')) return GLOSSARY_SVG_ICONS.drop;
-	if (key.includes('first_strike')) return GLOSSARY_SVG_ICONS.dawn;
-	if (key.startsWith('equip:')) return GLOSSARY_SVG_ICONS.shield;
-	if (item?.category === 'boon') return GLOSSARY_SVG_ICONS.refine;
-	if (item?.category === 'relic') return GLOSSARY_SVG_ICONS.relic;
-	if (item?.category === 'supply') return GLOSSARY_SVG_ICONS.swords;
-	if (item?.category === 'enemy') return GLOSSARY_SVG_ICONS.enemy;
-	if (item?.category === 'skill') return GLOSSARY_SVG_ICONS.blade;
-	return GLOSSARY_SVG_ICONS.scroll;
+function getGlossaryIconHtml(item) {
+	const spec = getSemanticIconSpec(item?.key || '', '', {
+		rarity: item?.rarity,
+		color: item?.color,
+	});
+	return `<span class="yyjl-glossary-card-icon" style="--yyjl-icon-accent:${escapeHtml(spec.color)}" aria-hidden="true">${spec.svg}</span>`;
 }
 
 /**
@@ -706,7 +689,7 @@ export function openGlossaryModal(opts = {}) {
 				<article class="yyjl-glossary-card">
 					<div class="yyjl-glossary-card-head">
 						<div class="yyjl-glossary-card-title-wrap">
-							${getGlossarySvgIcon(item)}
+							${getGlossaryIconHtml(item)}
 							<h3 class="yyjl-glossary-card-name">${escapeHtml(item.name)}</h3>
 						</div>
 						<div class="yyjl-glossary-card-tags">

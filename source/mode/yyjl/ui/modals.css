@@ -585,6 +585,36 @@
 	min-width: 0;
 }
 
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	flex-shrink: 0;
+	border-radius: var(--yyjl-radius-xs);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background:
+		radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--yyjl-icon-accent, #cbd5e1) 16%, transparent) 0%, transparent 74%),
+		rgba(255, 255, 255, 0.02);
+	color: var(--yyjl-icon-accent, var(--yyjl-text-secondary));
+	opacity: 0.88;
+	transition:
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-icon .yyjl-card-svg-icon {
+	width: 15px;
+	height: 15px;
+	color: inherit;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card:hover .yyjl-glossary-card-icon {
+	opacity: 1;
+	border-color: color-mix(in srgb, var(--yyjl-icon-accent, #cbd5e1) 36%, rgba(255, 255, 255, 0.14));
+}
+
 .yyjl-v3-modal-backdrop .yyjl-glossary-card-tags {
 	display: flex;
 	align-items: center;
@@ -666,6 +696,67 @@
 /* ==========================================================================
    三、弹窗二：当前远征构筑总览
    ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-build-history-meta {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 2px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-history-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: var(--yyjl-radius-xs);
+	font-size: var(--yyjl-fs-2xs);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	border: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-history-badge.is-win {
+	color: var(--yyjl-accent);
+	border-color: var(--yyjl-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-history-badge.is-loss {
+	color: var(--yyjl-text-muted);
+	background-color: var(--yyjl-surface-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-history-pill {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-secondary);
+	padding: 2px 7px;
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface-subtle);
+	border: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-history-pill.is-num,
+.yyjl-v3-modal-backdrop .yyjl-build-history-time {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-history-time {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	margin-left: 2px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-legacy-note {
+	padding: 10px 14px;
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-sm);
+	background-color: var(--yyjl-surface-subtle);
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.55;
+	color: var(--yyjl-text-muted);
+}
+
 .yyjl-v3-modal-backdrop .yyjl-build-metrics {
 	display: flex;
 	align-items: center;
@@ -808,6 +899,127 @@
 	user-select: text;
 }
 
+/* 构筑卡左侧原生图片竖栏（92px 通高：技能取来源武将立绘，战法取卡图，无图走线性 SVG 兜底） */
+.yyjl-v3-modal-backdrop .yyjl-build-card--media {
+	display: grid;
+	grid-template-columns: 92px minmax(0, 1fr);
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-media {
+	position: relative;
+	overflow: hidden;
+	background-color: var(--yyjl-bg-base);
+	border-right: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-media-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	object-position: 50% 18%;
+	filter: saturate(0.82) brightness(0.9);
+	transition: filter var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+/* 战法卡图为 100~116px 方形：contain 居中，避免裁切主体与放大糊边 */
+.yyjl-v3-modal-backdrop .yyjl-build-card--media[data-kind='zhanfa'] .yyjl-build-card-media-img {
+	object-fit: contain;
+	object-position: 50% 50%;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-media-fallback {
+	position: absolute;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	color: var(--yyjl-text-muted);
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-media-fallback svg {
+	width: 24px;
+	height: 24px;
+	display: block;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback.has-icon-accent .yyjl-build-card-media {
+	background-image: radial-gradient(
+		circle at 50% 50%,
+		color-mix(in srgb, var(--yyjl-icon-accent) 14%, transparent) 0%,
+		transparent 72%
+	);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback.has-icon-accent .yyjl-build-card-media-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 0.82;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback.has-icon-accent .yyjl-build-card-media-fallback::before {
+	content: '';
+	position: absolute;
+	width: 44px;
+	height: 44px;
+	border-radius: var(--yyjl-radius-xs);
+	border: 1px solid color-mix(in srgb, var(--yyjl-icon-accent) 22%, rgba(255, 255, 255, 0.08));
+	background: rgba(255, 255, 255, 0.015);
+	pointer-events: none;
+	transition: border-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback.has-icon-accent .yyjl-build-card-media-fallback svg {
+	position: relative;
+	z-index: 1;
+	width: 22px;
+	height: 22px;
+	color: inherit;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback .yyjl-build-card-media-img {
+	display: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback .yyjl-build-card-media-fallback {
+	display: flex;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media:hover .yyjl-build-card-media-img {
+	filter: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media:hover .yyjl-build-card-media-fallback {
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback.has-icon-accent:hover .yyjl-build-card-media-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 1;
+	transform: scale(1.04);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media.is-fallback.has-icon-accent:hover .yyjl-build-card-media-fallback::before {
+	border-color: color-mix(in srgb, var(--yyjl-icon-accent) 42%, rgba(255, 255, 255, 0.14));
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-main {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 14px;
+}
+
 .yyjl-v3-modal-backdrop .yyjl-build-empty-note {
 	font-size: var(--yyjl-fs-xs);
 	color: var(--yyjl-text-muted);
@@ -925,6 +1137,28 @@
 
 .yyjl-v3-modal-backdrop .yyjl-skill-badge.is-fallback .yyjl-skill-badge-fallback {
 	display: block;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge.is-fallback.has-icon-accent .yyjl-skill-badge-core {
+	background-image: radial-gradient(
+		circle at 50% 50%,
+		color-mix(in srgb, var(--yyjl-icon-accent) 16%, transparent) 0%,
+		transparent 74%
+	);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-skill-badge.is-fallback.has-icon-accent .yyjl-skill-badge-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 0.88;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-treasure-badge.has-icon-accent .yyjl-treasure-badge-core {
+	background-image: radial-gradient(
+		circle at 50% 50%,
+		color-mix(in srgb, var(--yyjl-icon-accent) 18%, transparent) 0%,
+		transparent 74%
+	);
+	color: var(--yyjl-icon-accent);
 }
 
 /* 已有技能区头 */
@@ -2226,6 +2460,40 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-title-wrap {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	flex-shrink: 0;
+	border-radius: var(--yyjl-radius-xs);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(255, 255, 255, 0.02);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-icon.has-icon-accent {
+	background:
+		radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--yyjl-icon-accent, #cbd5e1) 16%, transparent) 0%, transparent 74%),
+		rgba(255, 255, 255, 0.02);
+	color: var(--yyjl-icon-accent, var(--yyjl-text-secondary));
+	border-color: color-mix(in srgb, var(--yyjl-icon-accent, #cbd5e1) 24%, rgba(255, 255, 255, 0.08));
+}
+
+.yyjl-v3-modal-backdrop .yyjl-comp-card-icon .yyjl-card-svg-icon {
+	width: 14px;
+	height: 14px;
+	color: inherit;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-comp-card-title {

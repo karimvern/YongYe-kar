@@ -28,6 +28,7 @@ import {
 	saveSelectedAscension,
 } from '../core/runState.js';
 import { renderOfferCardElement, openSkillSelectModal } from './topBar.js';
+import { getSemanticIconSpec } from './semanticIcons.js';
 import {
 	annotateGlossaryHtml,
 	hasGlossaryTerms,
@@ -433,7 +434,17 @@ export function showTreasureView(runState, onDone, cacheObj = null, onPersist = 
 	const featuredName = featuredItem ? stripTreasureText(featuredItem.name) : '';
 	const featuredDesc = featuredItem ? stripTreasureText(featuredItem.desc) : '';
 	const featuredTag = relic ? '遗物' : '战备道具';
-	const featuredIcon = relic ? TREASURE_RELIC_SVG : TREASURE_SUPPLY_SVG;
+	const featuredSpec = featuredItem
+		? getSemanticIconSpec(featuredKind, featuredItem.id, {
+				rarity: featuredItem.rarity,
+				color: featuredItem.color,
+				className: '',
+			})
+		: null;
+	const featuredIcon = featuredSpec?.svg || (relic ? TREASURE_RELIC_SVG : TREASURE_SUPPLY_SVG);
+	const featuredAccentStyle = featuredSpec?.color
+		? ` style="--yyjl-icon-accent:${escapeHtml(featuredSpec.color)}"`
+		: '';
 
 	const overlay = document.createElement('div');
 	overlay.className = 'yyjl-main-screen yyjl-v3-modal-backdrop yyjl-v3-treasure-screen';
@@ -444,7 +455,7 @@ export function showTreasureView(runState, onDone, cacheObj = null, onPersist = 
 	const lootCoreHtml = featuredItem
 		? `
 		<div class="yyjl-treasure-relic">
-			<div class="yyjl-treasure-badge" aria-hidden="true">
+			<div class="yyjl-treasure-badge${featuredSpec?.color ? ' has-icon-accent' : ''}"${featuredAccentStyle} aria-hidden="true">
 				<div class="yyjl-treasure-badge-core">${featuredIcon}</div>
 			</div>
 			<span class="yyjl-treasure-relic-name" data-role="treasure-term" tabindex="0">${escapeHtml(featuredName)}</span>
@@ -715,7 +726,10 @@ export function showRunEndView(
 	`;
 
 	overlay.querySelector('[data-act="gacha"]')?.addEventListener('click', () => {
-		overlay.style.pointerEvents = 'none';
+		// 结算层 z-index(560) 高于星轨祈愿主界面(480)：必须移除而非仅禁用点击，否则会盖住祈愿界面
+		hideYyjlPopover();
+		hideMinimalTooltip(true);
+		overlay.remove();
 		onOpenGacha?.();
 	});
 	overlay.querySelector('[data-act="lobby"]').addEventListener('click', () => {

@@ -2,7 +2,7 @@
  * 《永夜将临》v2 常驻顶部肉鸽状态栏 + 远征构筑总览弹窗 + 技能/强化卡片渲染器
  */
 
-import { game } from '../../../../../../noname.js';
+import { game, _status } from '../../../../../../noname.js';
 import { YYJL_PATHS } from '../data/paths.js';
 import { YYJL_RELICS } from '../data/relics.js';
 import { YYJL_ACTS } from '../data/enemies.js';
@@ -28,6 +28,7 @@ import {
 } from './glossary.js';
 import { bindMinimalTooltip, hideMinimalTooltip } from './eventView.js';
 import { showMapView } from './mapView.js';
+import { getSemanticIconSpec } from './semanticIcons.js';
 
 const TOPBAR_PATH_SVGS = {
 	blade: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
@@ -76,9 +77,23 @@ export function renderOfferCardElement(offer, lib, opts = {}) {
 			? `<span class="yyjl-deck-card-tag" style="color:#ffd666;border-color:rgba(255,214,102,0.55)">🪙 ${opts.price}</span>`
 			: '';
 
+	const semanticKind =
+		offer?.kind === 'skill'
+			? 'skill'
+			: offer?.kind === 'boon'
+				? 'boon'
+				: offer?.kind === 'equip'
+					? 'equip'
+					: offer?.kind === 'zhanfa'
+						? 'zhanfa'
+						: '';
+	const iconHtml = semanticKind
+		? getSemanticIconSpec(semanticKind, offer.id, { rarity: info.rarity, color: info.color }).svg
+		: info.icon;
+
 	el.innerHTML = `
 		<div class="yyjl-boon-card-head">
-			<span class="yyjl-boon-card-icon">${info.icon}</span>
+			<span class="yyjl-boon-card-icon" style="color:${escapeHtml(info.color || '#cbd5e1')}">${iconHtml}</span>
 			<div style="flex:1;min-width:0;">
 				<div class="yyjl-boon-card-title" style="color:${info.color};">${escapeHtml(info.name)}</div>
 				<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;">
@@ -139,7 +154,42 @@ const SKILL_PORTRAIT_MAP = {
 	biyue: ['re_diaochan', 'diaochan'],
 	zhiheng: ['re_sunquan', 'sunquan'],
 	yiji: ['re_guojia', 'guojia'],
+	// —— 其他经典技能显式来源映射（避免扫描全部武将时被扩展/活动武将抢占） ——
+	xinliegong: ['re_huangzhong', 'huangzhong', 'ol_huangzhong'], // 烈弓 → 黄忠
+	dangxian: ['liaohua', 're_liaohua'], // 当先 → 廖化
+	olbenxi: ['wuyi', 'ol_wuyi'], // 奔袭 → 吴懿
+	rechengxiang: ['re_caochong', 'caochong'], // 称象 → 曹冲
+	chengxiang: ['caochong', 're_caochong'],
+	decadejingce: ['re_guohuai', 'guohuai'], // 精策 → 郭淮
+	huituo: ['re_caorui', 'caorui'], // 恢拓 → 曹叡
 };
+
+// 与无名杀原生 _status.skillOwner（chooseButton skill 按钮）保持一致的官方武将包优先级
+const OFFICIAL_PACK_PRIORITY = [
+	'standard',
+	'shenhua',
+	'yijiang',
+	'refresh',
+	'extra',
+	'sp',
+	'xinghuoliaoyuan',
+	'sp2',
+	'mobile',
+	'tw',
+	'yingbian',
+	'offline',
+	'sb',
+	'clan',
+	'huicui',
+	'shiji',
+	'bingshi',
+	'xianding',
+	'jsrg',
+	'onlyOL',
+	'newjiang',
+	'sixiang',
+	'sxrm',
+];
 
 function stripModalPlainText(str) {
 	return String(str || '')
@@ -150,54 +200,262 @@ function stripModalPlainText(str) {
 
 function getSkillSvgIcon(skillId, isCustom = false) {
 	const id = String(skillId || '');
-	if (id.includes('blade_chain') || id.includes('break_pursuit')) return MODAL_SVG_ICONS.blade;
-	if (id.includes('arcane_flow') || id.includes('empty_zen')) return MODAL_SVG_ICONS.spark;
-	if (id.includes('bulwark_guard') || id.includes('shadow_shield') || id.includes('armor_slam')) return MODAL_SVG_ICONS.shield;
-	if (id.includes('eclipse_reap') || id.includes('shadow_forge') || id.includes('eclipse_brand')) return MODAL_SVG_ICONS.moon;
-	if (id.includes('blood_siphon')) return MODAL_SVG_ICONS.drop;
-	if (id.includes('first_strike')) return MODAL_SVG_ICONS.dawn;
-	return isCustom ? MODAL_SVG_ICONS.blade : MODAL_SVG_ICONS.scroll;
+	if (isCustom || id.startsWith('yyjl_skill_')) {
+		return getSemanticIconSpec('skill', id).svg;
+	}
+	return getSemanticIconSpec('skill', id).svg;
+}
+
+function normalizeAssetUrl(src, lib) {
+	if (!src || typeof src !== 'string') return '';
+	const base = lib?.assetURL || '';
+	if (/^(?:https?:|data:|blob:|file:)/.test(src) || (base && src.startsWith(base))) return src;
+	return `${base}${src}`;
+}
+
+/**
+ * 生成立绘候选 URL 列表（顺序与本体 setBackground 保持一致）：
+ * 1. 已装备皮肤 → 2. 武将 img 字段 → 3. trashBin 图片标记（扩展武将数组格式常用 ext:/img:/mode:）
+ * → 4. 本体默认路径 image/character/<id>.jpg → 5. 性别默认剪影
+ */
+function resolveCharacterPortraitCandidates(charId, lib) {
+	if (!charId) return [];
+	const urls = [];
+	const seen = new Set();
+	const push = src => {
+		const url = normalizeAssetUrl(src, lib);
+		if (!url || seen.has(url)) return;
+		seen.add(url);
+		urls.push(url);
+	};
+
+	const info = lib?.character?.[charId];
+	// 1. 已装备皮肤（与本体 setBackground 一致）
+	const skinSrc = lib?.config?.skin?.[charId]?.[1];
+	if (typeof skinSrc === 'string' && skinSrc) push(skinSrc);
+
+	if (info) {
+		// 2. 武将自带 img（扩展武将对象格式 / 自定义立绘覆盖）
+		if (typeof info.img === 'string' && info.img) push(info.img);
+		// 3. Character.trashBin 中的图片指令
+		const trashBin = Array.isArray(info) ? info[4] : info.trashBin;
+		if (Array.isArray(trashBin)) {
+			for (const tag of trashBin) {
+				if (typeof tag !== 'string') continue;
+				if (tag.startsWith('img:')) {
+					push(tag.slice(4));
+					break;
+				}
+				if (tag.startsWith('ext:')) {
+					push(tag.replace(/^ext:/, 'extension/'));
+					break;
+				}
+				if (tag.startsWith('mode:')) {
+					push(`image/mode/${tag.slice(5)}/character/${charId}.jpg`);
+					break;
+				}
+				if (tag.startsWith('character:')) {
+					push(`image/character/${tag.slice(10)}.jpg`);
+					break;
+				}
+				if (tag.startsWith('db:')) {
+					// 图片存于 IndexedDB，无法直接生成 URL，继续走默认路径兜底
+					break;
+				}
+			}
+		}
+	}
+
+	// 4. 本体默认立绘路径（即使对应武将包未启用，磁盘上存在即可显示）
+	push(`image/character/${charId}.jpg`);
+	// 5. 性别默认剪影兜底
+	const sex = info ? (Array.isArray(info) ? info[0] : info.sex) : '';
+	if (lib?.characterDefaultPicturePath && ['male', 'female', 'double'].includes(sex)) {
+		push(`${lib.characterDefaultPicturePath}${sex}.jpg`);
+	}
+	return urls;
+}
+
+function resolveCharacterPortraitUrl(charId, lib) {
+	const candidates = resolveCharacterPortraitCandidates(charId, lib);
+	return candidates[0] || normalizeAssetUrl(`image/character/${charId}.jpg`, lib);
+}
+
+function getCharacterSkillList(info) {
+	if (!info) return [];
+	if (Array.isArray(info)) return Array.isArray(info[3]) ? info[3] : [];
+	return Array.isArray(info.skills) ? info.skills : [];
+}
+
+function isCharacterUnseen(info) {
+	if (!info) return true;
+	const tags = Array.isArray(info) ? info[4] : info?.tags;
+	return Array.isArray(tags) && tags.includes('unseen');
+}
+
+function isExtensionCharacter(info) {
+	if (!info) return false;
+	const tags = Array.isArray(info) ? info[4] : info?.tags;
+	if (
+		Array.isArray(tags) &&
+		tags.some(
+			tag =>
+				typeof tag === 'string' &&
+				(tag.startsWith('ext:') || tag.startsWith('db:extension') || tag.startsWith('extension:'))
+		)
+	) {
+		return true;
+	}
+	const img = info.img;
+	return typeof img === 'string' && (img.startsWith('extension/') || img.includes('/extension/'));
+}
+
+/**
+ * 查找经典技能的来源武将：优先复用无名杀原生技能拥有者表与官方武将包优先级，
+ * 避免扫描全部武将时被扩展 / 活动武将抢占（例如烈弓被错配成扩展武将）。
+ */
+function findSkillOwnerCharacter(skillId, lib) {
+	if (!skillId || !lib) return null;
+
+	// 1. 无名杀原生 _status.skillOwner（按官方武将包优先级生成，扩展武将排在最后）
+	const nativeOwner = _status?.skillOwner?.[skillId] || globalThis?._status?.skillOwner?.[skillId];
+	if (nativeOwner && nativeOwner !== 'shibing' && lib.character?.[nativeOwner]) {
+		return nativeOwner;
+	}
+
+	// 2. 按武将包优先级遍历 lib.characterPack：官方包在前，扩展包排在最后兜底
+	//    （官方包里的武将能匹配到的技能优先，只有官方包完全没有的技能才会落到扩展武将）
+	if (lib.characterPack && typeof lib.characterPack === 'object') {
+		const packOrder = [...OFFICIAL_PACK_PRIORITY].reverse();
+		const packs = Object.keys(lib.characterPack).sort(
+			(a, b) => packOrder.indexOf(b) - packOrder.indexOf(a)
+		);
+		for (const packName of packs) {
+			const pack = lib.characterPack[packName];
+			if (!pack || typeof pack !== 'object') continue;
+			for (const charId of Object.keys(pack)) {
+				const info = lib.character?.[charId] || pack[charId];
+				if (isCharacterUnseen(info)) continue;
+				if (getCharacterSkillList(info).includes(skillId)) return charId;
+			}
+		}
+	}
+
+	// 3. 最终兜底：直接遍历 lib.character（无 characterPack 的环境），同样排除扩展武将
+	if (lib.character) {
+		const entries = Object.entries(lib.character);
+		for (const [charId, info] of entries) {
+			if (isCharacterUnseen(info) || isExtensionCharacter(info)) continue;
+			if (getCharacterSkillList(info).includes(skillId)) return charId;
+		}
+	}
+	return null;
+}
+
+function buildPortraitCandidates(charIds, lib) {
+	const urls = [];
+	const seen = new Set();
+	for (const charId of charIds) {
+		if (!charId) continue;
+		for (const url of resolveCharacterPortraitCandidates(charId, lib)) {
+			if (!url || seen.has(url)) continue;
+			seen.add(url);
+			urls.push(url);
+		}
+	}
+	return urls;
 }
 
 function getSkillPortraitCandidates(skillId, lib) {
 	if (!skillId || YYJL_CUSTOM_SKILLS[skillId]) return [];
-	const base = lib?.assetURL || '';
-	const resolveCharUrl = charId => {
-		const info = lib?.character?.[charId];
-		if (info && !Array.isArray(info) && typeof info.img === 'string' && info.img) {
-			return info.img.startsWith('http') || info.img.startsWith('data:') || info.img.startsWith(base)
-				? info.img
-				: `${base}${info.img}`;
-		}
-		return `${base}image/character/${charId}.jpg`;
-	};
-
 	const mapped = SKILL_PORTRAIT_MAP[skillId];
 	if (mapped && mapped.length) {
-		return mapped.map(resolveCharUrl);
+		return buildPortraitCandidates(mapped, lib);
 	}
-	if (lib?.character) {
-		for (const [charId, info] of Object.entries(lib.character)) {
-			const skills = Array.isArray(info) ? info[3] : info?.skills;
-			if (Array.isArray(skills) && skills.includes(skillId)) {
-				return [resolveCharUrl(charId)];
-			}
+	const ownerCharId = findSkillOwnerCharacter(skillId, lib);
+	return ownerCharId ? buildPortraitCandidates([ownerCharId], lib) : [];
+}
+
+/**
+ * 构筑卡左侧图片栏元数据
+ * - 技能：经典技能取引用来历武将立绘；永夜原创战技暂无图片，走线性 SVG 兜底
+ * - 战法：取 lib.yyZhanfa 注册的卡图（image/zhanfa/zf_*.png）
+ * - 其余（遗物 / 契约 / 词条 / 战备道具）：无图片字段，走线性 SVG 兜底
+ */
+function getSkillCardMedia(skillId, isCustom, lib, altName = '') {
+	if (isCustom) return { kind: 'none', candidates: [], alt: '' };
+	return {
+		kind: 'portrait',
+		candidates: getSkillPortraitCandidates(skillId, lib),
+		alt: altName ? `来源武将立绘：${altName}` : '',
+	};
+}
+
+function getCharacterCardMedia(charId, lib, altName = '') {
+	return {
+		kind: 'portrait',
+		candidates: resolveCharacterPortraitCandidates(charId, lib),
+		alt: altName ? `武将立绘：${altName}` : '',
+	};
+}
+
+function getZhanfaCardMedia(zhanfaInfo, lib, altName = '') {
+	const base = lib?.assetURL || '';
+	return {
+		kind: 'zhanfa',
+		candidates: zhanfaInfo?.image ? [`${base}${zhanfaInfo.image}`] : [],
+		alt: altName ? `永夜战法：${altName}` : '',
+	};
+}
+
+/**
+ * 构筑卡图片多级候选回退：候选全部加载失败后落到线性 SVG 兜底
+ */
+function bindBuildCardMediaFallbacks(root) {
+	root.querySelectorAll('.yyjl-build-card--media').forEach(card => {
+		const img = card.querySelector('.yyjl-build-card-media-img');
+		if (!img) {
+			card.classList.add('is-fallback');
+			return;
 		}
-	}
-	return [];
+		let candidates = [];
+		try {
+			candidates = JSON.parse(card.dataset.candidates || '[]');
+		} catch {}
+		let idx = 0;
+		const onErr = () => {
+			idx += 1;
+			if (idx < candidates.length) {
+				img.src = candidates[idx];
+				return;
+			}
+			card.classList.add('is-fallback');
+		};
+		img.addEventListener('error', onErr);
+		if (img.complete && img.naturalWidth === 0) {
+			onErr();
+		}
+	});
 }
 
 function renderSkillCircleBadge(skillId, isCustom, lib, { accent = false, altName = '' } = {}) {
 	const candidates = getSkillPortraitCandidates(skillId, lib);
 	const firstSrc = candidates[0] || '';
 	const hasImg = Boolean(firstSrc);
-	const fallbackSvg = getSkillSvgIcon(skillId, isCustom);
+	const customDef = YYJL_CUSTOM_SKILLS[skillId];
+	const spec = getSemanticIconSpec('skill', skillId, { rarity: customDef?.rarity });
+	const fallbackSvg = spec.svg;
 	const classes = ['yyjl-skill-badge'];
 	if (accent) classes.push('yyjl-skill-badge--accent');
 	if (!hasImg) classes.push('is-fallback');
+	if (!hasImg && (isCustom || customDef)) classes.push('has-icon-accent');
+	const accentStyle =
+		!hasImg && (isCustom || customDef) && spec.color
+			? ` style="--yyjl-icon-accent:${escapeHtml(spec.color)}"`
+			: '';
 
 	return `
-		<div class="${classes.join(' ')}" data-skill-badge data-candidates="${escapeHtml(JSON.stringify(candidates))}">
+		<div class="${classes.join(' ')}" data-skill-badge data-candidates="${escapeHtml(JSON.stringify(candidates))}"${accentStyle}>
 			<div class="yyjl-skill-badge-core">
 				${hasImg ? `<img class="yyjl-skill-badge-img" src="${escapeHtml(firstSrc)}" alt="${escapeHtml(altName)}" draggable="false" />` : ''}
 				<span class="yyjl-skill-badge-fallback" aria-hidden="true">${fallbackSvg}</span>
@@ -481,16 +739,22 @@ export function openZhanfaUpgradeModal(runState, lib, opts = {}) {
 
 /**
  * 弹出当前远征构筑总览弹窗（原技能 + 命途核心技 + 额外技能槽 + 开局装备 + 常驻强化 + 战备道具）
+ * 也支持历史战绩模式（options.historyMode = true），展示某场历史远征的最终构筑
  */
-export function openBuildModal(runState, lib) {
+export function openBuildModal(runState, lib, options = {}) {
 	document.querySelectorAll('.yyjl-deck-modal-root').forEach(el => el.remove());
 	if (!runState) return null;
+
+	const isHistoryMode = Boolean(options?.historyMode);
+	const isLegacySnapshot = Boolean(options?.legacySnapshot);
+	const historyMeta = options?.historyMeta || null;
+	const recordedSkillCount = Math.max(0, Number(historyMeta?.recordedSkillCount) || 0);
 
 	const backdrop = document.createElement('div');
 	backdrop.className = 'yyjl-v3-modal-backdrop yyjl-deck-modal-root';
 	backdrop.setAttribute('role', 'dialog');
 	backdrop.setAttribute('aria-modal', 'true');
-	backdrop.setAttribute('aria-label', '当前远征构筑总览');
+	backdrop.setAttribute('aria-label', isHistoryMode ? '历史远征构筑总览' : '当前远征构筑总览');
 
 	const charName = stripModalPlainText(lib?.translate?.[runState.character] || runState.character);
 	const nativeSkillIds = getCharacterNativeSkills(runState.character, lib);
@@ -505,18 +769,31 @@ export function openBuildModal(runState, lib) {
 	const potions = runState.potions || [];
 	const maxPotions = runState.maxPotions || 3;
 
-	const renderBuildCard = ({ name, tag, iconSvg, desc, annotate = true }) => `
-		<article class="yyjl-build-card">
-			<div class="yyjl-build-card-head">
-				<div class="yyjl-build-card-title-wrap">
-					${iconSvg}
-					<h3 class="yyjl-build-card-name">${escapeHtml(stripModalPlainText(name))}</h3>
-				</div>
-				${tag ? `<span class="yyjl-tag">${escapeHtml(tag)}</span>` : ''}
+	const renderBuildCard = ({ name, tag, iconSvg, iconColor = '', desc, annotate = true, media = null }) => {
+		const candidates = (Array.isArray(media?.candidates) ? media.candidates : []).filter(Boolean);
+		const firstSrc = candidates[0] || '';
+		const kind = media?.kind || 'none';
+		const plainName = stripModalPlainText(name);
+		const accentStyle = iconColor ? ` style="--yyjl-icon-accent:${escapeHtml(iconColor)}"` : '';
+		const accentCls = iconColor ? ' has-icon-accent' : '';
+		return `
+		<article class="yyjl-build-card yyjl-build-card--media${firstSrc ? '' : ' is-fallback'}${accentCls}" data-kind="${escapeHtml(kind)}" data-candidates="${escapeHtml(JSON.stringify(candidates))}"${accentStyle}>
+			<div class="yyjl-build-card-media">
+				${firstSrc ? `<img class="yyjl-build-card-media-img" src="${escapeHtml(firstSrc)}" alt="${escapeHtml(media?.alt || plainName)}" draggable="false" />` : ''}
+				<span class="yyjl-build-card-media-fallback" aria-hidden="true">${iconSvg || ''}</span>
 			</div>
-			<p class="yyjl-build-card-desc">${annotate ? annotateGlossaryHtml(stripModalPlainText(desc)) : escapeHtml(stripModalPlainText(desc))}</p>
+			<div class="yyjl-build-card-main">
+				<div class="yyjl-build-card-head">
+					<div class="yyjl-build-card-title-wrap">
+						<h3 class="yyjl-build-card-name">${escapeHtml(plainName)}</h3>
+					</div>
+					${tag ? `<span class="yyjl-tag">${escapeHtml(tag)}</span>` : ''}
+				</div>
+				<p class="yyjl-build-card-desc">${annotate ? annotateGlossaryHtml(stripModalPlainText(desc)) : escapeHtml(stripModalPlainText(desc))}</p>
+			</div>
 		</article>
 	`;
+	};
 
 	const renderSection = (title, countText, cardsHtml, emptyNotes = []) => `
 		<section class="yyjl-build-section">
@@ -531,6 +808,9 @@ export function openBuildModal(runState, lib) {
 	`;
 
 	// 1. 命途核心技
+	const coreIconSpec = runState.pathCoreSkill
+		? getSemanticIconSpec('skill', runState.pathCoreSkill, { rarity: 'starter' })
+		: null;
 	const coreSectionHtml = coreInfo
 		? renderSection(
 				'命途核心技',
@@ -538,8 +818,10 @@ export function openBuildModal(runState, lib) {
 				renderBuildCard({
 					name: coreInfo.name,
 					tag: '命途核心',
-					iconSvg: getSkillSvgIcon(runState.pathCoreSkill, true),
+					iconSvg: coreIconSpec?.svg || getSkillSvgIcon(runState.pathCoreSkill, true),
+					iconColor: coreIconSpec?.color || '',
 					desc: coreInfo.desc,
+					media: getSkillCardMedia(runState.pathCoreSkill, coreInfo.isCustom, lib, stripModalPlainText(coreInfo.name)),
 				})
 		  )
 		: '';
@@ -549,19 +831,35 @@ export function openBuildModal(runState, lib) {
 		.map(entry => {
 			const info = getSkillDisplayInfo(entry.id, 2, lib);
 			const tag = info.isCustom ? '永夜战技' : '经典技能';
+			const customDef = YYJL_CUSTOM_SKILLS[entry.id];
+			const spec = getSemanticIconSpec('skill', entry.id, { rarity: customDef?.rarity });
 			return renderBuildCard({
 				name: info.name,
 				tag,
-				iconSvg: getSkillSvgIcon(entry.id, info.isCustom),
+				iconSvg: spec.svg,
+				iconColor: info.isCustom ? spec.color : '',
 				desc: info.desc,
+				media: getSkillCardMedia(entry.id, info.isCustom, lib, stripModalPlainText(info.name)),
 			});
 		})
 		.join('');
 	const extraSectionHtml = renderSection(
 		'已装配额外技能',
-		`${extraSkills.length} / ${maxSkills} 槽位`,
+		isLegacySnapshot && !extraSkills.length
+			? recordedSkillCount > 0
+				? `${recordedSkillCount} 个（未存明细）`
+				: '未存明细'
+			: `${extraSkills.length} / ${maxSkills} 槽位`,
 		extraCardsHtml,
-		extraSkills.length ? [] : ['尚未习得额外技能，战胜精英/首领或探索事件即可获取']
+		extraSkills.length
+			? []
+			: [
+					isLegacySnapshot
+						? recordedSkillCount > 0
+							? `早期战绩未保存技能明细（本局共装配 ${recordedSkillCount} 个额外技能）`
+							: '早期战绩未保存额外技能明细'
+						: '尚未习得额外技能，战胜精英/首领或探索事件即可获取',
+				]
 	);
 
 	// 2.5 已拥有永夜战法
@@ -572,30 +870,37 @@ export function openBuildModal(runState, lib) {
 			const descText = info.upgradeTarget
 				? `${info.desc}（下一阶：${info.upgradeTarget.name}）`
 				: info.desc;
+			const spec = getSemanticIconSpec('zhanfa', zfId, { rarity: info.rarity });
 			return renderBuildCard({
 				name: info.name,
 				tag,
-				iconSvg: MODAL_SVG_ICONS.refine,
+				iconSvg: spec.svg,
+				iconColor: spec.color,
 				desc: descText,
 				annotate: false,
+				media: getZhanfaCardMedia(info, lib, stripModalPlainText(info.name)),
 			});
 		})
 		.join('');
 	const zhanfaSectionHtml = renderSection(
 		'已拥有永夜战法',
-		`${zhanfaIds.length} 项`,
+		isLegacySnapshot && !zhanfaIds.length ? '未存明细' : `${zhanfaIds.length} 项`,
 		zhanfaCardsHtml,
-		zhanfaIds.length ? [] : ['尚未获得永夜战法，击败敌人或造访商铺即可获取']
+		zhanfaIds.length
+			? []
+			: [isLegacySnapshot ? '早期战绩未保存永夜战法明细' : '尚未获得永夜战法，击败敌人或造访商铺即可获取']
 	);
 
 	// 3. 已携带遗物
 	const relicCardsHtml = relicList
 		.map(relic => {
 			const rarLabel = RELIC_RARITY_META[relic.rarity]?.label || '遗物';
+			const spec = getSemanticIconSpec('relic', relic.id, { rarity: relic.rarity });
 			return renderBuildCard({
 				name: relic.name,
 				tag: rarLabel,
-				iconSvg: MODAL_SVG_ICONS.relic,
+				iconSvg: spec.svg,
+				iconColor: spec.color,
 				desc: relic.desc,
 			});
 		})
@@ -613,33 +918,43 @@ export function openBuildModal(runState, lib) {
 		.filter(Boolean);
 	const boonEntries = Object.entries(runState.boons || {}).filter(([, v]) => v > 0);
 	const contractCardsHtml = [
-		...equipList.map(eq =>
-			renderBuildCard({
+		...equipList.map(eq => {
+			const spec = getSemanticIconSpec('equip', eq.id, { rarity: eq.rarity });
+			return renderBuildCard({
 				name: eq.name,
 				tag: eq.slotLabel || '装备',
-				iconSvg: MODAL_SVG_ICONS.shield,
+				iconSvg: spec.svg,
+				iconColor: spec.color,
 				desc: eq.desc,
-			})
-		),
+			});
+		}),
 		...boonEntries
 			.map(([bid, stacks]) => {
 				const b = YYJL_BOONS[bid];
 				if (!b) return '';
+				const spec = getSemanticIconSpec('boon', b.id, { rarity: b.rarity });
 				return renderBuildCard({
 					name: b.name,
 					tag: stacks > 1 ? `常驻 ×${stacks}` : '常驻强化',
-					iconSvg: MODAL_SVG_ICONS.refine,
+					iconSvg: spec.svg,
+					iconColor: spec.color,
 					desc: b.desc,
 				});
 			})
 			.filter(Boolean),
 	].join('');
 	const contractNotes = [];
-	if (!equipList.length) contractNotes.push('暂无开局装备契约');
-	if (!boonEntries.length) contractNotes.push('暂无常驻强化词条');
+	if (isLegacySnapshot && !equipList.length && !boonEntries.length) {
+		contractNotes.push('早期战绩未保存开局装备契约与常驻词条明细');
+	} else {
+		if (!equipList.length) contractNotes.push('暂无开局装备契约');
+		if (!boonEntries.length) contractNotes.push('暂无常驻强化词条');
+	}
 	const contractSectionHtml = renderSection(
 		'开局装备契约与常驻词条',
-		String(equipList.length + boonEntries.length),
+		isLegacySnapshot && !equipList.length && !boonEntries.length
+			? '未存明细'
+			: String(equipList.length + boonEntries.length),
 		contractCardsHtml,
 		contractNotes
 	);
@@ -649,10 +964,12 @@ export function openBuildModal(runState, lib) {
 		.map(sid => {
 			const s = YYJL_SUPPLIES[sid];
 			if (!s) return '';
+			const spec = getSemanticIconSpec('supply', s.id, { color: s.color, rarity: s.rarity });
 			return renderBuildCard({
 				name: s.name,
 				tag: '一次性',
-				iconSvg: MODAL_SVG_ICONS.swords,
+				iconSvg: spec.svg,
+				iconColor: spec.color,
 				desc: s.desc,
 			});
 		})
@@ -660,9 +977,15 @@ export function openBuildModal(runState, lib) {
 		.join('');
 	const supplySectionHtml = renderSection(
 		'随身战备道具',
-		`${potions.length} / ${maxPotions}`,
+		isLegacySnapshot && !potions.length ? '未存明细' : `${potions.length} / ${maxPotions}`,
 		supplyCardsHtml,
-		potions.length ? [] : ['暂无随身战备道具（战斗中己方出牌阶段空闲时可点击发动）']
+		potions.length
+			? []
+			: [
+					isLegacySnapshot
+						? '早期战绩未保存战备道具明细'
+						: '暂无随身战备道具（战斗中己方出牌阶段空闲时可点击发动）',
+				]
 	);
 
 	// 0. 远征小队概览
@@ -671,16 +994,26 @@ export function openBuildModal(runState, lib) {
 		.map((m, idx) => {
 			const isActive = idx === (runState.activeSquadIndex || 0);
 			const mName = stripModalPlainText(lib?.translate?.[m.charId] || m.charId);
-			const statusTag = isActive ? '当前主战' : m.alive && m.hp > 0 ? '待命替补' : '力竭';
+			const hasHp = Number.isFinite(Number(m.hp)) && Number.isFinite(Number(m.maxHp));
+			const statusTag = isActive
+				? isHistoryMode
+					? '出战主将'
+					: '当前主战'
+				: !hasHp
+					? '小队替补'
+					: m.alive && m.hp > 0
+						? '待命替补'
+						: '力竭';
 			return renderBuildCard({
 				name: mName,
-				tag: `${statusTag} · ${m.hp}/${m.maxHp}`,
+				tag: hasHp ? `${statusTag} · ${m.hp}/${m.maxHp}` : statusTag,
 				iconSvg: MODAL_SVG_ICONS.native,
 				desc: isActive
-					? '当前出战主将，继承全部远征技能、强化词条与遗物。'
-					: m.alive && m.hp > 0
-						? '可在地图左侧随时免费换上阵；主将濒死时自动临危接力（敌方全员获 1 甲摸 1 牌平衡）。'
+					? '出战主将，继承全部远征技能、强化词条与遗物。'
+					: !hasHp || (m.alive && m.hp > 0)
+						? '远征小队替补成员，共享全套远征构筑。'
 						: '已在本幕战斗中力竭，可于篝火营地「星火复苏」或跨幕自动复苏。',
+				media: getCharacterCardMedia(m.charId, lib, mName),
 				accent: isActive,
 				annotate: false,
 			});
@@ -706,6 +1039,7 @@ export function openBuildModal(runState, lib) {
 				iconSvg: MODAL_SVG_ICONS.native,
 				desc: info.desc,
 				annotate: false,
+				media: getCharacterCardMedia(runState.character, lib, charName),
 			});
 		})
 		.join('');
@@ -726,57 +1060,91 @@ export function openBuildModal(runState, lib) {
 			: `第 ${currentMapNode.row + 1} 层`
 		: '';
 
+	const historyBannerHtml =
+		isHistoryMode && historyMeta
+			? `<div class="yyjl-build-history-meta">
+				<span class="yyjl-build-history-badge${historyMeta.victory ? ' is-win' : ' is-loss'}">${historyMeta.victory ? '通关' : '失败'}</span>
+				${historyMeta.pathName ? `<span class="yyjl-build-history-pill">${escapeHtml(historyMeta.pathName)}</span>` : ''}
+				<span class="yyjl-build-history-pill is-num">A${Math.max(0, Number(historyMeta.ascension) || 0)}</span>
+				${historyMeta.progress ? `<span class="yyjl-build-history-pill">${escapeHtml(historyMeta.progress)}</span>` : ''}
+				${historyMeta.timeText ? `<span class="yyjl-build-history-time">${escapeHtml(historyMeta.timeText)}</span>` : ''}
+			</div>`
+			: '';
+
+	const legacyNoticeHtml = isLegacySnapshot
+		? `<div class="yyjl-build-legacy-note">该场为早期战绩记录，仅保存了武将、命途、小队与遗物数据；新完成的远征将完整保存额外技能、永夜战法、装备契约、常驻词条与战备道具。</div>`
+		: '';
+
+	const metricsHtml = isLegacySnapshot
+		? `
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.slots}
+				<span>额外技能</span>
+				<span class="yyjl-build-metric-val">${recordedSkillCount}</span>
+			</span>
+			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.relicMetric}
+				<span>遗物</span>
+				<span class="yyjl-build-metric-val">${relicList.length}</span>
+			</span>
+		`
+		: `
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.hp}
+				<span>体力</span>
+				<span class="yyjl-build-metric-val">${runState.hp}/${runState.maxHp}</span>
+			</span>
+			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.armor}
+				<span>开局基础护甲</span>
+				<span class="yyjl-build-metric-val">${runState.baseHujia || 0}</span>
+				${runState.nextBattleHujia ? `<span class="yyjl-build-metric-extra">+${runState.nextBattleHujia} 临时</span>` : ''}
+			</span>
+			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.slots}
+				<span>额外技能槽</span>
+				<span class="yyjl-build-metric-val">${extraSkills.length}/${maxSkills}</span>
+			</span>
+			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.refine}
+				<span>永夜战法</span>
+				<span class="yyjl-build-metric-val">${zhanfaIds.length}</span>
+			</span>
+			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.relicMetric}
+				<span>遗物</span>
+				<span class="yyjl-build-metric-val">${relicList.length}</span>
+			</span>
+			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
+			<span class="yyjl-build-metric">
+				${MODAL_SVG_ICONS.bag}
+				<span>战备道具</span>
+				<span class="yyjl-build-metric-val">${potions.length}/${maxPotions}</span>
+			</span>
+		`;
+
 	const modal = document.createElement('section');
 	modal.className = 'yyjl-modal-shell yyjl-modal-shell--build';
 	modal.innerHTML = `
 		<header class="yyjl-modal-header">
 			<div class="yyjl-modal-header-left">
 				<div class="yyjl-modal-title-row">
-					<h2 class="yyjl-modal-title">当前远征构筑总览</h2>
+					<h2 class="yyjl-modal-title">${isHistoryMode ? '历史远征构筑总览' : '当前远征构筑总览'}</h2>
 					<span class="yyjl-modal-title-sub">· ${escapeHtml(charName)}</span>
 				</div>
+				${historyBannerHtml}
 				<div class="yyjl-build-metrics">
-					<span class="yyjl-build-metric">
-						${MODAL_SVG_ICONS.hp}
-						<span>体力</span>
-						<span class="yyjl-build-metric-val">${runState.hp}/${runState.maxHp}</span>
-					</span>
-					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
-					<span class="yyjl-build-metric">
-						${MODAL_SVG_ICONS.armor}
-						<span>开局基础护甲</span>
-						<span class="yyjl-build-metric-val">${runState.baseHujia || 0}</span>
-						${runState.nextBattleHujia ? `<span class="yyjl-build-metric-extra">+${runState.nextBattleHujia} 临时</span>` : ''}
-					</span>
-					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
-					<span class="yyjl-build-metric">
-						${MODAL_SVG_ICONS.slots}
-						<span>额外技能槽</span>
-						<span class="yyjl-build-metric-val">${extraSkills.length}/${maxSkills}</span>
-					</span>
-					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
-					<span class="yyjl-build-metric">
-						${MODAL_SVG_ICONS.refine}
-						<span>永夜战法</span>
-						<span class="yyjl-build-metric-val">${zhanfaIds.length}</span>
-					</span>
-					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
-					<span class="yyjl-build-metric">
-						${MODAL_SVG_ICONS.relicMetric}
-						<span>遗物</span>
-						<span class="yyjl-build-metric-val">${relicList.length}</span>
-					</span>
-					<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
-					<span class="yyjl-build-metric">
-						${MODAL_SVG_ICONS.bag}
-						<span>战备道具</span>
-						<span class="yyjl-build-metric-val">${potions.length}/${maxPotions}</span>
-					</span>
+					${metricsHtml}
 				</div>
 			</div>
 			<div class="yyjl-modal-header-actions">
 				${
-					hasMap
+					hasMap && !isHistoryMode
 						? `<button type="button" class="yyjl-modal-map-btn" data-act="open-map">
 							${MODAL_SVG_ICONS.map}
 							<span>地图</span>
@@ -792,6 +1160,7 @@ export function openBuildModal(runState, lib) {
 		</header>
 		<div class="yyjl-modal-body">
 			<div class="yyjl-build-sections">
+				${legacyNoticeHtml}
 				${squadSectionHtml}
 				${coreSectionHtml}
 				${extraSectionHtml}
@@ -823,12 +1192,16 @@ export function openBuildModal(runState, lib) {
 	const onKeyDown = e => {
 		// 地图预览打开时 Esc 交给地图层处理（仅关闭地图，构筑弹窗保持）
 		if (mapPreviewOpen) return;
-		if (e.key === 'Escape') close();
+		if (e.key === 'Escape') {
+			e.stopPropagation();
+			close();
+		}
 	};
 	const close = () => {
 		document.removeEventListener('keydown', onKeyDown);
 		hideYyjlPopover();
 		backdrop.remove();
+		options?.onClose?.();
 	};
 	document.addEventListener('keydown', onKeyDown);
 	modal.querySelector('.yyjl-modal-close').addEventListener('click', close);
@@ -839,7 +1212,81 @@ export function openBuildModal(runState, lib) {
 
 	backdrop.appendChild(modal);
 	document.body.appendChild(backdrop);
+	bindBuildCardMediaFallbacks(modal);
 	return backdrop;
+}
+
+/**
+ * 从历史战绩条目打开该场远征的构筑总览弹窗（兼容新快照与早期记录）
+ */
+export function openHistoryBuildModal(entry, lib, options = {}) {
+	if (!entry) return null;
+	const snap = entry.buildSnapshot && typeof entry.buildSnapshot === 'object' ? entry.buildSnapshot : null;
+	const pathInfo = YYJL_PATHS[entry.pathId];
+	const pathName = pathInfo?.name ? pathInfo.name.split('·')[0] || pathInfo.name : entry.pathId || '';
+	const isWin = Boolean(entry.victory);
+	const progress = isWin
+		? '通关'
+		: `止步 第 ${Math.max(1, Number(entry.act) || 1)} 幕 · 第 ${Math.max(0, Number(entry.floor) || 0)} 层`;
+
+	const formatTime = ts => {
+		const d = new Date(ts);
+		if (Number.isNaN(d.getTime())) return '';
+		const pad = n => String(n).padStart(2, '0');
+		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+	};
+
+	const fallbackSquadIds = Array.isArray(entry.squad) && entry.squad.length
+		? entry.squad
+		: entry.character
+			? [entry.character]
+			: [];
+	const squad =
+		Array.isArray(snap?.squad) && snap.squad.length
+			? snap.squad.map(m => ({ ...m }))
+			: fallbackSquadIds.map((charId, idx) => ({
+					charId,
+					hp: null,
+					maxHp: null,
+					alive: true,
+					participated: idx === 0,
+				}));
+
+	const syntheticRunState = {
+		character: entry.character,
+		pathId: entry.pathId,
+		pathCoreSkill: snap?.pathCoreSkill || pathInfo?.coreSkill || null,
+		hp: snap ? snap.hp : 0,
+		maxHp: snap ? snap.maxHp : 4,
+		baseHujia: snap ? snap.baseHujia : 0,
+		nextBattleHujia: snap ? snap.nextBattleHujia : 0,
+		maxSkills: snap ? snap.maxSkills : 4,
+		skills: Array.isArray(snap?.skills) ? snap.skills.map(s => ({ ...s })) : [],
+		zhanfas: Array.isArray(snap?.zhanfas) ? [...snap.zhanfas] : [],
+		relics: Array.isArray(entry.relics) ? [...entry.relics] : [],
+		boons: snap?.boons && typeof snap.boons === 'object' ? { ...snap.boons } : {},
+		startEquips: snap?.startEquips && typeof snap.startEquips === 'object' ? { ...snap.startEquips } : {},
+		potions: Array.isArray(snap?.potions) ? [...snap.potions] : [],
+		maxPotions: snap ? snap.maxPotions : 3,
+		squad,
+		activeSquadIndex: snap ? Math.max(0, Number(snap.activeSquadIndex) || 0) : 0,
+		isSoloRun: Boolean(entry.isSoloRun),
+		map: null,
+	};
+
+	return openBuildModal(syntheticRunState, lib, {
+		...options,
+		historyMode: true,
+		legacySnapshot: !snap,
+		historyMeta: {
+			victory: isWin,
+			ascension: Math.max(0, Number(entry.ascension) || 0),
+			progress,
+			pathName,
+			timeText: formatTime(entry.at),
+			recordedSkillCount: Math.max(0, Number(entry.skillCount) || 0),
+		},
+	});
 }
 
 export class YyjlTopBar {

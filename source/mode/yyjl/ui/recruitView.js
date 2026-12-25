@@ -147,6 +147,7 @@ export function showRecruitView(runState, lib, gachaProfile, metaProfile, onDone
 
 	const records = metaProfile?.characterRecords || {};
 	const hasBloodPact = Array.isArray(runState.anomalies) && runState.anomalies.includes('anom_blood_pact');
+	const hasBloodCrown = Array.isArray(runState.relics) && runState.relics.includes('yyjl_relic_blood_crown');
 	let selectedCharId = null;
 
 	const overlay = document.createElement('div');
@@ -157,7 +158,7 @@ export function showRecruitView(runState, lib, gachaProfile, metaProfile, onDone
 			const name = getPlainName(libRef, charId);
 			const groupText = getGroupText(libRef, charId);
 			const { hp, maxHp } = parseCharacterNativeHp(charId, libRef, get);
-			const effMaxHp = hasBloodPact ? Math.max(2, maxHp - 1) : maxHp;
+			const effMaxHp = Math.max(1, (hasBloodPact ? Math.max(2, maxHp - 1) : maxHp) - (hasBloodCrown ? 1 : 0));
 			const effHp = Math.min(effMaxHp, hp);
 			const nativeSkills = getCharacterNativeSkills(charId, libRef);
 			const rec = records[charId];

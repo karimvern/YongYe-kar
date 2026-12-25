@@ -449,8 +449,26 @@
 	display: block;
 }
 
+.yyjl-shop-viewport .yyjl-source-badge.is-fallback.has-icon-accent .yyjl-source-badge-core {
+	background-image: radial-gradient(
+		circle at 50% 50%,
+		color-mix(in srgb, var(--yyjl-icon-accent) 16%, transparent) 0%,
+		transparent 74%
+	);
+}
+
+.yyjl-shop-viewport .yyjl-source-badge.is-fallback.has-icon-accent .yyjl-source-badge-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 0.85;
+}
+
 .yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge.is-fallback .yyjl-source-badge-fallback {
 	color: var(--yyjl-accent);
+}
+
+.yyjl-shop-viewport .yyjl-offer-card:not(.is-sold):not(.is-unaffordable):hover .yyjl-source-badge.is-fallback.has-icon-accent .yyjl-source-badge-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 1;
 }
 
 .yyjl-shop-viewport .yyjl-offer-title-group {
@@ -706,7 +724,12 @@
 	height: 16px;
 	flex-shrink: 0;
 	color: var(--yyjl-text-secondary);
-	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease), opacity var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-shop-viewport .yyjl-line-icon.has-icon-accent {
+	color: var(--yyjl-icon-accent, var(--yyjl-text-secondary));
+	opacity: 0.85;
 }
 
 .yyjl-shop-viewport .yyjl-line-icon svg {
@@ -717,6 +740,11 @@
 
 .yyjl-shop-viewport .yyjl-item-card:not(.is-sold):not(.is-unaffordable):not(.is-disabled):not(.is-danger):hover .yyjl-line-icon {
 	color: var(--yyjl-accent);
+}
+
+.yyjl-shop-viewport .yyjl-item-card:not(.is-sold):not(.is-unaffordable):not(.is-disabled):not(.is-danger):hover .yyjl-line-icon.has-icon-accent {
+	color: var(--yyjl-icon-accent, var(--yyjl-accent));
+	opacity: 1;
 }
 
 .yyjl-shop-viewport .yyjl-item-name {

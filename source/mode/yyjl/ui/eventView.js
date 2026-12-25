@@ -6,7 +6,13 @@
 
 import { lib as coreLib, _status } from '../../../../../../noname.js';
 import { YYJL_RELICS } from '../data/relics.js';
-import { YYJL_BOONS, YYJL_START_EQUIPS, getSkillDisplayInfo, getZhanfaDisplayInfo } from '../data/boons.js';
+import {
+	YYJL_BOONS,
+	YYJL_START_EQUIPS,
+	YYJL_CLASSIC_SKILLS,
+	getSkillDisplayInfo,
+	getZhanfaDisplayInfo,
+} from '../data/boons.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { getUpgradableZhanfas } from '../core/runState.js';
 import { openZhanfaUpgradeModal } from './topBar.js';
@@ -287,39 +293,105 @@ function parseOptionLabel(rawLabel) {
 	};
 }
 
+let cachedClassicSkillById = null;
+let cachedPooledSkillNameIndex = null;
 let cachedClassicSkillMap = null;
-function lookupClassicSkillByName(name, libRef) {
-	const lib = libRef || coreLib;
-	if (!name || !lib?.translate) return null;
-	if (!cachedClassicSkillMap) {
-		cachedClassicSkillMap = new Map();
-		const tr = lib.translate;
-		for (const key of Object.keys(tr)) {
-			if (key.endsWith('_info') || key.endsWith('_ab') || key.endsWith('_bg')) continue;
-			const info = tr[`${key}_info`];
-			if (typeof info !== 'string' || !info) continue;
-			const label = tr[key];
-			if (typeof label !== 'string' || label.length < 2 || label.length > 8) continue;
-			if (!cachedClassicSkillMap.has(label) && lib.skill?.[key]) {
-				cachedClassicSkillMap.set(label, {
-					title: label,
-					category: '经典技能',
-					desc: stripHtmlTags(info),
-					extra: '装配后占用 1 格额外技能槽位；可于永夜商铺遗忘替换。',
-				});
+
+const CLASSIC_SKILL_EXTRA = '装配后占用 1 格额外技能槽位；可于永夜商铺遗忘替换。';
+
+function buildClassicSkillEntry(skillId, lib) {
+	if (!skillId || !lib?.translate || !lib.skill?.[skillId]) return null;
+	const title = lib.translate[skillId];
+	const info = lib.translate[`${skillId}_info`];
+	if (typeof title !== 'string' || !title || typeof info !== 'string' || !info) return null;
+	return {
+		title,
+		category: '经典技能',
+		desc: stripHtmlTags(info),
+		extra: CLASSIC_SKILL_EXTRA,
+	};
+}
+
+function getClassicSkillEntryById(skillId, lib) {
+	if (!skillId) return null;
+	if (!cachedClassicSkillById) cachedClassicSkillById = new Map();
+	if (!cachedClassicSkillById.has(skillId)) {
+		cachedClassicSkillById.set(skillId, buildClassicSkillEntry(skillId, lib));
+	}
+	return cachedClassicSkillById.get(skillId);
+}
+
+function getPooledSkillIdByName(name, lib) {
+	if (!cachedPooledSkillNameIndex) {
+		cachedPooledSkillNameIndex = new Map();
+		for (const sk of YYJL_CLASSIC_SKILLS) {
+			if (!sk?.id || !lib?.skill?.[sk.id]) continue;
+			const label = lib.translate?.[sk.id] || sk.fallbackName;
+			if (label && !cachedPooledSkillNameIndex.has(label)) {
+				cachedPooledSkillNameIndex.set(label, sk.id);
 			}
 		}
 	}
-	return cachedClassicSkillMap.get(name) || null;
+	return cachedPooledSkillNameIndex.get(name) || null;
+}
+
+/**
+ * 兼容旧逻辑：仅在永夜技能池无同名条目时回退到全局 translate 扫描
+ */
+function getLegacyClassicSkillMap(lib) {
+	if (cachedClassicSkillMap) return cachedClassicSkillMap;
+	cachedClassicSkillMap = new Map();
+	const tr = lib?.translate;
+	if (!tr) return cachedClassicSkillMap;
+	for (const key of Object.keys(tr)) {
+		if (key.endsWith('_info') || key.endsWith('_ab') || key.endsWith('_bg')) continue;
+		const entry = buildClassicSkillEntry(key, lib);
+		if (!entry) continue;
+		const label = entry.title;
+		if (label.length < 2 || label.length > 8) continue;
+		if (!cachedClassicSkillMap.has(label)) cachedClassicSkillMap.set(label, entry);
+	}
+	return cachedClassicSkillMap;
+}
+
+/**
+ * 解析经典技能提示词：优先使用事件实际给予的技能 ID，其次查永夜技能池，
+ * 避免被活动武将等扩展中的同名技能（如活动武将的「裸衣」）抢占
+ */
+function lookupClassicSkillByName(name, libRef, preferredSkillId = null) {
+	const lib = libRef || coreLib;
+	if (!name || !lib?.translate) return null;
+
+	const trySkillId = skillId => {
+		const entry = getClassicSkillEntryById(skillId, lib);
+		return entry && entry.title === name ? entry : null;
+	};
+
+	if (preferredSkillId) {
+		const hinted = trySkillId(preferredSkillId);
+		if (hinted) return hinted;
+	}
+
+	const pooledId = getPooledSkillIdByName(name, lib);
+	if (pooledId) {
+		const pooled = trySkillId(pooledId);
+		if (pooled) return pooled;
+	}
+
+	return getLegacyClassicSkillMap(lib).get(name) || null;
 }
 
 /**
  * 构建事件文案内的高亮词条匹配器：合并永夜词典 + 本次文案「」中出现的经典技能
  */
-function buildTermAnnotator(texts, libRef) {
+function buildTermAnnotator(texts, libRef, skillTerms = []) {
 	const glossary = getYyjlGlossary();
 	const tokenToEntry = new Map();
 	const tokens = [];
+	const hintedIdByName = new Map();
+	for (const term of Array.isArray(skillTerms) ? skillTerms : []) {
+		if (term?.name && term?.id) hintedIdByName.set(term.name, term.id);
+	}
 
 	const registerToken = (word, entry) => {
 		if (!word || word.length < 2 || tokenToEntry.has(word)) return;
@@ -349,7 +421,7 @@ function buildTermAnnotator(texts, libRef) {
 		while ((m = quoteRe.exec(cleaned)) !== null) {
 			const candidate = m[1].trim();
 			if (!candidate || tokenToEntry.has(candidate)) continue;
-			const classic = lookupClassicSkillByName(candidate, libRef);
+			const classic = lookupClassicSkillByName(candidate, libRef, hintedIdByName.get(candidate));
 			if (classic) registerToken(candidate, classic);
 		}
 	}
@@ -619,7 +691,8 @@ export function renderEventView(runState, eventObj, onComplete) {
 		eventObj?.desc || '',
 		...parsedOptions.map(p => `${p.name} ${p.effect}`),
 	];
-	const { annotate, renderedEntries } = buildTermAnnotator(allTexts, coreLib);
+	const eventSkillTerms = rawOptions.flatMap(opt => (Array.isArray(opt?.skillTerms) ? opt.skillTerms : []));
+	const { annotate, renderedEntries } = buildTermAnnotator(allTexts, coreLib, eventSkillTerms);
 
 	const bindTermsInside = rootEl => {
 		rootEl.querySelectorAll('[data-ev-term-idx]').forEach(termEl => {
@@ -738,9 +811,11 @@ export function renderEventView(runState, eventObj, onComplete) {
 		// 立即刷新顶部状态栏，让玩家在结算态直观看到数值/构筑槽位变化
 		_status.yyjlRefreshTopBar?.();
 
+		const optionSkillTerms = Array.isArray(item.opt?.skillTerms) ? item.opt.skillTerms : [];
 		const { annotate: annotateResult, renderedEntries: resultEntries } = buildTermAnnotator(
 			[resultText],
-			coreLib
+			coreLib,
+			optionSkillTerms
 		);
 
 		choicePane.classList.add('is-hidden');

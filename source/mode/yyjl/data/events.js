@@ -58,10 +58,8 @@ export function buildBlessingEvent(runState, cacheObj = null, lib = null) {
 			tag: '稳健',
 			apply(state) {
 				state.baseHujia = Math.min(8, (state.baseHujia || 1) + 1);
-				if (!state.relics?.includes('yyjl_relic_blood_crown')) {
-					state.hp = Math.min(state.maxHp, state.hp + 1);
-				}
-				return `星穹护佑加身：每战开局基础护甲提升至 ${state.baseHujia} 点。`;
+				state.hp = Math.min(state.maxHp, state.hp + 1);
+				return `星穹护佑加身：每战开局基础护甲提升至 ${state.baseHujia} 点，并回复 1 点体力。`;
 			},
 		},
 		{
@@ -80,6 +78,7 @@ export function buildBlessingEvent(runState, cacheObj = null, lib = null) {
 			id: 'bless_offer',
 			label: `【秘卷领悟】获得「${giftInfo.icon} ${giftInfo.name}」（${giftInfo.tagLabel}）`,
 			tag: '构筑',
+			skillTerms: giftOffer.kind === 'skill' ? [{ name: giftInfo.name, id: giftOffer.id }] : [],
 			apply(state) {
 				const res = applyOfferToRun(state, giftOffer, lib);
 				if (!res.applied && res.reason === 'skill_slots_full') {
@@ -213,7 +212,6 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 	const rareSkillInfo = randRareSkillOffer ? getRewardOfferDisplay(randRareSkillOffer, lib) : null;
 	const supplyDef = YYJL_SUPPLIES[randSupplyId] || YYJL_SUPPLIES.supply_heal_dew;
 	const supplyDef2 = YYJL_SUPPLIES[randSupplyId2] || YYJL_SUPPLIES.supply_purify_light;
-	const blockHeal = Boolean(runState.relics?.includes('yyjl_relic_blood_crown'));
 	const hasCursedEquip = (runState.cursedEquipSlots || []).length > 0;
 	const hasRunShadow = (runState.startShadowCount || 0) > 0;
 	const ownedExtraSkills = Array.isArray(runState.skills) ? runState.skills : [];
@@ -255,18 +253,16 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 				},
 				{
 					id: 'rest_warmth',
-					label: blockHeal
-						? '【汲取余温】下场战斗额外获 1 点护甲（血祭王冠禁回血）'
-						: '【汲取余温】回复 1 点体力（满血则下场战斗额外获 2 点护甲）',
+					label: '【汲取余温】回复 1 点体力（满血则下场战斗额外获 2 点护甲）',
 					tag: '回复',
 					apply(state) {
-						if (!blockHeal && state.hp < state.maxHp) {
+						if (state.hp < state.maxHp) {
 							const before = state.hp;
 							state.hp = Math.min(state.maxHp, state.hp + 1);
 							return `你在祭坛旁短暂冥想，回复了 ${state.hp - before} 点体力。`;
 						}
-						state.nextBattleHujia = (state.nextBattleHujia || 0) + 1;
-						return '星火余温化作护盾：下场战斗开始时额外获得 1 点护甲。';
+						state.nextBattleHujia = (state.nextBattleHujia || 0) + 2;
+						return '星火余温化作护盾：下场战斗开始时额外获得 2 点护甲。';
 					},
 				},
 				{
@@ -377,15 +373,9 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 			options: [
 				{
 					id: 'drink',
-					label: blockHeal
-						? '【畅饮泉水】下场战斗额外获得 2 点护甲（血祭王冠禁回血）'
-						: '【畅饮泉水】回复 1 点体力',
+					label: '【畅饮泉水】回复 1 点体力',
 					tag: '治疗',
 					apply(state) {
-						if (blockHeal) {
-							state.nextBattleHujia = (state.nextBattleHujia || 0) + 2;
-							return '清泉凝霜为甲，下场战斗开始时额外获得 2 点护甲。';
-						}
 						const before = state.hp;
 						state.hp = Math.min(state.maxHp, state.hp + 1);
 						return `甘冽泉水润泽全身，你回复了 ${state.hp - before} 点体力。`;
@@ -427,6 +417,7 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 						? `【研读残卷】失去 2 点体力，直接习得技能「${skillInfo.icon} ${skillInfo.name}」（满槽时自动扩充 1 槽）`
 						: '【研读残卷】失去 1 点体力，获得 1 件随机战备道具与 25 金币',
 					tag: '技能',
+					skillTerms: skillInfo ? [{ name: skillInfo.name, id: randSkillOffer.id }] : [],
 					danger: true,
 					disabled: skillInfo ? runState.hp <= 2 : runState.hp <= 1,
 					apply(state) {
@@ -613,6 +604,10 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 							: `【典当「${firstExtraSkillInfo.baseName}」】遗忘该额外技能，换取 180 金币`
 						: '【典当技能】当前暂无可典当的额外技能',
 					tag: '置换',
+					skillTerms:
+						firstExtraSkill && firstExtraSkillInfo
+							? [{ name: firstExtraSkillInfo.baseName, id: firstExtraSkill.id }]
+							: [],
 					disabled: !firstExtraSkill,
 					apply(state) {
 						removeSkillFromRun(state, firstExtraSkill.id);
@@ -814,6 +809,13 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 							? `【重铸招式】遗忘「${firstExtraSkillInfo.baseName}」，改为习得「${rareSkillInfo.name}」`
 							: '【临阵观摩】下场战斗额外获得 2 点护甲',
 					tag: '重铸',
+					skillTerms:
+						firstExtraSkill && firstExtraSkillInfo && rareSkillInfo
+							? [
+									{ name: firstExtraSkillInfo.baseName, id: firstExtraSkill.id },
+									{ name: rareSkillInfo.name, id: randRareSkillOffer.id },
+							  ]
+							: [],
 					apply(state) {
 						if (firstExtraSkill && randRareSkillOffer && rareSkillInfo) {
 							removeSkillFromRun(state, firstExtraSkill.id);
@@ -897,16 +899,9 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 				},
 				{
 					id: 'rewind_wound',
-					label: blockHeal
-						? '【时间回溯】下场战斗额外获得 2 点护甲与 35 金币'
-						: '【时间回溯】回复 1 点体力并获得 25 金币',
+					label: '【时间回溯】回复 1 点体力并获得 25 金币',
 					tag: '回溯',
 					apply(state) {
-						if (blockHeal) {
-							state.nextBattleHujia = (state.nextBattleHujia || 0) + 2;
-							state.gold += 35;
-							return '时间微澜凝结为甲：下战额外获得 2 点护甲与 35 金币。';
-						}
 						const before = state.hp;
 						state.hp = Math.min(state.maxHp, state.hp + 1);
 						state.gold += 25;
@@ -930,6 +925,7 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 							? `【强读禁卷】获得 1 件稀有遗物「${randRareRelic.name}」；代价：每场开局塞入 2 张【影】`
 							: '【强读禁卷】获得 110 金币；代价：每场开局塞入 2 张【影】',
 					tag: '禁术',
+					skillTerms: rareSkillInfo ? [{ name: rareSkillInfo.name, id: randRareSkillOffer.id }] : [],
 					danger: true,
 					apply(state) {
 						//state.nextBattleShadowCount = (state.nextBattleShadowCount || 0) + 2;

@@ -224,7 +224,7 @@ export const YYJL_CLASSIC_SKILLS_BY_RARITY = {
 		{ id: 'shouxi', fallbackName: '守玺', fallbackDesc: '成为【杀】目标后声明牌名，使用者不弃置该牌则此【杀】无效。', path: 'bulwark' },
 		{ id: 'funan', fallbackName: '复难', fallbackDesc: '其他角色响应你使用的牌时，令其获得你用的牌而你获得其响应牌。', path: 'arcane' },
 		{ id: 'rezhenjun', fallbackName: '镇军', fallbackDesc: '准备阶段可弃置一名角色手牌与体力之差张牌，按非装备数结算弃牌或摸牌。', path: 'eclipse' },
-
+        { id: 'shibei', fallbackName: '矢北', fallbackDesc: '锁定技，每回合首次受到伤害后回复 1 点体力，后续受伤则失去 1 点体力。', path: 'bulwark' },
 		// —— 界限突破 ——
 		
 		{ id: 'reguicai', fallbackName: '鬼才', fallbackDesc: '任意角色的判定牌生效前，你可以打出一张牌代替之。', path: 'arcane' },
@@ -294,9 +294,8 @@ export const YYJL_CLASSIC_SKILLS_BY_RARITY = {
 
 		// —— 一将成名 ——
 		{ id: 'jianying', fallbackName: '渐营', fallbackDesc: '出牌阶段使用与上一张同花色或同点数的牌时，你可以摸一张牌。', path: 'arcane' },
-		{ id: 'shibei', fallbackName: '矢北', fallbackDesc: '锁定技，每回合首次受到伤害后回复 1 点体力，后续受伤则失去 1 点体力。', path: 'bulwark' },
 		{ id: 'dangxian', fallbackName: '当先', fallbackDesc: '锁定技，回合开始时，你执行一个额外的出牌阶段。', path: 'blade' },
-		{ id: 'olbenxi', fallbackName: '奔袭', fallbackDesc: '回合内用牌距离 -1，全员距离不大于 1 时单目标【杀】或锦囊可选两项增幅。', path: 'blade' },
+		//{ id: 'olbenxi', fallbackName: '奔袭', fallbackDesc: '回合内用牌距离 -1，全员距离不大于 1 时单目标【杀】或锦囊可选两项增幅。', path: 'blade' },
 		// —— 界限突破 ——
 		{ id: 'new_rejianxiong', fallbackName: '奸雄', fallbackDesc: '当你受到伤害后，你可以获得对你造成伤害的牌并摸一张牌。', path: 'bulwark' },
 		{ id: 'new_reyiji', fallbackName: '遗计', fallbackDesc: '当你受到 1 点伤害后，你可以摸两张牌并可分配至多两张手牌。', path: 'bulwark' },

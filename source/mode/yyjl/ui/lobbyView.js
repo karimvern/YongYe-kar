@@ -35,6 +35,7 @@ import {
 import { getDailyTrialConfig } from '../core/trialEngine.js';
 import { openTrialModal } from './trialModal.js';
 import { openCompendiumModal } from './compendiumModal.js';
+import { openHistoryBuildModal } from './topBar.js';
 import {
 	YyjlSfx,
 	isYyjlUiSfxSelfEnabled,
@@ -763,7 +764,7 @@ export function renderEntryLobbyView({
 		activeSettingsModal = backdrop;
 	};
 
-	// 历史战绩弹窗（读取档案 history，最近 30 场远征；点击行展开遗物与战斗明细）
+	// 历史战绩弹窗（读取档案 history，最近 30 场远征；支持筛选、展开明细与一键查看该场构筑弹窗）
 	let activeHistoryModal = null;
 	let historyModalEscHandler = null;
 
@@ -786,6 +787,7 @@ export function renderEntryLobbyView({
 		hideAscTooltip(true);
 		const history = Array.isArray(metaProfile?.history) ? metaProfile.history : [];
 		const recentWins = history.filter(entry => entry?.victory).length;
+		const recentLosses = history.length - recentWins;
 		const recentRate = history.length ? Math.round((recentWins / history.length) * 100) : 0;
 
 		const formatTime = ts => {
@@ -796,52 +798,84 @@ export function renderEntryLobbyView({
 		};
 
 		const rowsHtml = history.length
-			? history.map((entry, idx) => {
-					const isWin = Boolean(entry.victory);
-					const charName = lib?.translate?.[entry.character] || entry.character || '未知武将';
-					const pathInfo = YYJL_PATHS[entry.pathId];
-					const pathName = pathInfo?.name || entry.pathId || '未知路线';
-					const asc = Math.max(0, Number(entry.ascension) || 0);
-					const stats = entry.stats || {};
-					const battlesWon = Math.max(0, Number(stats.battlesWon) || 0);
-					const elitesWon = Math.max(0, Number(stats.elitesWon) || 0);
-					const bossesWon = Math.max(0, Number(stats.bossesWon) || 0);
-					const skillCount = Math.max(0, Number(entry.skillCount) || 0);
-					const relicIds = Array.isArray(entry.relics) ? entry.relics.filter(id => Boolean(YYJL_RELICS[id])) : [];
-					const progress = isWin
-						? '通关'
-						: `止步 第 ${Math.max(1, Number(entry.act) || 1)} 幕 · 第 ${Math.max(0, Number(entry.floor) || 0)} 层`;
-					const relicChips = relicIds.length
-						? relicIds
-								.map(id => {
-									const relic = YYJL_RELICS[id];
-									return `<span class="yyjl-history-relic">${escapeHtml(relic.icon || '')}${escapeHtml(relic.name)}</span>`;
-								})
-								.join('')
-						: '<span class="yyjl-history-relic-empty">无遗物</span>';
-					return `
-						<div class="yyjl-history-item${isWin ? ' is-win' : ' is-loss'}">
-							<button type="button" class="yyjl-history-row" data-idx="${idx}" aria-expanded="false">
-								<span class="yyjl-history-result">${isWin ? '通关' : '失败'}</span>
+			? history
+					.map((entry, idx) => {
+						const isWin = Boolean(entry.victory);
+						const charName = lib?.translate?.[entry.character] || entry.character || '未知武将';
+						const pathInfo = YYJL_PATHS[entry.pathId];
+						const pathName = pathInfo?.name || entry.pathId || '未知路线';
+						const asc = Math.max(0, Number(entry.ascension) || 0);
+						const stats = entry.stats || {};
+						const battlesWon = Math.max(0, Number(stats.battlesWon) || 0);
+						const elitesWon = Math.max(0, Number(stats.elitesWon) || 0);
+						const bossesWon = Math.max(0, Number(stats.bossesWon) || 0);
+						const skillCount = Math.max(
+							0,
+							Number(entry.skillCount ?? entry.buildSnapshot?.skills?.length) || 0
+						);
+						const hasZhanfaInfo =
+							typeof entry.zhanfaCount === 'number' || Array.isArray(entry.buildSnapshot?.zhanfas);
+						const zhanfaCount = hasZhanfaInfo
+							? Math.max(0, Number(entry.zhanfaCount ?? entry.buildSnapshot?.zhanfas?.length) || 0)
+							: null;
+						const relicIds = Array.isArray(entry.relics)
+							? entry.relics.filter(id => Boolean(YYJL_RELICS[id]))
+							: [];
+						const anomalyCount = Array.isArray(entry.anomalies) ? entry.anomalies.length : 0;
+						const progress = isWin
+							? '通关'
+							: `止步 第 ${Math.max(1, Number(entry.act) || 1)} 幕 · 第 ${Math.max(0, Number(entry.floor) || 0)} 层`;
+						const relicChips = relicIds.length
+							? relicIds
+									.map(id => {
+										const relic = YYJL_RELICS[id];
+										return `<span class="yyjl-history-relic">${escapeHtml(relic.icon || '')}${escapeHtml(relic.name)}</span>`;
+									})
+									.join('')
+							: '<span class="yyjl-history-relic-empty">无遗物</span>';
+						const metaTags = [];
+						if (entry.isSoloRun) metaTags.push('<span class="yyjl-history-meta-tag">孤勇旅者</span>');
+						if (entry.trialMeta?.title) {
+							metaTags.push(`<span class="yyjl-history-meta-tag">${escapeHtml(entry.trialMeta.title)}</span>`);
+						}
+						if (anomalyCount > 0) {
+							metaTags.push(`<span class="yyjl-history-meta-tag">异象 ×${anomalyCount}</span>`);
+						}
+						return `
+						<div class="yyjl-history-item${isWin ? ' is-win' : ' is-loss'}" data-result="${isWin ? 'win' : 'loss'}">
+							<div class="yyjl-history-row" role="button" tabindex="0" data-idx="${idx}" aria-expanded="false">
+								<span class="yyjl-history-result">
+									<span class="yyjl-history-chevron" aria-hidden="true">▸</span>
+									<span>${isWin ? '通关' : '失败'}</span>
+								</span>
 								<span class="yyjl-history-char">${escapeHtml(charName)}</span>
 								<span class="yyjl-history-path">${escapeHtml(pathName.split('·')[0] || pathName)}</span>
 								<span class="yyjl-history-asc">A${asc}</span>
 								<span class="yyjl-history-progress">${escapeHtml(progress)}</span>
 								<span class="yyjl-history-time">${formatTime(entry.at)}</span>
-							</button>
+								<span class="yyjl-history-actions">
+									<button type="button" class="yyjl-history-build-btn" data-act="view-build" data-idx="${idx}" title="查看该场远征构筑">构筑</button>
+								</span>
+							</div>
 							<div class="yyjl-history-detail" hidden>
-								<div class="yyjl-history-detail-stats">
-									<span>战斗 <strong>${battlesWon}</strong></span>
-									<span>精英 <strong>${elitesWon}</strong></span>
-									<span>Boss <strong>${bossesWon}</strong></span>
-									<span>技能 <strong>${skillCount}</strong></span>
+								<div class="yyjl-history-detail-top">
+									<div class="yyjl-history-detail-stats">
+										<span>战斗 <strong>${battlesWon}</strong></span>
+										<span>精英 <strong>${elitesWon}</strong></span>
+										<span>Boss <strong>${bossesWon}</strong></span>
+										<span>技能 <strong>${skillCount}</strong></span>
+										${zhanfaCount !== null ? `<span>战法 <strong>${zhanfaCount}</strong></span>` : ''}
+										<span>遗物 <strong>${relicIds.length}</strong></span>
+										${metaTags.join('')}
+									</div>
+									<button type="button" class="yyjl-history-detail-build-btn" data-act="view-build" data-idx="${idx}">查看完整构筑</button>
 								</div>
 								<div class="yyjl-history-relics">${relicChips}</div>
 							</div>
 						</div>
 					`;
-				})
-				.join('')
+					})
+					.join('')
 			: '<div class="yyjl-history-empty">暂无历史战绩，开启你的第一次远征吧</div>';
 
 		const backdrop = document.createElement('div');
@@ -857,11 +891,22 @@ export function renderEntryLobbyView({
 						<span class="yyjl-bg-modal-title">历史战绩</span>
 						<span class="yyjl-bg-modal-sub">${gachaMode ? '抽卡模式' : '标准模式'} · 最近 ${history.length} 场 · 胜率 ${recentRate}%</span>
 					</div>
-					<button type="button" class="yyjl-bg-modal-close" data-act="close-history-modal" aria-label="关闭">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
-							<path d="M18 6L6 18M6 6l12 12" />
-						</svg>
-					</button>
+					<div class="yyjl-history-head-right">
+						${
+							history.length
+								? `<div class="yyjl-history-filters" role="tablist" aria-label="战绩筛选">
+									<button type="button" class="yyjl-history-filter is-active" data-filter="all" aria-selected="true">全部 <span>${history.length}</span></button>
+									<button type="button" class="yyjl-history-filter" data-filter="win" aria-selected="false">通关 <span>${recentWins}</span></button>
+									<button type="button" class="yyjl-history-filter" data-filter="loss" aria-selected="false">失败 <span>${recentLosses}</span></button>
+								</div>`
+								: ''
+						}
+						<button type="button" class="yyjl-bg-modal-close" data-act="close-history-modal" aria-label="关闭">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+								<path d="M18 6L6 18M6 6l12 12" />
+							</svg>
+						</button>
+					</div>
 				</div>
 				<div class="yyjl-history-table-head" aria-hidden="true">
 					<span>结果</span>
@@ -870,9 +915,11 @@ export function renderEntryLobbyView({
 					<span>进阶</span>
 					<span>进度</span>
 					<span class="yyjl-history-col-right">时间</span>
+					<span class="yyjl-history-col-right">构筑</span>
 				</div>
 				<div class="yyjl-history-scroll">
 					${rowsHtml}
+					<div class="yyjl-history-empty yyjl-history-filter-empty is-hidden">当前筛选条件下暂无战绩记录</div>
 				</div>
 			</div>
 		`;
@@ -881,23 +928,71 @@ export function renderEntryLobbyView({
 		backdrop.addEventListener('click', e => {
 			if (e.target === backdrop) closeHistoryModal();
 		});
-		backdrop.querySelectorAll('.yyjl-history-row').forEach(row => {
-			row.addEventListener('click', () => {
-				const detail = row.parentElement?.querySelector('.yyjl-history-detail');
-				if (!detail) return;
-				const willOpen = detail.hidden;
-				backdrop.querySelectorAll('.yyjl-history-detail:not([hidden])').forEach(el => {
-					if (el !== detail) {
-						el.hidden = true;
-						el.parentElement?.querySelector('.yyjl-history-row')?.setAttribute('aria-expanded', 'false');
-					}
-				});
-				detail.hidden = !willOpen;
-				row.setAttribute('aria-expanded', String(willOpen));
+
+		const openEntryBuild = idx => {
+			const entry = history[idx];
+			if (!entry) return;
+			YyjlSfx.play('click', lib);
+			openHistoryBuildModal(entry, lib);
+		};
+
+		backdrop.querySelectorAll('[data-act="view-build"]').forEach(btn => {
+			btn.addEventListener('click', e => {
+				e.stopPropagation();
+				const idx = Number(btn.dataset.idx);
+				if (Number.isInteger(idx)) openEntryBuild(idx);
 			});
 		});
+
+		const toggleRowDetail = row => {
+			const detail = row.parentElement?.querySelector('.yyjl-history-detail');
+			if (!detail) return;
+			const willOpen = detail.hidden;
+			backdrop.querySelectorAll('.yyjl-history-detail:not([hidden])').forEach(el => {
+				if (el !== detail) {
+					el.hidden = true;
+					el.parentElement?.querySelector('.yyjl-history-row')?.setAttribute('aria-expanded', 'false');
+				}
+			});
+			detail.hidden = !willOpen;
+			row.setAttribute('aria-expanded', String(willOpen));
+		};
+
+		backdrop.querySelectorAll('.yyjl-history-row').forEach(row => {
+			row.addEventListener('click', () => toggleRowDetail(row));
+			row.addEventListener('keydown', e => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					toggleRowDetail(row);
+				}
+			});
+		});
+
+		const filterEmptyEl = backdrop.querySelector('.yyjl-history-filter-empty');
+		backdrop.querySelectorAll('.yyjl-history-filter').forEach(filterBtn => {
+			filterBtn.addEventListener('click', () => {
+				const mode = filterBtn.dataset.filter || 'all';
+				backdrop.querySelectorAll('.yyjl-history-filter').forEach(btn => {
+					const active = btn === filterBtn;
+					btn.classList.toggle('is-active', active);
+					btn.setAttribute('aria-selected', String(active));
+				});
+				let visibleCount = 0;
+				backdrop.querySelectorAll('.yyjl-history-item').forEach(item => {
+					const match = mode === 'all' || item.dataset.result === mode;
+					item.classList.toggle('is-hidden', !match);
+					if (match) visibleCount += 1;
+				});
+				if (filterEmptyEl) {
+					filterEmptyEl.classList.toggle('is-hidden', visibleCount > 0 || !history.length);
+				}
+			});
+		});
+
 		historyModalEscHandler = e => {
-			if (e.key === 'Escape') closeHistoryModal();
+			if (e.key !== 'Escape') return;
+			if (document.querySelector('.yyjl-deck-modal-root')) return;
+			closeHistoryModal();
 		};
 		window.addEventListener('keydown', historyModalEscHandler);
 		overlay.appendChild(backdrop);

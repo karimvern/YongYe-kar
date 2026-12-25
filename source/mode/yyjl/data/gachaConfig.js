@@ -37,7 +37,7 @@ export const WEEKLY_TRIAL_REWARD_DIAMONDS = 800;
 // UP 定轨保底与克制概率提升（参考原神低基础掉率思路，避免轻易毕业）
 export const UP_PITY_THRESHOLD = 50; // 每 50 抽必出 1 名 UP 未拥有武将（指定未拥有 UP 武将时仅出该武将重置）
 export const UP_PACK_BONUS_RATE = 0.006; // UP 包每抽额外提升 0.6% 命中率
-export const UP_CHAR_BONUS_RATE = 0.001; // 指定 UP 武将每抽额外提升 0.1% 直出率
+export const UP_CHAR_BONUS_RATE = 0.003; // 指定 UP 武将每抽额外提升 0.1% 直出率
 export const UP_PITY_CHAR_CHANCE = 1; // 触发 50 抽 UP 保底时命中指定未拥有 UP 武将的概率（1 = 100% 必出）
 
 // 常规底池最低武将数量保护（不足时自动补入永夜四包，防借本体关包变相狙击）

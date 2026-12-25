@@ -37,6 +37,40 @@ import {
 
 const RENDER_CHUNK_SIZE = 60;
 
+// 选将界面浏览记忆（步骤 / 武将包 / 筛选 / 搜索 / 选中武将 / 滚动位置），普通模式与抽卡模式隔离
+const SETUP_MEMORY_KEY = 'yyjl_setup_view_memory_v1';
+const GACHA_SETUP_MEMORY_KEY = 'yyjl_gacha_setup_view_memory_v1';
+const SETUP_MEMORY_CATEGORIES = new Set(['all', 'free', 'fav', 'recent', 'uncleared', 'cleared']);
+
+function getSetupMemoryKey(gachaMode) {
+	return gachaMode ? GACHA_SETUP_MEMORY_KEY : SETUP_MEMORY_KEY;
+}
+
+function loadSetupMemory(lib, gachaMode) {
+	const key = getSetupMemoryKey(gachaMode);
+	let raw = lib?.config?.[key];
+	if (!raw || typeof raw !== 'object') {
+		try {
+			const str = localStorage.getItem(key);
+			if (str) raw = JSON.parse(str);
+		} catch {}
+	}
+	return raw && typeof raw === 'object' ? raw : null;
+}
+
+function saveSetupMemory(lib, gachaMode, data) {
+	const key = getSetupMemoryKey(gachaMode);
+	const snapshot = JSON.parse(JSON.stringify(data));
+	if (lib?.config) lib.config[key] = snapshot;
+	try {
+		game?.saveConfig?.(key, snapshot);
+	} catch {}
+	try {
+		localStorage.setItem(key, JSON.stringify(snapshot));
+	} catch {}
+	return snapshot;
+}
+
 const PATH_SVGS = {
 	blade: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter">
 		<path d="M19.5 4.5L10 14M19.5 4.5L15 5l-7.5 7.5M19.5 4.5L19 9l-7.5 7.5" />
@@ -420,16 +454,29 @@ export function renderExpeditionSetupView({
 		? 'xinxnew_changyeyue'
 		: basePool[0] || Object.keys(lib.character || {})[0] || 'caocao';
 
+	// 读取上次选将界面记忆
+	const savedMemory = loadSetupMemory(lib, gachaMode);
+	const rememberedCharId =
+		savedMemory?.selectedCharId &&
+		basePoolSet.has(savedMemory.selectedCharId) &&
+		lib.character?.[savedMemory.selectedCharId]
+			? savedMemory.selectedCharId
+			: initialCharId;
+	const rememberedCategory =
+		typeof savedMemory?.category === 'string' && SETUP_MEMORY_CATEGORIES.has(savedMemory.category)
+			? savedMemory.category
+			: 'all';
+
 	const state = {
-		step: 1,
+		step: savedMemory?.step === 2 ? 2 : 1,
 		selectedPathId: 'blade',
-		selectedCharId: initialCharId,
+		selectedCharId: rememberedCharId,
 		selectedAscension: loadSelectedAscension(lib, gachaMode, maxAsc),
-		search: '',
-		pack: 'all',
-		letter: '',
-		category: 'all', // 'all' | 'free' | 'fav' | 'recent'
-		group: '',
+		search: typeof savedMemory?.search === 'string' ? savedMemory.search : '',
+		pack: typeof savedMemory?.pack === 'string' && savedMemory.pack ? savedMemory.pack : 'all',
+		letter: typeof savedMemory?.letter === 'string' ? savedMemory.letter : '',
+		category: rememberedCategory === 'free' && !gachaMode ? 'all' : rememberedCategory, // 'all' | 'free' | 'fav' | 'recent' | 'uncleared' | 'cleared'
+		group: typeof savedMemory?.group === 'string' ? savedMemory.group : '',
 		sessionExcluded: new Set(), // 普通模式或非拥有武将的本次候选剔除
 		batchDeleteMode: false,
 		batchSelected: new Set(),
@@ -438,6 +485,8 @@ export function renderExpeditionSetupView({
 		anomMenuOpen: false,
 		selectedAnomalies: new Set(),
 	};
+	let pendingScrollRestore = Math.max(0, Math.round(Number(savedMemory?.scrollTop) || 0));
+	let step2RenderedOnce = false;
 
 	let groups = [];
 	let packs = [];
@@ -845,6 +894,44 @@ export function renderExpeditionSetupView({
 		els.toast.classList.add('is-visible');
 		toastTimer = setTimeout(() => els.toast?.classList.remove('is-visible'), duration);
 	};
+
+	// ===== 选将界面位置记忆：状态变更后防抖写入，退出时立即落盘 =====
+	let memorySaveTimer = null;
+	let lastMemorySnapshot = '';
+	const collectSetupMemory = () => ({
+		step: state.step,
+		selectedCharId: state.selectedCharId,
+		search: state.search,
+		pack: state.pack,
+		letter: state.letter,
+		category: state.category,
+		group: state.group,
+		scrollTop: step2RenderedOnce
+			? Math.max(0, Math.round(Number(els.rosterScroll?.scrollTop) || 0))
+			: Math.max(0, Math.round(Number(savedMemory?.scrollTop) || 0)),
+	});
+	const persistSetupMemoryNow = () => {
+		if (memorySaveTimer) {
+			clearTimeout(memorySaveTimer);
+			memorySaveTimer = null;
+		}
+		const snapshot = collectSetupMemory();
+		const serialized = JSON.stringify(snapshot);
+		if (serialized === lastMemorySnapshot) return;
+		lastMemorySnapshot = serialized;
+		saveSetupMemory(lib, gachaMode, snapshot);
+	};
+	const schedulePersistSetupMemory = (delay = 300) => {
+		if (memorySaveTimer) clearTimeout(memorySaveTimer);
+		memorySaveTimer = setTimeout(() => {
+			memorySaveTimer = null;
+			persistSetupMemoryNow();
+		}, delay);
+	};
+
+	if (els.searchInput && state.search) {
+		els.searchInput.value = state.search;
+	}
 
 	const audioPlayer = createSkillAudioPlayer(subtitle => {
 		if (subtitle) showToast(`“${subtitle}”`, 2800);
@@ -1309,6 +1396,23 @@ export function renderExpeditionSetupView({
 		renderedCount = end;
 	};
 
+	// 恢复上次滚动位置（若目标位置超出已渲染分片，先按需补渲染分片）
+	const restoreRosterScrollIfNeeded = () => {
+		const target = pendingScrollRestore;
+		pendingScrollRestore = 0;
+		if (!target || !currentFilteredList.length || !els.rosterScroll) return;
+		let guard = 0;
+		while (
+			renderedCount < currentFilteredList.length &&
+			els.rosterScroll.scrollHeight < target + els.rosterScroll.clientHeight &&
+			guard < 64
+		) {
+			appendNextRosterChunk(RENDER_CHUNK_SIZE);
+			guard += 1;
+		}
+		els.rosterScroll.scrollTop = target;
+	};
+
 	const renderRosterGrid = ({ preserveScroll = false } = {}) => {
 		currentFilteredList = getFilteredRoster();
 		els.rosterCount.textContent = `${currentFilteredList.length} 将`;
@@ -1549,6 +1653,7 @@ export function renderExpeditionSetupView({
 		state.selectedCharId = id;
 		syncGridSelectionHighlight();
 		renderInspectPanel();
+		schedulePersistSetupMemory();
 		if (playVoice) playRandomSkillVoice(id);
 	};
 
@@ -1568,6 +1673,7 @@ export function renderExpeditionSetupView({
 		if (els.searchInput) els.searchInput.value = '';
 		renderFilters();
 		renderRosterGrid();
+		schedulePersistSetupMemory();
 	};
 
 	const isCharBatchDeletable = id => {
@@ -1689,6 +1795,7 @@ export function renderExpeditionSetupView({
 					renderFilters();
 					renderRosterGrid();
 					renderInspectPanel();
+					schedulePersistSetupMemory();
 					showToast(`已批量删除 ${res.removed.length} 名武将`);
 				},
 			});
@@ -1709,6 +1816,7 @@ export function renderExpeditionSetupView({
 		renderFilters();
 		renderRosterGrid();
 		renderInspectPanel();
+		schedulePersistSetupMemory();
 		showToast(`已批量剔除 ${targets.length} 名武将（可点击上方「恢复剔除」还原）`);
 	};
 
@@ -1723,11 +1831,13 @@ export function renderExpeditionSetupView({
 		if (nextStep === 1) {
 			renderStep1();
 		} else {
+			step2RenderedOnce = true;
 			renderFilters();
 			renderRosterGrid();
 			renderInspectPanel();
 			renderBatchBar();
 		}
+		schedulePersistSetupMemory();
 	};
 
 	// ===== 简洁确认弹窗（严格遵循 tokens.css，零 Emoji） =====
@@ -1771,6 +1881,7 @@ export function renderExpeditionSetupView({
 	};
 
 	const cleanupAndRemove = () => {
+		persistSetupMemoryNow();
 		clearTimeout(toastTimer);
 		audioPlayer.reset();
 		document.removeEventListener('click', onDocClick);
@@ -1865,6 +1976,7 @@ export function renderExpeditionSetupView({
 		state.search = e.target.value;
 		renderFilters();
 		renderRosterGrid();
+		schedulePersistSetupMemory();
 	});
 
 	els.clearSearchBtn.addEventListener('click', () => {
@@ -1873,6 +1985,7 @@ export function renderExpeditionSetupView({
 		els.searchInput.focus();
 		renderFilters();
 		renderRosterGrid();
+		schedulePersistSetupMemory();
 	});
 
 	els.resetFilterBtn.addEventListener('click', resetAllFilters);
@@ -1884,6 +1997,7 @@ export function renderExpeditionSetupView({
 		renderFilters();
 		renderRosterGrid();
 		renderInspectPanel();
+		schedulePersistSetupMemory();
 		showToast('已恢复全部剔除武将');
 	});
 
@@ -1906,6 +2020,7 @@ export function renderExpeditionSetupView({
 			state.letter = state.letter === ch ? '' : ch;
 			renderFilters();
 			renderRosterGrid();
+			schedulePersistSetupMemory();
 			return;
 		}
 		const opt = e.target.closest('[data-pack-id]');
@@ -1914,6 +2029,7 @@ export function renderExpeditionSetupView({
 			closeAllDropdowns();
 			renderFilters();
 			renderRosterGrid();
+			schedulePersistSetupMemory();
 		}
 	});
 
@@ -1924,6 +2040,7 @@ export function renderExpeditionSetupView({
 			state.category = catBtn.dataset.cat;
 			renderFilters();
 			renderRosterGrid();
+			schedulePersistSetupMemory();
 			return;
 		}
 		const grpBtn = e.target.closest('[data-group]');
@@ -1931,11 +2048,13 @@ export function renderExpeditionSetupView({
 			state.group = state.group === grpBtn.dataset.group ? '' : grpBtn.dataset.group;
 			renderFilters();
 			renderRosterGrid();
+			schedulePersistSetupMemory();
 		}
 	});
 
 	// 武将网格滚动加载更多分片
 	els.rosterScroll.addEventListener('scroll', () => {
+		schedulePersistSetupMemory(200);
 		if (renderedCount >= currentFilteredList.length) return;
 		const { scrollTop, clientHeight, scrollHeight } = els.rosterScroll;
 		if (scrollTop + clientHeight >= scrollHeight - 240) {
@@ -2011,6 +2130,7 @@ export function renderExpeditionSetupView({
 		renderInspectPanel();
 		const activeCard = els.rosterGrid.querySelector(`.yyjl-char-slot[data-char-id="${CSS.escape(pick)}"]`);
 		activeCard?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		schedulePersistSetupMemory();
 		showToast(`随机选定 · ${getPlainCharName(lib, pick)}`);
 		playRandomSkillVoice(pick);
 	});
@@ -2101,6 +2221,7 @@ export function renderExpeditionSetupView({
 					renderFilters();
 					renderRosterGrid();
 					renderInspectPanel();
+					schedulePersistSetupMemory();
 					showToast(`已删除 · ${plainName}`);
 				},
 			});
@@ -2117,6 +2238,7 @@ export function renderExpeditionSetupView({
 		renderFilters();
 		renderRosterGrid();
 		renderInspectPanel();
+		schedulePersistSetupMemory();
 		showToast(`已从本次候选剔除 · ${plainName}（可点击上方「恢复剔除」还原）`);
 	});
 
@@ -2136,11 +2258,20 @@ export function renderExpeditionSetupView({
 		});
 	});
 
-	// 初始渲染
+	// 初始渲染（按记忆位置恢复步骤 / 筛选 / 武将 / 滚动位置）
 	renderAscDropdown();
 	renderAnomDropdown();
 	renderStepState();
-	renderStep1();
+	if (state.step === 2) {
+		step2RenderedOnce = true;
+		renderFilters();
+		renderRosterGrid();
+		restoreRosterScrollIfNeeded();
+		renderInspectPanel();
+		renderBatchBar();
+	} else {
+		renderStep1();
+	}
 
 	return overlay;
 }

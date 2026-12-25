@@ -1609,9 +1609,41 @@ body[data-yyjl-mode="1"] #window > #poptip {
 }
 
 .yyjl-popover-icon {
-	font-size: 17px;
-	line-height: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+	border-radius: var(--yyjl-radius-xs, 2px);
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	background: rgba(255, 255, 255, 0.03);
+	color: var(--yyjl-icon-accent, var(--yyjl-pop-accent, #c8b38a));
+}
+
+.yyjl-popover-svg-icon {
+	width: 14px;
+	height: 14px;
+	display: block;
+}
+
+.yyjl-popover-sub-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.yyjl-popover-sub-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	color: var(--yyjl-pop-accent, #c8b38a);
+}
+
+.yyjl-popover-sub-svg-icon {
+	width: 13px;
+	height: 13px;
+	display: block;
 }
 
 .yyjl-popover .yyjl-popover-badge {
@@ -2664,4 +2696,14 @@ body[data-yyjl-mode="1"] #window > #poptip {
 .card.yyjl-shadow-card .info,
 .card[data-card-name="yyjl_shadow"] .info {
 	color: #c4b5fd !important;
+}
+
+/* 精英 / 首领身份徽章：battleManager.js 清空身份文字后给首个子元素加 .yyjl-rank-badge，圆形与底图走内联样式，高光走这里 */
+.player > .identity > .yyjl-rank-badge::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	pointer-events: none;
+	background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 48%);
 }

@@ -393,6 +393,7 @@ export function registerYyjlGlobalSkills(lib, game, ui, get, ai, _status) {
 			mark: true,
 			marktext: '破',
 			intro: {
+				name: '破防',
 				content(storage, player) {
 					const list = player.storage.yyjlBreakDisabledSkills || [];
 					return list.length ? `本回合失效技能：${get.translation(list)}` : '无失效技能';
@@ -614,7 +615,7 @@ export function registerYyjlGlobalSkills(lib, game, ui, get, ai, _status) {
 				return true;
 			},
 			async content(event, trigger, player) {
-				if (player.isDamaged() && !hasRelic('yyjl_relic_blood_crown')) {
+				if (player.isDamaged()) {
 					await player.recover(1);
 				}
 				await player.draw(2);
@@ -850,7 +851,9 @@ export function registerYyjlGlobalSkills(lib, game, ui, get, ai, _status) {
 				const run = _status.yyjlRun;
 				if (!me || !me.isAlive()) return;
 
-				if (trigger.name === 'gameStart') {
+				// gameStart 是由 mode 的 game 事件触发的信号：content 的 trigger 参数是触发源事件（name='game'），
+				// 时机名只能通过 event.triggername 判断，不能写 trigger.name === 'gameStart'
+				if (event.triggername === 'gameStart') {
 					_status.yyjlCrimsonUsed = false;
 					_status.yyjlPlayerTurnCount = 0;
 					_status.yyjlFirstDmgUsed = false;
@@ -985,7 +988,7 @@ export function registerYyjlGlobalSkills(lib, game, ui, get, ai, _status) {
 							game.log(me, '触发附魔', '#y【结算】', '，', trigger.card, '额外结算一次');
 						} else if (enchId === 'yyjl_ench_heal') {
 							game.log(me, '触发附魔', '#g【回复】');
-							if (me.isDamaged() && !hasRelic('yyjl_relic_blood_crown')) {
+							if (me.isDamaged()) {
 								await me.recover(1);
 							}
 						} else if (enchId === 'yyjl_ench_draw') {
