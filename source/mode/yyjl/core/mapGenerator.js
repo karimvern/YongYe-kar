@@ -175,11 +175,10 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 				const parentTypes = new Set(node.parents.map(pid => nodes[pid]?.type));
 				const rollType = () => {
 					const x = rng();
-					if (x < 0.4) return 'monster';
-					if (x < 0.64) return 'event';
-					if (x < 0.64 + eliteRate) return 'elite';
-					if (x < 0.64 + eliteRate + 0.1) return 'shop';
-					return 'monster'; // 原篝火余量改给普通战，篝火由下方配额阶段保底投放
+					if (x < 0.24) return 'event';
+					if (x < 0.34) return 'shop';
+					if (x < 0.34 + eliteRate) return 'elite';
+					return 'monster'; // 剩余概率给普通战，精英率提高时不再挤压商店区间，篝火由下方配额阶段保底投放
 				};
 
 				let chosen = 'monster';
@@ -215,25 +214,9 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 		}
 	}
 
-	// 商店配额：每幕非固定层最多 2 家永夜商铺，多余的退回未知事件
-	const SHOP_QUOTA = 2;
-	const shopNodes = [];
-	for (let r = 1; r < MAP_ROWS - 1; r++) {
-		for (let c = 0; c < MAP_COLS; c++) {
-			const node = grid[r][c];
-			if (node && node.type === 'shop') shopNodes.push(node);
-		}
-	}
-	for (let i = shopNodes.length - 1; i > 0; i--) {
-		const j = randInt(0, i);
-		[shopNodes[i], shopNodes[j]] = [shopNodes[j], shopNodes[i]];
-	}
-	while (shopNodes.length > SHOP_QUOTA) {
-		shopNodes.pop().type = 'event';
-	}
-
 	// 篝火配额：每幕额外保底 2 个篝火（第 10 层整行固定篝火不计入）
 	// 可放行 = 第 3 行起至倒数第三行，排除宝箱行；洗牌挑行，每行最多 1 个，且不与相邻层篝火连成两行
+	// 注意：仅从未知事件与普通战中转换，不覆盖已生成的永夜商铺
 	const CAMPFIRE_QUOTA = 2;
 	const campfireRowPool = [];
 	for (let r = 3; r <= MAP_ROWS - 3; r++) {
@@ -246,7 +229,7 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 	let campfiresPlaced = 0;
 	for (const r of campfireRowPool) {
 		if (campfiresPlaced >= CAMPFIRE_QUOTA) break;
-		const candidates = { event: [], shop: [], monster: [] };
+		const candidates = { event: [], monster: [] };
 		for (let c = 0; c < MAP_COLS; c++) {
 			const node = grid[r][c];
 			if (!node || !(node.type in candidates)) continue;
@@ -255,17 +238,67 @@ export function generateActMap(act = 1, seed = Date.now(), ascension = 0, anomal
 			if (touchesCampfire) continue;
 			candidates[node.type].push(node);
 		}
-		// 优先占据未知事件，其次商店，最后普通战兜底
-		const pool = candidates.event.length
-			? candidates.event
-			: candidates.shop.length
-				? candidates.shop
-				: candidates.monster;
+		// 优先占据未知事件，其次普通战兜底，避免吞掉商店
+		const pool = candidates.event.length ? candidates.event : candidates.monster;
 		if (!pool.length) continue;
 		const picked = pool[randInt(0, pool.length - 1)];
 		picked.type = 'campfire';
 		picked.weatherId = null;
 		campfiresPlaced++;
+	}
+
+	// 商店配额：每幕非固定层保底 1 家、最多 2 家永夜商铺，多余的退回未知事件，不足时从非固定层补足
+	const SHOP_MIN_QUOTA = 1;
+	const SHOP_MAX_QUOTA = 2;
+	const shopNodes = [];
+	for (let r = 1; r < MAP_ROWS - 1; r++) {
+		if (r === treasureRow) continue;
+		for (let c = 0; c < MAP_COLS; c++) {
+			const node = grid[r][c];
+			if (node && node.type === 'shop') shopNodes.push(node);
+		}
+	}
+	for (let i = shopNodes.length - 1; i > 0; i--) {
+		const j = randInt(0, i);
+		[shopNodes[i], shopNodes[j]] = [shopNodes[j], shopNodes[i]];
+	}
+	while (shopNodes.length > SHOP_MAX_QUOTA) {
+		const removed = shopNodes.pop();
+		removed.type = 'event';
+		removed.weatherId = null;
+	}
+	if (shopNodes.length < SHOP_MIN_QUOTA) {
+		const shopRowPool = [];
+		for (let r = 2; r < MAP_ROWS - 1; r++) {
+			if (r !== treasureRow) shopRowPool.push(r);
+		}
+		for (let i = shopRowPool.length - 1; i > 0; i--) {
+			const j = randInt(0, i);
+			[shopRowPool[i], shopRowPool[j]] = [shopRowPool[j], shopRowPool[i]];
+		}
+		shopRowPool.push(1); // 极端情况兜底第 2 层（row = 1）
+
+		const existingShopRows = new Set(shopNodes.map(n => n.row));
+		for (const r of shopRowPool) {
+			if (shopNodes.length >= SHOP_MIN_QUOTA) break;
+			if (existingShopRows.has(r)) continue;
+			const candidates = { event: [], monster: [] };
+			for (let c = 0; c < MAP_COLS; c++) {
+				const node = grid[r][c];
+				if (!node || !(node.type in candidates)) continue;
+				const touchesShop = node.parents.some(pid => nodes[pid]?.type === 'shop')
+					|| node.children.some(cid => nodes[cid]?.type === 'shop');
+				if (touchesShop) continue;
+				candidates[node.type].push(node);
+			}
+			const pool = candidates.event.length ? candidates.event : candidates.monster;
+			if (!pool.length) continue;
+			const picked = pool[randInt(0, pool.length - 1)];
+			picked.type = 'shop';
+			picked.weatherId = null;
+			shopNodes.push(picked);
+			existingShopRows.add(r);
+		}
 	}
 
 	return {

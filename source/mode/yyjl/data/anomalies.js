@@ -18,7 +18,7 @@ export const YYJL_ANOMALIES = {
 		category: 'challenge',
 		stars: 2,
 		shortTag: '高压 · +2★',
-		desc: '每场战斗开局额外加入 1 张【影】，且你的第 3、6、9…个回合开始时再获得 1 张【影】。',
+		desc: '每场战斗开局额外加入 1 张【蚀影】，且你的第 3、6、9…个回合开始时再获得 1 张【蚀影】。',
 	},
 	anom_elite_horde: {
 		id: 'anom_elite_horde',

@@ -14,8 +14,28 @@ function normalizeId(rawId) {
 	return trimmed.startsWith('yyzf_') ? trimmed : `yyzf_${trimmed}`;
 }
 
+function normalizeImagePath(rawPath) {
+	if (!rawPath || typeof rawPath !== 'string') return '';
+	return rawPath.startsWith('ext:') ? rawPath.replace(/^ext:/, 'extension/') : rawPath;
+}
+
+function normalizeTags(rawTags) {
+	if (!rawTags) return [];
+	const arr = Array.isArray(rawTags) ? rawTags : [rawTags];
+	const seen = new Set();
+	const out = [];
+	for (const item of arr) {
+		if (typeof item !== 'string') continue;
+		const t = item.trim();
+		if (!t || seen.has(t)) continue;
+		seen.add(t);
+		out.push(t);
+	}
+	return out;
+}
+
 function resolveDefaultImage(id, card) {
-	if (card?.image) return card.image;
+	if (card?.image) return normalizeImagePath(card.image);
 	if (card?.cardimage) {
 		const raw = String(card.cardimage);
 		if (raw.startsWith('yyzf_')) {
@@ -155,9 +175,12 @@ export class YongyeZhanfaManager {
 			info,
 			card,
 			family,
+			yyjlFamily = null,
+			tags = null,
 			tier = 1,
 			upgradeTo = null,
 			filterBan = null,
+			yyjlBan = false,
 			...extra
 		} = config;
 		void _rawId;
@@ -186,6 +209,8 @@ export class YongyeZhanfaManager {
 		}
 		if (!cardObj.image) {
 			cardObj.image = resolveDefaultImage(id, cardObj);
+		} else {
+			cardObj.image = normalizeImagePath(cardObj.image);
 		}
 		// 统一使用明确 image 路径，避免依赖本体 cardimage 注册顺序
 		delete cardObj.cardimage;
@@ -213,9 +238,12 @@ export class YongyeZhanfaManager {
 			info: lib.translate[`${id}_info`],
 			image: cardObj.image,
 			family: family || id.replace(/^yyzf_/, '').replace(/\d+$/, ''),
+			yyjlFamily: typeof yyjlFamily === 'string' && yyjlFamily ? yyjlFamily : null,
+			tags: normalizeTags(tags),
 			tier: Math.max(1, Number(tier) || 1),
 			upgradeTo: normalizedUpgrade,
 			filterBan: typeof filterBan === 'function' ? filterBan : null,
+			yyjlBan: Boolean(yyjlBan),
 			pack: packId,
 			...extra,
 		};
@@ -262,6 +290,8 @@ export class YongyeZhanfaManager {
 			const nextCard = { ...(lib.card[id] || {}), ...patch.card };
 			if (!nextCard.image) {
 				nextCard.image = resolveDefaultImage(id, nextCard);
+			} else {
+				nextCard.image = normalizeImagePath(nextCard.image);
 			}
 			delete nextCard.cardimage;
 			nextCard.type = 'zhanfa';
@@ -270,13 +300,21 @@ export class YongyeZhanfaManager {
 			record.image = nextCard.image;
 		}
 		if (typeof patch.image === 'string' && patch.image) {
-			record.image = patch.image;
+			const normalizedImg = normalizeImagePath(patch.image);
+			record.image = normalizedImg;
 			if (lib.card[id]) {
-				lib.card[id].image = patch.image;
+				lib.card[id].image = normalizedImg;
 			}
 		}
 		if (typeof patch.family === 'string' && patch.family) {
 			record.family = patch.family;
+		}
+		if ('yyjlFamily' in patch) {
+			record.yyjlFamily =
+				typeof patch.yyjlFamily === 'string' && patch.yyjlFamily ? patch.yyjlFamily : null;
+		}
+		if ('tags' in patch) {
+			record.tags = normalizeTags(patch.tags);
 		}
 		if (patch.tier !== undefined) {
 			record.tier = Math.max(1, Number(patch.tier) || 1);
@@ -286,6 +324,9 @@ export class YongyeZhanfaManager {
 		}
 		if ('filterBan' in patch) {
 			record.filterBan = typeof patch.filterBan === 'function' ? patch.filterBan : null;
+		}
+		if ('yyjlBan' in patch) {
+			record.yyjlBan = Boolean(patch.yyjlBan);
 		}
 
 		// 保留其他自定义元数据字段
@@ -299,9 +340,12 @@ export class YongyeZhanfaManager {
 			'card',
 			'image',
 			'family',
+			'yyjlFamily',
+			'tags',
 			'tier',
 			'upgradeTo',
 			'filterBan',
+			'yyjlBan',
 		]);
 		for (const [k, v] of Object.entries(patch)) {
 			if (!reserved.has(k)) {
@@ -376,11 +420,30 @@ export class YongyeZhanfaManager {
 		return this.#banned.delete(id);
 	}
 
+	/**
+	 * 当前是否处于《永夜将临》模式
+	 */
+	isYyjlMode() {
+		if (typeof globalThis?.get?.mode === 'function' && globalThis.get.mode() === 'yyjl') {
+			return true;
+		}
+		return this.lib?.config?.mode === 'yyjl';
+	}
+
+	/**
+	 * 指定战法是否带有 yyjlBan: true（在《永夜将临》模式中失效）
+	 */
+	isYyjlBanned(rawId) {
+		const id = normalizeId(rawId);
+		return Boolean(this.#zhanfa[id]?.yyjlBan);
+	}
+
 	isBanned(rawId, player = null) {
 		const id = normalizeId(rawId);
 		const rec = this.#zhanfa[id];
 		if (!rec) return true;
 		if (this.#banned.has(id)) return true;
+		if (rec.yyjlBan && this.isYyjlMode()) return true;
 		if (typeof rec.filterBan === 'function' && rec.filterBan(player)) return true;
 		return false;
 	}
@@ -416,10 +479,42 @@ export class YongyeZhanfaManager {
 		return count;
 	}
 
+	#resolveFamily(rec, useYyjl = this.isYyjlMode()) {
+		if (!rec) return null;
+		if (useYyjl && rec.yyjlFamily) return rec.yyjlFamily;
+		return rec.family || null;
+	}
+
 	get(rawId) {
 		const id = normalizeId(rawId);
 		const rec = this.#zhanfa[id];
-		return rec ? { ...rec } : undefined;
+		if (!rec) return undefined;
+		const copy = { ...rec, tags: Array.isArray(rec.tags) ? [...rec.tags] : [] };
+		if (this.isYyjlMode() && rec.yyjlFamily) {
+			copy.family = rec.yyjlFamily;
+		}
+		return copy;
+	}
+
+	getTags(rawId) {
+		const id = normalizeId(rawId);
+		const rec = this.#zhanfa[id];
+		return Array.isArray(rec?.tags) ? [...rec.tags] : [];
+	}
+
+	hasTag(rawId, tagId) {
+		if (!tagId || typeof tagId !== 'string') return false;
+		const id = normalizeId(rawId);
+		const rec = this.#zhanfa[id];
+		return Array.isArray(rec?.tags) && rec.tags.includes(tagId);
+	}
+
+	getByTag(tagId, includeBan = false, player = null) {
+		if (!tagId || typeof tagId !== 'string') return [];
+		return this.getList(includeBan, player).filter(id => {
+			const rec = this.#zhanfa[id];
+			return Array.isArray(rec?.tags) && rec.tags.includes(tagId);
+		});
 	}
 
 	has(rawId) {
@@ -442,7 +537,7 @@ export class YongyeZhanfaManager {
 	getImageUrl(rawId) {
 		const rec = this.get(rawId);
 		if (!rec) return 'image/card/zhanfa.png';
-		return rec.image || resolveDefaultImage(rec.id, this.lib?.card?.[rec.id]);
+		return normalizeImagePath(rec.image) || resolveDefaultImage(rec.id, this.lib?.card?.[rec.id]);
 	}
 
 	getList(includeBan = false, player = null) {
@@ -455,19 +550,23 @@ export class YongyeZhanfaManager {
 		return this.getList(includeBan, player).filter(id => this.#zhanfa[id]?.rarity === rarity);
 	}
 
-	getFamily(rawId) {
-		return this.get(rawId)?.family || null;
+	getFamily(rawId, yyjlMode = null) {
+		const id = normalizeId(rawId);
+		const rec = this.#zhanfa[id];
+		const useYyjl = typeof yyjlMode === 'boolean' ? yyjlMode : this.isYyjlMode();
+		return this.#resolveFamily(rec, useYyjl);
 	}
 
 	/**
 	 * 获取同一系列下的全部战法 ID（按 tier 升序排列）
 	 */
 	getFamilyMembers(familyOrId, includeBan = true) {
-		const direct = this.get(familyOrId);
-		const family = direct ? direct.family : familyOrId;
+		const inYyjl = this.isYyjlMode();
+		const direct = this.#zhanfa[normalizeId(familyOrId)];
+		const family = direct ? this.#resolveFamily(direct, inYyjl) : familyOrId;
 		if (!family) return [];
 		return this.getList(includeBan)
-			.filter(id => this.#zhanfa[id]?.family === family)
+			.filter(id => this.#resolveFamily(this.#zhanfa[id], inYyjl) === family)
 			.sort((a, b) => (this.#zhanfa[a].tier || 1) - (this.#zhanfa[b].tier || 1));
 	}
 
@@ -475,7 +574,9 @@ export class YongyeZhanfaManager {
 		const rec = this.get(rawId);
 		if (!rec?.upgradeTo) return null;
 		const target = this.get(rec.upgradeTo);
-		return target ? target.id : null;
+		if (!target) return null;
+		if (target.yyjlBan && this.isYyjlMode()) return null;
+		return target.id;
 	}
 
 	canUpgrade(rawId) {
@@ -488,10 +589,13 @@ export class YongyeZhanfaManager {
 	getUpgradeChain(rawId) {
 		const start = this.get(rawId);
 		if (!start) return [];
+		const inYyjl = this.isYyjlMode();
+		if (start.yyjlBan && inYyjl) return [];
 		const chain = [start.id];
 		const visited = new Set([start.id]);
 		let cursor = start.upgradeTo;
 		while (cursor && this.#zhanfa[cursor] && !visited.has(cursor)) {
+			if (this.#zhanfa[cursor].yyjlBan && inYyjl) break;
 			visited.add(cursor);
 			chain.push(cursor);
 			cursor = this.#zhanfa[cursor].upgradeTo;
@@ -505,7 +609,7 @@ export class YongyeZhanfaManager {
 	}
 
 	/**
-	 * 按稀有度权重随机抽取永夜战法 ID 列表
+	 * 按稀有度真实概率分桶抽取永夜战法 ID 列表，桶内默认按同系列平权
 	 */
 	rollRandom({
 		count = 3,
@@ -514,9 +618,14 @@ export class YongyeZhanfaManager {
 		rarityWeights = null,
 		player = null,
 		filter = null,
+		weightFn = null,
+		useYyjlFamily = null,
+		bucketByRarity = true,
+		familyEqualWeight = true,
 	} = {}) {
 		const excludeSet = new Set((excludeIds || []).map(normalizeId));
 		const excludeFamSet = new Set(excludeFamilies || []);
+		const inYyjl = typeof useYyjlFamily === 'boolean' ? useYyjlFamily : this.isYyjlMode();
 		const weights = rarityWeights || {
 			common: 45,
 			rare: 33,
@@ -528,8 +637,12 @@ export class YongyeZhanfaManager {
 			if (excludeSet.has(id)) return false;
 			const rec = this.#zhanfa[id];
 			if (!rec) return false;
-			if (excludeFamSet.has(rec.family)) return false;
-			if (typeof filter === 'function' && !filter(rec)) return false;
+			const fam = this.#resolveFamily(rec, inYyjl);
+			if (excludeFamSet.has(fam)) return false;
+			if (typeof filter === 'function') {
+				const filterRec = inYyjl && rec.yyjlFamily ? { ...rec, family: fam } : rec;
+				if (!filter(filterRec)) return false;
+			}
 			return true;
 		});
 
@@ -537,33 +650,127 @@ export class YongyeZhanfaManager {
 		const usedIds = new Set();
 		const usedFamilies = new Set();
 
+		const getCardWeight = id => {
+			const rec = this.#zhanfa[id];
+			const r = rec?.rarity || 'common';
+			let w = bucketByRarity ? 1 : Math.max(0.01, Number(weights[r]) || 1);
+			if (typeof weightFn === 'function') {
+				const fam = this.#resolveFamily(rec, inYyjl);
+				const weightRec = inYyjl && rec?.yyjlFamily ? { ...rec, family: fam } : rec;
+				const customW = Number(weightFn(weightRec, w));
+				if (Number.isFinite(customW) && customW > 0) {
+					w = customW;
+				}
+			}
+			return w;
+		};
+
 		while (picked.length < count) {
 			const avail = pool.filter(
-				id => !usedIds.has(id) && !usedFamilies.has(this.#zhanfa[id]?.family)
+				id => !usedIds.has(id) && !usedFamilies.has(this.#resolveFamily(this.#zhanfa[id], inYyjl))
 			);
 			const fallbackAvail = avail.length ? avail : pool.filter(id => !usedIds.has(id));
 			if (!fallbackAvail.length) break;
 
-			let totalW = 0;
-			const weighted = fallbackAvail.map(id => {
-				const r = this.#zhanfa[id]?.rarity || 'common';
-				const w = Math.max(0.01, Number(weights[r]) || 1);
-				totalW += w;
-				return { id, w };
-			});
-
-			let roll = Math.random() * totalW;
-			let chosen = weighted[weighted.length - 1].id;
-			for (const entry of weighted) {
-				roll -= entry.w;
-				if (roll <= 0) {
-					chosen = entry.id;
-					break;
+			// 1. 先按真实概率抽稀有度桶（避免某品级卡数多寡带偏出货率）
+			let candidateIds = fallbackAvail;
+			if (bucketByRarity) {
+				const buckets = new Map();
+				for (const id of fallbackAvail) {
+					const r = this.#zhanfa[id]?.rarity || 'common';
+					if (!buckets.has(r)) buckets.set(r, []);
+					buckets.get(r).push(id);
+				}
+				const tierEntries = [];
+				let totalTierW = 0;
+				for (const [r, ids] of buckets.entries()) {
+					const hasExplicit = Object.prototype.hasOwnProperty.call(weights, r);
+					const rawW = Number(weights[r]);
+					const tw = hasExplicit
+						? Number.isFinite(rawW) && rawW > 0
+							? rawW
+							: 0
+						: 1;
+					if (tw > 0) {
+						tierEntries.push({ r, ids, tw });
+						totalTierW += tw;
+					}
+				}
+				if (tierEntries.length && totalTierW > 0) {
+					let tierRoll = Math.random() * totalTierW;
+					let chosenBucket = tierEntries[tierEntries.length - 1].ids;
+					for (const entry of tierEntries) {
+						tierRoll -= entry.tw;
+						if (tierRoll <= 0) {
+							chosenBucket = entry.ids;
+							break;
+						}
+					}
+					candidateIds = chosenBucket;
 				}
 			}
+
+			// 2. 在目标候选集合内抽卡（默认同系列平权：多形态/同品级多阶系列只占 1 份系列基准权重）
+			let chosen = candidateIds[candidateIds.length - 1];
+			if (familyEqualWeight) {
+				const famGroups = new Map();
+				for (const id of candidateIds) {
+					const famKey = this.#resolveFamily(this.#zhanfa[id], inYyjl) || id;
+					if (!famGroups.has(famKey)) famGroups.set(famKey, []);
+					famGroups.get(famKey).push({ id, w: getCardWeight(id) });
+				}
+				let totalFamW = 0;
+				const weightedFams = [];
+				for (const members of famGroups.values()) {
+					const sumW = members.reduce((acc, m) => acc + m.w, 0);
+					const famW = sumW / members.length;
+					totalFamW += famW;
+					weightedFams.push({ members, famW, sumW });
+				}
+				let famRoll = Math.random() * totalFamW;
+				let chosenGroup = weightedFams[weightedFams.length - 1];
+				for (const grp of weightedFams) {
+					famRoll -= grp.famW;
+					if (famRoll <= 0) {
+						chosenGroup = grp;
+						break;
+					}
+				}
+				if (chosenGroup.members.length === 1) {
+					chosen = chosenGroup.members[0].id;
+				} else {
+					let memberRoll = Math.random() * chosenGroup.sumW;
+					chosen = chosenGroup.members[chosenGroup.members.length - 1].id;
+					for (const m of chosenGroup.members) {
+						memberRoll -= m.w;
+						if (memberRoll <= 0) {
+							chosen = m.id;
+							break;
+						}
+					}
+				}
+			} else {
+				let totalW = 0;
+				const weighted = candidateIds.map(id => {
+					const w = getCardWeight(id);
+					totalW += w;
+					return { id, w };
+				});
+				let roll = Math.random() * totalW;
+				chosen = weighted[weighted.length - 1].id;
+				for (const entry of weighted) {
+					roll -= entry.w;
+					if (roll <= 0) {
+						chosen = entry.id;
+						break;
+					}
+				}
+			}
+
 			usedIds.add(chosen);
-			if (this.#zhanfa[chosen]?.family) {
-				usedFamilies.add(this.#zhanfa[chosen].family);
+			const chosenFam = this.#resolveFamily(this.#zhanfa[chosen], inYyjl);
+			if (chosenFam) {
+				usedFamilies.add(chosenFam);
 			}
 			picked.push(chosen);
 		}

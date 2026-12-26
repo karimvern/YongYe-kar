@@ -83,6 +83,7 @@ export function ensureEnchantMap(_status) {
 export function resetEnchantMap(_status) {
 	if (!_status) return;
 	_status.yyjlCardEnchants = new Map();
+	_status.yyjlMuhouLastTurnToken = null;
 }
 
 /**
@@ -96,10 +97,10 @@ export function getCardEnchants(card, _status) {
 
 /**
  * 智能筛选适用于指定卡牌的附魔集合：
- * - 【影】不可被附魔
+ * - 【蚀影】不可被附魔
  * - 增伤：仅适用于伤害牌
  * - 结算：仅适用于非装备、非延时锦囊、非纯被动响应牌（排除闪/无懈）
- * - 回复 / 摸牌：适用于任意非【影】牌
+ * - 回复 / 摸牌：适用于任意非【蚀影】牌
  */
 export function getEligibleEnchantsForCard(card, get = null) {
 	if (!card) return [];
@@ -154,9 +155,151 @@ export function enchantCard(player, card, { enchantId = null, get = null, game =
 }
 
 /**
- * 随机为玩家手牌中至多 count 张非【影】牌附魔（优先选择尚未附魔的牌）
+ * 判断指定卡牌是否仍可被施加至少一种新的附魔
  */
-export function enchantRandomHandCards(player, count = 1, ctx = {}) {
+export function canEnchantCard(card, get = null, _status = null) {
+	if (!card) return false;
+	const eligible = getEligibleEnchantsForCard(card, get);
+	if (!eligible.length) return false;
+	const map = ensureEnchantMap(_status);
+	const existing = map.get(getCardKey(card)) || [];
+	return eligible.some(id => !existing.includes(id));
+}
+
+function formatEnchantCardLabel(card, get = null) {
+	if (!card) return '';
+	const suit = typeof get?.suit === 'function' ? get.suit(card) : card.suit;
+	const num = typeof get?.number === 'function' ? get.number(card) : card.number;
+	const suitStr = suit && typeof get?.translation === 'function' ? get.translation(suit) : '';
+	const numStr =
+		num && typeof get?.strNumber === 'function'
+			? get.strNumber(num)
+			: num
+				? String(num)
+				: '';
+	const nameStr = typeof get?.translation === 'function' ? get.translation(card) : card.name || '';
+	const prefix = `${suitStr}${numStr}`;
+	return prefix ? `${prefix}【${nameStr}】` : `【${nameStr}】`;
+}
+
+function getCurrentEnchantTurnToken(game = null, _status = null) {
+	const curPhase = _status?.event?.getParent?.('phase', true);
+	if (curPhase) return curPhase;
+	const roundNum = Number(game?.roundNumber || 0);
+	if (roundNum > 0) return `round:${roundNum}`;
+	return 'gameStart';
+}
+
+/**
+ * 批量附魔完成后的联动钩子（支持永夜战法【幕后花手】：每回合首次被附魔时，可为这些牌重新选择本次附魔类型）
+ */
+export async function afterCardsEnchanted(player, results, { get = null, game = null, _status = null } = {}) {
+	if (!player || !player.isAlive() || !Array.isArray(results) || !results.length) return results;
+	const hasMuhou =
+		Boolean(player.hasYyZhanfa?.('yyzf_muhouhuashou')) || Boolean(player.hasSkill?.('yyzf_muhouhuashou'));
+	if (!hasMuhou) return results;
+
+	const turnToken = getCurrentEnchantTurnToken(game, _status);
+	if (_status && _status.yyjlMuhouLastTurnToken === turnToken) {
+		return results;
+	}
+
+	const map = ensureEnchantMap(_status);
+	const getChoicesForItem = item => {
+		if (!item?.card || !item?.enchantId) return [];
+		const currentHand = typeof player.getCards === 'function' ? player.getCards('h') : null;
+		if (currentHand && !currentHand.includes(item.card)) return [];
+		const key = getCardKey(item.card);
+		const currentList = map.get(key) || [];
+		const otherExisting = currentList.filter(id => id !== item.enchantId);
+		return getEligibleEnchantsForCard(item.card, get).filter(id => !otherExisting.includes(id));
+	};
+
+	const hasAnyAlternative = results.some(item => getChoicesForItem(item).length > 1);
+	if (!hasAnyAlternative) return results;
+
+	if (_status) {
+		_status.yyjlMuhouLastTurnToken = turnToken;
+	}
+
+	for (const item of results) {
+		if (!player.isAlive()) break;
+		const choices = getChoicesForItem(item);
+		if (choices.length <= 1) continue;
+
+		const controls = choices.map(id => YYJL_ENCHANTMENTS[id].label);
+		const choiceList = choices.map(id => {
+			const def = YYJL_ENCHANTMENTS[id];
+			const curTag = id === item.enchantId ? '（当前）' : '';
+			return `【${def.label}】${curTag}：${def.desc}`;
+		});
+		const cardLabel = formatEnchantCardLabel(item.card, get);
+
+		const res = await player
+			.chooseControl(...controls, 'cancel2')
+			.set('prompt', `幕后花手：是否为${cardLabel}重新选择本次附魔类型？`)
+			.set('choiceList', choiceList)
+			.set('displayIndex', false)
+			.set('ai', () => {
+				if (player.isDamaged() && choices.includes('yyjl_ench_heal')) {
+					return YYJL_ENCHANTMENTS.yyjl_ench_heal.label;
+				}
+				if (choices.includes('yyjl_ench_eff')) {
+					return YYJL_ENCHANTMENTS.yyjl_ench_eff.label;
+				}
+				if (choices.includes('yyjl_ench_dmg')) {
+					return YYJL_ENCHANTMENTS.yyjl_ench_dmg.label;
+				}
+				if (choices.includes('yyjl_ench_draw')) {
+					return YYJL_ENCHANTMENTS.yyjl_ench_draw.label;
+				}
+				return 'cancel2';
+			})
+			.forResult();
+
+		if (!res?.control || res.control === 'cancel2') continue;
+		const chosenId = choices.find(id => YYJL_ENCHANTMENTS[id].label === res.control);
+		if (!chosenId || chosenId === item.enchantId) continue;
+
+		const key = getCardKey(item.card);
+		const currentList = [...(map.get(key) || [])];
+		const idx = currentList.lastIndexOf(item.enchantId);
+		if (idx >= 0) {
+			currentList[idx] = chosenId;
+		} else {
+			currentList.push(chosenId);
+		}
+		map.set(key, currentList);
+
+		try {
+			player.removeGaintag?.(item.enchantId, [item.card]);
+		} catch {}
+		try {
+			player.addGaintag?.([item.card], chosenId);
+		} catch {}
+		try {
+			game?.log?.(
+				player,
+				'发动',
+				'#g【幕后花手】',
+				'，将',
+				item.card,
+				'的附魔改为',
+				`#y【${YYJL_ENCHANTMENTS[chosenId].label}】`
+			);
+		} catch {}
+
+		item.enchantId = chosenId;
+		item.def = YYJL_ENCHANTMENTS[chosenId];
+	}
+
+	return results;
+}
+
+/**
+ * 随机为玩家手牌中至多 count 张非【蚀影】牌附魔（优先选择尚未附魔的牌）
+ */
+export async function enchantRandomHandCards(player, count = 1, ctx = {}) {
 	if (!player || count <= 0) return [];
 	const { get = null, _status = null } = ctx;
 	const hand =
@@ -193,6 +336,55 @@ export function enchantRandomHandCards(player, count = 1, ctx = {}) {
 		const res = enchantCard(player, card, ctx);
 		if (res) results.push(res);
 	}
+	if (results.length) {
+		await afterCardsEnchanted(player, results, ctx);
+	}
+	return results;
+}
+
+/**
+ * 令玩家选择至多 count 张可附魔的手牌并为其附魔（用于【狼来了】等战法）
+ */
+export async function enchantSelectedHandCards(player, count = 1, ctx = {}) {
+	if (!player || !player.isAlive() || count <= 0) return [];
+	const { get = null, game = null, _status = null, promptTitle = '附魔' } = ctx;
+	const eligibleHand =
+		typeof player.getCards === 'function'
+			? player.getCards('h', c => canEnchantCard(c, get, _status))
+			: [];
+	if (!eligibleHand.length) return [];
+
+	const selectCount = Math.min(count, eligibleHand.length);
+	const eligibleSet = new Set(eligibleHand);
+	const cnCount = typeof get?.cnNumber === 'function' ? get.cnNumber(selectCount) : String(selectCount);
+
+	const result = await player
+		.chooseCard({
+			prompt: `${promptTitle}：请选择${cnCount}张手牌附魔`,
+			position: 'h',
+			selectCard: selectCount,
+			forced: true,
+			filterCard: card => eligibleSet.has(card),
+		})
+		.set('ai', card => {
+			const existingCnt = getCardEnchants(card, _status).length;
+			let score = 6 - existingCnt * 2;
+			if (isDamageCard(card, get)) score += 3;
+			if (getCardType(card, get) === 'trick') score += 2;
+			if (PURE_RESPONSE_CARD_NAMES.has(getCardName(card, get))) score -= 3;
+			return score;
+		})
+		.forResult();
+
+	const picked = Array.isArray(result?.cards) && result.cards.length ? result.cards : eligibleHand.slice(0, selectCount);
+	const results = [];
+	for (const card of picked) {
+		const res = enchantCard(player, card, { get, game, _status });
+		if (res) results.push(res);
+	}
+	if (results.length) {
+		await afterCardsEnchanted(player, results, { get, game, _status });
+	}
 	return results;
 }
 
@@ -226,6 +418,9 @@ export async function gainAndEnchantCardFromPile(player, count = 1, ctx = {}) {
 		if (currentHand && !currentHand.has(card)) continue;
 		const res = enchantCard(player, card, { get, game, _status });
 		if (res) results.push(res);
+	}
+	if (results.length) {
+		await afterCardsEnchanted(player, results, { get, game, _status });
 	}
 	return results;
 }

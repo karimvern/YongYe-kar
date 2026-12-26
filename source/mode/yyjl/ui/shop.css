@@ -886,3 +886,87 @@
 	color: var(--yyjl-text-muted);
 	opacity: 0.9;
 }
+
+/* 商铺战法羁绊进度条、标签徽章与跃迁提示 */
+.yyjl-shop-viewport .yyjl-shop-bond-strip {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-left: 8px;
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface-subtle);
+	font-size: 11px;
+	color: var(--yyjl-text-secondary);
+	cursor: help;
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-pill.is-active {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-dot {
+	width: 4px;
+	height: 4px;
+	transform: rotate(45deg);
+	background-color: var(--bond-color, var(--yyjl-accent));
+	flex-shrink: 0;
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-num {
+	font-family: var(--yyjl-font-num);
+	color: var(--bond-color, var(--yyjl-text-muted));
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-tags {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 3px;
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 6px;
+	border: 1px solid var(--bond-color, var(--yyjl-accent));
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--bond-color, var(--yyjl-accent));
+	font-size: 10.5px;
+	line-height: 1.3;
+	cursor: help;
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-delta {
+	margin-top: 5px;
+	padding: 3px 6px;
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface-subtle);
+	font-size: 10.5px;
+	line-height: 1.35;
+	color: var(--yyjl-text-secondary);
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-delta.is-unlock {
+	border-color: var(--yyjl-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-shop-viewport .yyjl-shop-bond-delta .is-unlock {
+	color: var(--bond-color, var(--yyjl-accent));
+	font-weight: 600;
+}

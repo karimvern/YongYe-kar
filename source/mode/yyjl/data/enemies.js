@@ -1,6 +1,6 @@
 /**
  * 《永夜将临》v4 三幕多首领池（3幕×4首领=12位机制Boss）、16种无名杀机制词条、24套特色遭遇模板（15普通+9精英）与战局悬赏
- * 保留无名杀原生血量尺度，通过「蓄能/破防」「【影】侵蚀」「废除装备栏」「用牌反制」「窃金/狂热/守势/连环/悬赏/随机座次」构造差异化战斗考题
+ * 保留无名杀原生血量尺度，通过「蓄能/破防」「【蚀影】侵蚀」「废除装备栏」「用牌反制」「窃金/狂热/守势/连环/悬赏/随机座次」构造差异化战斗考题
  */
 
 import { YYJL_CHARGE_SKILLS, pickWeatherId } from './curses.js';
@@ -88,6 +88,28 @@ export function pickActBossId(act = 1, seed = 1) {
 }
 
 /**
+ * A20 终幕连战第 2 场：从本幕首领池中排除第 1 场已登场首领，确定性抽取剩余首领
+ */
+export function pickRemainingActBossIds(act = 3, excludeBossIds = [], seed = 1) {
+	const actInfo = YYJL_ACTS[act] || YYJL_ACTS[3];
+	const fullPool = Array.isArray(actInfo.bossPool) && actInfo.bossPool.length ? [...actInfo.bossPool] : [actInfo.bossId];
+	const excluded = new Set(Array.isArray(excludeBossIds) ? excludeBossIds : []);
+	const remaining = fullPool.filter(id => !excluded.has(id));
+	const rng = createDetRng((Number(seed) || 1) + act * 1597334677 + 20);
+	for (let i = remaining.length - 1; i > 0; i--) {
+		const j = Math.floor(rng() * (i + 1));
+		[remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+	}
+	const targetCount = Math.min(getActBossCount(act), fullPool.length);
+	const picked = remaining.slice(0, targetCount);
+	for (const id of fullPool) {
+		if (picked.length >= targetCount) break;
+		if (!picked.includes(id)) picked.push(id);
+	}
+	return picked;
+}
+
+/**
  * 16 种纯无名杀风格的敌方机制词条（原 10 种精英/通用词条 + 6 种高辨识度战斗原型词条）
  */
 export const YYJL_ENEMY_AFFIXES = {
@@ -101,7 +123,7 @@ export const YYJL_ENEMY_AFFIXES = {
 		id: 'thorns',
 		name: '棘甲',
 		icon: '🌵',
-		desc: '受到【杀】造成的伤害后，令来源弃置 2 张非【影】牌（无牌则失去 1 点体力）。',
+		desc: '受到【杀】造成的伤害后，令来源弃置 2 张非【蚀影】牌（无牌则失去 1 点体力）。',
 	},
 	swift: {
 		id: 'swift',
@@ -119,7 +141,7 @@ export const YYJL_ENEMY_AFFIXES = {
 		id: 'shadowed',
 		name: '蚀影',
 		icon: '🌑',
-		desc: '战斗开始时及每逢偶数轮开始时，向玩家手牌置入 1 张不可弃置的【影】；此敌阵亡时自动消散 1 张【影】。',
+		desc: '战斗开始时及每逢偶数轮开始时，向玩家手牌置入 1 张不可弃置的【蚀影】；此敌阵亡时自动消散 1 张【蚀影】。',
 	},
 	sunder: {
 		id: 'sunder',
@@ -167,7 +189,7 @@ export const YYJL_ENEMY_AFFIXES = {
 		id: 'stance',
 		name: '守势',
 		icon: '⚖️',
-		desc: '奇数轮【龟守】（回合开始若护甲不足 4 点则获得 1 点护甲，受到【杀】伤害后令来源弃置 1 张非【影】手牌）；偶数轮【破锋】（回合开始清空自身护甲，本回合出【杀】次数上限 +2 且首张【杀】伤害 +1）。',
+		desc: '奇数轮【龟守】（回合开始若护甲不足 4 点则获得 1 点护甲，受到【杀】伤害后令来源弃置 1 张非【蚀影】手牌）；偶数轮【破锋】（回合开始清空自身护甲，本回合出【杀】次数上限 +2 且首张【杀】伤害 +1）。',
 	},
 	healer: {
 		id: 'healer',
@@ -187,7 +209,42 @@ export const YYJL_ENEMY_AFFIXES = {
 		icon: '⛓️',
 		desc: '战斗开始时令全场角色进入【连环】状态；其每回合使用的首张普通【杀】视为火【杀】。',
 	},
+	// ===== 第三幕终幕首领专属随机强化词条（4 选 2，不进入普通/精英随机补抽池） =====
+	act3_dmg_cap: {
+		id: 'act3_dmg_cap',
+		name: '坚壁',
+		icon: '🧱',
+		desc: '你受到大于 1 的伤害时，将伤害改为 1。',
+	},
+	act3_five_draw: {
+		id: 'act3_five_draw',
+		name: '汲牌',
+		icon: '🃏',
+		desc: '玩家单回合内每使用 5 张牌，你摸 2 张牌。',
+	},
+	act3_half_discard: {
+		id: 'act3_half_discard',
+		name: '掠手',
+		icon: '🖐️',
+		desc: '玩家出牌阶段开始时，你随机弃置其一半非【蚀影】手牌（向下取整），该回合结束时你摸等量张牌。',
+	},
+	act3_even_immune: {
+		id: 'act3_even_immune',
+		name: '晦免',
+		icon: '🌒',
+		desc: '偶数轮内，当你的体力值减少时，防止之。',
+	},
 };
+
+/**
+ * 第三幕首领专属随机强化池（每场第三幕首领战中随机 1 位首领从中随机获得 2 项）
+ */
+export const ACT3_BOSS_ELITE_BUFF_POOL = [
+	'act3_dmg_cap',
+	'act3_five_draw',
+	'act3_half_discard',
+	'act3_even_immune',
+];
 
 /**
  * 可用于随机补抽的通用精英/高压词条池（排除依赖专属多人/逃跑结构的特殊词条）
@@ -237,9 +294,9 @@ export const YYJL_BATTLE_BOUNTIES = {
 	bounty_tactician: {
 		id: 'bounty_tactician',
 		name: '破阵净影',
-		shortLabel: '破防或无影',
+		shortLabel: '破防或无蚀影',
 		color: '#34d399',
-		desc: '本战触发至少 1 次【破防】，或获胜时手牌不含【影】。',
+		desc: '本战触发至少 1 次【破防】，或获胜时手牌不含【蚀影】。',
 		rewardText: '额外 +20 金币并回复 1 点体力（满血则下战护甲 +1）',
 	},
 };
@@ -283,7 +340,7 @@ export const YYJL_BOSSES = {
 		act: 1,
 		name: '蚀影猎手·无光',
 		title: '第一幕首领',
-		shortTip: '持续塞入【影】压缩手牌上限，手牌含 ≥2 张【影】时杀伤 +1',
+		shortTip: '持续塞入【蚀影】压缩手牌上限，手牌含 ≥2 张【蚀影】时杀伤 +1',
 		fallbackCharacters: ['xinx_huangquan', 'xinx_kafuka', 'sp_jiaxu', 'jiaxu'],
 		baseHp: 6,
 		baseHujia: 1,
@@ -292,7 +349,7 @@ export const YYJL_BOSSES = {
 		chargeSkill: 'charge_shadow_burst',
 		chargeMax: 3,
 		minions: 0,
-		desc: '开局与偶数轮开始向玩家手牌塞入 1 张【影】；若玩家手牌中至少有 2 张【影】，其【杀】伤害 +1。携蓄能技【永夜侵袭】。',
+		desc: '开局与偶数轮开始向玩家手牌塞入 1 张【蚀影】；若玩家手牌中至少有 2 张【蚀影】，其【杀】伤害 +1。携蓄能技【永夜侵袭】。',
 	},
 	yyjl_boss_ironwarden: {
 		id: 'yyjl_boss_ironwarden',
@@ -324,7 +381,7 @@ export const YYJL_BOSSES = {
 		chargeSkill: 'charge_thunder_trib',
 		chargeMax: 2,
 		minions: 0,
-		desc: '偶数轮开始向玩家判定区随机置入【乐不思蜀】或【兵粮寸断】（满则塞【影】），玩家被兵/乐生效时墨鸦摸 2 牌；对其触发【破防】立即清空你的判定区！',
+		desc: '偶数轮开始向玩家判定区随机置入【乐不思蜀】或【兵粮寸断】（满则塞【蚀影】），玩家被兵/乐生效时墨鸦摸 2 牌；对其触发【破防】立即清空你的判定区！',
 	},
 
 	// ===== 第二幕 · 星穹裂隙 =====
@@ -391,7 +448,7 @@ export const YYJL_BOSSES = {
 		chargeSkill: 'charge_seal_hand',
 		chargeMax: 3,
 		minions: 0,
-		desc: '第 1 轮与每 3 轮开始，暂扣玩家随机 1 张非【影】手牌（上限 2 张）；持有被扣牌期间出【杀】+1 且【杀】伤 +1。对其【破防】或击杀立即返还全部被扣牌并摸 1 牌！',
+		desc: '第 1 轮与每 3 轮开始，暂扣玩家随机 1 张非【蚀影】手牌（上限 2 张）；持有被扣牌期间出【杀】+1 且【杀】伤 +1。对其【破防】或击杀立即返还全部被扣牌并摸 1 牌！',
 	},
 
 	// ===== 第三幕 · 永夜王座 =====
@@ -401,7 +458,9 @@ export const YYJL_BOSSES = {
 		name: '长夜月·永夜将临',
 		title: '终幕首领 · 双阶段',
 		shortTip: '双阶段+用牌反制，二阶段永夜觉醒并启动【虚渊虹吸】',
-		fallbackCharacters: ['xinxnew_changyeyue', 'xinx_changyeyue', 'shen_lvbu', 'lvbu'],
+		fallbackCharacters: ['xinx_changyeyue'],
+		avatarChar: 'xinxnew_changyeyue',
+		avatarImage: 'extension/永夜之境/image/xinxnew_changyeyue.png',
 		baseHp: 8,
 		baseHujia: 2,
 		affixes: ['fierce', 'devour'],
@@ -439,7 +498,7 @@ export const YYJL_BOSSES = {
 		act: 3,
 		name: '万寂古神·永夜核',
 		title: '终幕首领 · 双阶段',
-		shortTip: '开局废除 1 装备栏 + 塞入 2 张【影】，二阶段蓄能加速',
+		shortTip: '开局废除 1 装备栏 + 塞入 2 张【蚀影】，二阶段蓄能加速',
 		fallbackCharacters: ['xinx_liuying', 'xinx_huangquan', 'shen_simayi', 'shen_caocao'],
 		baseHp: 8,
 		baseHujia: 3,
@@ -453,7 +512,7 @@ export const YYJL_BOSSES = {
 		minionChargeMax: 3,
 		twoPhase: true,
 		phase2Hp: 6,
-		desc: '开局即随机废除玩家 1 个装备栏并置入 2 张【影】；首次濒死进入二阶段永夜核心，获 3 甲且蓄能上限永久 -1！',
+		desc: '开局即随机废除玩家 1 个装备栏并置入 2 张【蚀影】；首次濒死进入二阶段永夜核心，获 3 甲且蓄能上限永久 -1！',
 	},
 	yyjl_boss_crimsonsovereign: {
 		id: 'yyjl_boss_crimsonsovereign',
@@ -888,7 +947,7 @@ function shuffleInPlace(arr) {
 /**
  * 依据幕数、层数、节点类型与 A0~A20 进阶构建本场战斗的完整遭遇配置
  */
-export function buildEncounterConfig(runState, node, availableCharPool, lib = null) {
+export function buildEncounterConfig(runState, node, availableCharPool, lib = null, options = null) {
 	const act = runState.act || 1;
 	const floor = (node?.row ?? 0) + 1;
 	const ascension = runState.ascension || 0;
@@ -921,7 +980,9 @@ export function buildEncounterConfig(runState, node, availableCharPool, lib = nu
 		const targetCount = Math.min(getActBossCount(act), actPool.length);
 
 		let bossIds = [];
-		if (Array.isArray(node.bossIds) && node.bossIds.length) {
+		if (Array.isArray(options?.overrideBossIds) && options.overrideBossIds.length) {
+			bossIds = options.overrideBossIds.filter(id => Boolean(YYJL_BOSSES[id]));
+		} else if (Array.isArray(node.bossIds) && node.bossIds.length) {
 			bossIds = node.bossIds.filter(id => Boolean(YYJL_BOSSES[id]));
 		} else if (Array.isArray(runState?.map?.actBossIds) && runState.map.actBossIds.length) {
 			bossIds = runState.map.actBossIds.filter(id => Boolean(YYJL_BOSSES[id]));
@@ -974,6 +1035,8 @@ export function buildEncounterConfig(runState, node, availableCharPool, lib = nu
 
 			enemies.push({
 				charId: bossChar,
+				avatarChar: boss.avatarChar || null,
+				avatarImage: boss.avatarImage || null,
 				displayName: boss.name,
 				isBoss: true,
 				bossId: boss.id,
@@ -990,11 +1053,28 @@ export function buildEncounterConfig(runState, node, availableCharPool, lib = nu
 			});
 		}
 
+		// 第三幕首领战：从本场登场的其中一位首领随机抽取 2 项终幕专属强化词条（4 选 2；若已有噬牌则排除汲牌）
+		if (act >= 3 && enemies.length > 0) {
+			const buffedIdx = Math.floor(Math.random() * enemies.length);
+			const targetEnemy = enemies[buffedIdx];
+			const hasDevour = targetEnemy.affixes.includes('devour');
+			const buffPool = shuffleInPlace([...ACT3_BOSS_ELITE_BUFF_POOL]);
+			const pickedBuffs = buffPool
+				.filter(id => !targetEnemy.affixes.includes(id) && !(hasDevour && id === 'act3_five_draw'))
+				.slice(0, 2);
+			targetEnemy.affixes.push(...pickedBuffs);
+			targetEnemy.act3RandomBuffs = pickedBuffs;
+		}
+
 		const primaryBoss = bossDefs[0] || YYJL_BOSSES.yyjl_boss_frostwarden;
 		const combinedNames = bossDefs.map(b => b.name).join(' / ');
+		const waveSuffix =
+			options?.waveTotal > 1 && options?.waveIndex
+				? `（第 ${options.waveIndex}/${options.waveTotal} 战）`
+				: '';
 		const actTitle =
 			act >= 3
-				? `终幕首领 ×${bossDefs.length}`
+				? `终幕首领 ×${bossDefs.length}${waveSuffix}`
 				: act === 2
 				? `第二幕首领 ×${bossDefs.length}`
 				: primaryBoss.title;

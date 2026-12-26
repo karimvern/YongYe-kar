@@ -298,6 +298,8 @@ function showExpeditionPrepView({
 		openGlossaryModal({
 			lib,
 			ownedRelics: savedRun?.relics || [],
+			ownedZhanfas: savedRun?.zhanfas || [],
+			ownedSkills: (savedRun?.skills || []).map(s => s?.id).filter(Boolean),
 		});
 	});
 	overlay.querySelector('[data-act="back-lobby"]')?.addEventListener('click', () => {

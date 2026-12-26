@@ -3,22 +3,56 @@
  * 适配无名杀原生肉鸽体系：战技与强化、遗物、随身战备道具、核心机制、敌方词条
  */
 
-import { YYJL_CUSTOM_SKILLS, YYJL_BOONS, YYJL_START_EQUIPS, BOON_RARITY_META } from '../data/boons.js';
+import {
+	YYJL_CUSTOM_SKILLS,
+	YYJL_CLASSIC_SKILLS,
+	YYJL_BOONS,
+	YYJL_START_EQUIPS,
+	BOON_RARITY_META,
+	ZHANFA_RARITY_META,
+	getSkillDisplayInfo,
+	getZhanfaDisplayInfo,
+} from '../data/boons.js';
+import { YYJL_ZHANFA_BOND_LIST, formatBondTiersPlainText } from '../data/bonds.js';
 import { YYJL_RELICS } from '../data/relics.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { YYJL_ENEMY_AFFIXES } from '../data/enemies.js';
 import { YYJL_SHADOW_CARD, YYJL_WEATHERS, YYJL_CHARGE_SKILLS } from '../data/curses.js';
 import { getSemanticIconSpec } from './semanticIcons.js';
+import {
+	getSkillPortraitCandidates,
+	getZhanfaImageCandidates,
+	bindMediaCardFallbacks,
+} from './cardMedia.js';
 
 export const GLOSSARY_CATEGORIES = [
 	{ id: 'all', label: '全部名词', color: '#e9d5ff' },
 	{ id: 'skill', label: '永夜战技', color: '#67e8f9' },
+	{ id: 'zhanfa', label: '永夜战法', color: '#c084fc' },
+	{ id: 'bond', label: '战法羁绊', color: '#f59e0b' },
+	{ id: 'classic_skill', label: '经典技能', color: '#60a5fa' },
 	{ id: 'boon', label: '强化与契约', color: '#69f0ae' },
 	{ id: 'relic', label: '遗物图鉴', color: '#d8b4fe' },
 	{ id: 'supply', label: '战备道具', color: '#ffd166' },
 	{ id: 'mechanic', label: '核心机制', color: '#93c5fd' },
 	{ id: 'enemy', label: '敌方词条', color: '#ff8787' },
 ];
+
+const SUBFILTER_CONFIGS = {
+	zhanfa: [
+		{ id: 'all', label: '全部稀有度' },
+		{ id: 'common', label: '普通' },
+		{ id: 'rare', label: '稀有' },
+		{ id: 'epic', label: '史诗' },
+		{ id: 'legend', label: '传说' },
+	],
+	classic_skill: [
+		{ id: 'all', label: '全部稀有度' },
+		{ id: 'common', label: '普通' },
+		{ id: 'uncommon', label: '罕见' },
+		{ id: 'rare', label: '稀有' },
+	],
+};
 
 export const RELIC_RARITY_META = {
 	starter: { label: '起始遗物', color: '#67e8f9' },
@@ -67,8 +101,8 @@ export function getYyjlGlossary() {
 		name: '护甲',
 		icon: '🛡️',
 		color: '#60a5fa',
-		desc: '优先抵消等量伤害（无法抵挡体力流失）。每场战斗开始自动获得你的开局基础护甲；自第 2 回合起，你的回合开始时护甲自然衰减 1 点（遗物「星铁徽章」可免疫流失）。',
-		aliases: ['基础护甲', '临时护甲'],
+		desc: '优先抵消等量伤害（无法抵挡体力流失）。每场战斗开始自动获得等同于开局基础护甲的护甲；自第 2 回合起，你的回合开始时护甲自然衰减 1 点（遗物「星铁徽章」可免疫流失）；敌方护甲不会自然衰减。',
+		aliases: ['基础护甲'],
 	});
 	add({
 		key: 'mechanic:supply',
@@ -99,7 +133,7 @@ export function getYyjlGlossary() {
 		icon: '✨',
 		color: '#69f0ae',
 		desc: '通过「星辉符印」「星纹刻笔」「织星秘匣」等遗物为手牌赋予可见附魔标签（增伤 / 结算 / 回复 / 摸牌），使用该牌时自动触发并消耗附魔效果。',
-		extra: '增伤：伤害+1（仅附魔伤害牌）；结算：额外结算一次（排除装备/延时/被动响应牌）；回复：回复1点体力；摸牌：摸2张牌。',
+		extra: '增伤：伤害+1（仅附魔伤害牌）；结算：额外结算一次（仅附魔基本牌或普通锦囊牌）；回复：回复1点体力；摸牌：摸2张牌。',
 		aliases: ['附魔', '增伤', '结算'],
 	});
 	add({
@@ -116,12 +150,12 @@ export function getYyjlGlossary() {
 		key: 'mechanic:shadow',
 		category: 'mechanic',
 		categoryLabel: '永夜侵蚀',
-		name: '影',
+		name: '蚀影',
 		icon: '🌑',
 		color: '#c084fc',
 		desc: YYJL_SHADOW_CARD.desc,
-		extra: '击杀蚀影敌方自动消散 1 张；使用战备道具【净夜清光符】或战技【炼影为刃】可主动净化；首领遗物【噬影提灯】可将【影】转化为增伤与护甲。',
-		aliases: ['【影】', '永夜侵蚀'],
+		extra: '击杀携带【蚀影】词条的敌方自动消散 1 张；使用战备道具【净夜清光符】或战技【炼影为刃】可主动净化；首领遗物【噬影提灯】可将【蚀影】转化为增伤与护甲。',
+		aliases: ['【蚀影】', '永夜侵蚀'],
 	});
 	add({
 		key: 'mechanic:charge',
@@ -141,8 +175,8 @@ export function getYyjlGlossary() {
 		name: '破防',
 		icon: '💥',
 		color: '#67e8f9',
-		desc: '敌方蓄能层数>0时，单回合对其造成 ≥2 点伤害或将其护甲击穿至 0，立即清空其当前蓄能并令其下回合摸牌阶段摸牌数 -1；同时你摸 1 张牌，该敌人本回合受到伤害 +1 且随机 1 个非锁定技失效。',
-		extra: '战备道具【破阵雷楔】可直接对全体敌方触发破防；破防态下的深渊双子无法触发双生复活。',
+		desc: '敌方蓄能层数>0时，单回合对其造成 ≥2 点伤害或将其护甲击穿至 0，立即清空其当前蓄能并令其下回合摸牌阶段摸牌数 -1；同时你摸 1 张牌，该敌人随机 1 个非锁定技本回合失效，并陷入【破防】状态（受到伤害 +1），持续至该敌方下回合开始前。',
+		extra: '破防持续时间：持续至该敌方下回合开始前解除（其下回合摸牌 -1 仍正常结算）。战备道具【破阵雷楔】可直接对全体敌方触发破防；破防态下的深渊双子无法触发双生复活。',
 		aliases: ['破防打断'],
 	});
 	add({
@@ -180,7 +214,7 @@ export function getYyjlGlossary() {
 		name: '濒死接力',
 		icon: '🔄',
 		color: '#67e8f9',
-		desc: '主将在战斗中濒死无法自救时，若替补存活则自动临危接力：原主将力竭退场，替补携带共享构筑登场、净化手牌【影】、获得 2 点护甲并补牌至 4 张；敌方存活全员同步获 1 甲摸 1 牌以维持平衡。',
+		desc: '主将在战斗中濒死无法自救时，若替补存活则自动临危接力：原主将力竭退场，替补携带共享构筑登场、净化手牌【蚀影】、获得 2 点护甲并补牌至 4 张；敌方存活全员同步获 1 甲摸 1 牌以维持平衡。',
 		extra: '力竭成员可于篝火营地「星火复苏」复活，或于跨幕休整时自动复苏。',
 	});
 	add({
@@ -221,7 +255,7 @@ export function getYyjlGlossary() {
 		name: '战局悬赏',
 		icon: '⭐',
 		color: '#34d399',
-		desc: '约半数普通战斗开局随机附带 1 条可选副目标（3 轮速胜 / 无伤取胜 / 单回合 ≥3 伤 / 破防或无影），达成后战后自动发放额外金币、战备道具、回复或稀有度升级。',
+		desc: '约半数普通战斗开局随机附带 1 条可选副目标（3 轮速胜 / 无伤取胜 / 单回合 ≥3 伤 / 破防或无蚀影），达成后战后自动发放额外金币、战备道具、回复或稀有度升级。',
 		extra: '悬赏为纯额外奖励，未达成不会受到任何惩罚。',
 		aliases: ['悬赏'],
 	});
@@ -318,7 +352,7 @@ export function getYyjlGlossary() {
 			icon: '⚡',
 			color: ch.color || '#fbbf24',
 			desc: ch.desc,
-			extra: '破防条件（其蓄能>0时）：单回合其造成 ≥2 伤害，或将其护甲击穿归零即可清空蓄能并令其下回合摸牌 -1；破防后你摸 1 张牌，该敌人本回合受到伤害 +1 且随机 1 个非锁定技失效。',
+			extra: '破防条件（其蓄能>0时）：单回合对其造成 ≥2 伤害，或将其护甲击穿归零即可清空蓄能并令其下回合摸牌 -1；破防后你摸 1 张牌，该敌人随机 1 个非锁定技本回合失效，且破防状态（受到伤害 +1）持续至该敌方下回合开始前。',
 		});
 	}
 
@@ -626,16 +660,120 @@ function getGlossaryIconHtml(item) {
 }
 
 /**
+ * 构建图鉴弹窗专用的永夜战法条目（不注入全局自动高亮词典）
+ */
+function buildZhanfaGlossaryEntries(lib) {
+	const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
+	if (!mgr || typeof mgr.getList !== 'function') return [];
+	const ids = mgr.getList(false).filter(id => !mgr.isYyjlBanned?.(id));
+	return ids.map(id => {
+		const info = getZhanfaDisplayInfo(id, lib);
+		const rarMeta = ZHANFA_RARITY_META[info.rarity] || ZHANFA_RARITY_META.common;
+		const extra = info.upgradeTarget
+			? `可升阶 → ${info.upgradeTarget.name}（${info.upgradeTarget.rarityLabel}）：${info.upgradeTarget.desc}`
+			: '';
+		return {
+			key: `zhanfa:${info.id}`,
+			itemId: info.id,
+			category: 'zhanfa',
+			categoryLabel: `${rarMeta.label}战法`,
+			name: info.name,
+			rarity: info.rarity,
+			color: rarMeta.color,
+			desc: info.desc,
+			extra,
+			extraLabel: '升阶',
+			tags: info.tags || [],
+			tagBadges: info.tagBadges || [],
+			media: {
+				kind: 'zhanfa',
+				candidates: getZhanfaImageCandidates(info, lib),
+				alt: `永夜战法：${info.name}`,
+			},
+		};
+	});
+}
+
+/**
+ * 构建图鉴弹窗专用的战法羁绊条目
+ */
+function buildBondGlossaryEntries(lib) {
+	const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
+	return YYJL_ZHANFA_BOND_LIST.map(def => {
+		const memberIds = mgr?.getByTag ? mgr.getByTag(def.id, false) : [];
+		const familySet = new Set();
+		for (const id of memberIds) {
+			if (mgr?.isYyjlBanned?.(id)) continue;
+			const fam = mgr?.getFamily ? mgr.getFamily(id, true) : id;
+			familySet.add(fam || id);
+		}
+		const tierNums = (def.tiers || []).map(t => t.count).join('/');
+		const catLabel =
+			def.category === 'specialty' ? '精专羁绊' : def.category === 'faction' ? '阵营羁绊' : '主轴羁绊';
+		return {
+			key: `bond:${def.id}`,
+			itemId: def.id,
+			category: 'bond',
+			categoryLabel: `${catLabel} · ${tierNums}`,
+			name: `羁绊 · ${def.name}`,
+			rarity: def.category === 'faction' ? 'legend' : def.category === 'specialty' ? 'rare' : 'epic',
+			color: def.color,
+			desc: formatBondTiersPlainText(def.id, 0).replace(/\n/g, ' ｜ '),
+			extra: `${def.desc}${familySet.size ? `（当前池收录 ${familySet.size} 组战法）` : ''}`,
+			extraLabel: def.subtitle || '说明',
+		};
+	});
+}
+
+/**
+ * 构建图鉴弹窗专用的经典技能池条目（不注入全局自动高亮词典）
+ */
+function buildClassicSkillGlossaryEntries(lib) {
+	const entries = [];
+	for (const sk of YYJL_CLASSIC_SKILLS) {
+		if (lib?.skill && !lib.skill[sk.id]) continue;
+		const info = getSkillDisplayInfo(sk.id, 1, lib);
+		const rarMeta = BOON_RARITY_META[sk.rarity] || BOON_RARITY_META.uncommon;
+		entries.push({
+			key: `skill:${sk.id}`,
+			itemId: sk.id,
+			category: 'classic_skill',
+			categoryLabel: `${rarMeta.label}技能`,
+			name: info.name,
+			rarity: sk.rarity,
+			color: rarMeta.color,
+			desc: info.desc,
+			media: {
+				kind: 'portrait',
+				candidates: getSkillPortraitCandidates(sk.id, lib),
+				alt: `经典技能：${info.name}`,
+			},
+		});
+	}
+	return entries;
+}
+
+/**
  * 弹出《永夜图鉴与规则手册》浮层弹窗（极简单层重构版）
  */
 export function openGlossaryModal(opts = {}) {
 	hideYyjlPopover();
 	document.querySelectorAll('.yyjl-glossary-modal-root').forEach(el => el.remove());
 
+	const lib = opts.lib || globalThis?.lib || null;
 	const ownedRelicSet = new Set(opts.ownedRelics || []);
-	const allEntries = Array.from(getYyjlGlossary().values());
+	const ownedZhanfaSet = new Set(opts.ownedZhanfas || []);
+	const ownedSkillSet = new Set(opts.ownedSkills || []);
 
-	let activeCat = 'all';
+	const baseEntries = Array.from(getYyjlGlossary().values());
+	const zhanfaEntries = buildZhanfaGlossaryEntries(lib);
+	const bondEntries = buildBondGlossaryEntries(lib);
+	const classicSkillEntries = buildClassicSkillGlossaryEntries(lib);
+	const allEntries = [...baseEntries, ...zhanfaEntries, ...bondEntries, ...classicSkillEntries];
+
+	let activeCat = GLOSSARY_CATEGORIES.some(c => c.id === opts.initialCat) ? opts.initialCat : 'all';
+	let activeSubRarity = 'all';
+	let activeSubBond = 'all';
 	let keyword = '';
 
 	const backdrop = document.createElement('div');
@@ -647,14 +785,96 @@ export function openGlossaryModal(opts = {}) {
 	const modal = document.createElement('section');
 	modal.className = 'yyjl-modal-shell yyjl-modal-shell--glossary';
 
+	const renderSubbar = () => {
+		const subbarEl = modal.querySelector('[data-role="glossary-subbar"]');
+		if (!subbarEl) return;
+		const chips = SUBFILTER_CONFIGS[activeCat];
+		if (!chips) {
+			subbarEl.classList.add('is-hidden');
+			subbarEl.innerHTML = '';
+			return;
+		}
+		const catEntries = allEntries.filter(item => item.category === activeCat);
+		const countMap = { all: catEntries.length };
+		for (const item of catEntries) {
+			countMap[item.rarity] = (countMap[item.rarity] || 0) + 1;
+		}
+		let bondFilterHtml = '';
+		if (activeCat === 'zhanfa') {
+			const bondCounts = { all: catEntries.length };
+			for (const item of catEntries) {
+				for (const t of item.tags || []) {
+					bondCounts[t] = (bondCounts[t] || 0) + 1;
+				}
+			}
+			const bondChips = [
+				{ id: 'all', label: '全部羁绊', color: '' },
+				...YYJL_ZHANFA_BOND_LIST.map(b => ({ id: b.id, label: b.name, color: b.color })),
+			];
+			bondFilterHtml = `
+				<div class="yyjl-glossary-subchips yyjl-glossary-bondchips" role="tablist" aria-label="羁绊筛选">
+					${bondChips
+						.map(
+							chip =>
+								`<button type="button" class="yyjl-glossary-subchip${activeSubBond === chip.id ? ' is-active' : ''}" data-sub-bond="${chip.id}" role="tab" aria-selected="${activeSubBond === chip.id}"${chip.color ? ` style="--bond-color:${escapeHtml(chip.color)}"` : ''}>${escapeHtml(chip.label)} <span class="yyjl-glossary-subchip-num">${bondCounts[chip.id] || 0}</span></button>`
+						)
+						.join('')}
+				</div>
+			`;
+		}
+		subbarEl.classList.remove('is-hidden');
+		subbarEl.innerHTML = `
+			<div class="yyjl-glossary-subbar-rows">
+				<div class="yyjl-glossary-subbar-top">
+					<div class="yyjl-glossary-subchips" role="tablist" aria-label="稀有度筛选">
+						${chips
+							.map(
+								chip =>
+									`<button type="button" class="yyjl-glossary-subchip${activeSubRarity === chip.id ? ' is-active' : ''}" data-sub-rarity="${chip.id}" role="tab" aria-selected="${activeSubRarity === chip.id}">${escapeHtml(chip.label)} <span class="yyjl-glossary-subchip-num">${countMap[chip.id] || 0}</span></button>`
+							)
+							.join('')}
+					</div>
+					<span class="yyjl-glossary-subcount" data-role="glossary-count"></span>
+				</div>
+				${bondFilterHtml}
+			</div>
+		`;
+		subbarEl.querySelectorAll('[data-sub-rarity]').forEach(btn => {
+			btn.addEventListener('click', () => {
+				activeSubRarity = btn.dataset.subRarity || 'all';
+				renderSubbar();
+				renderBody();
+			});
+		});
+		subbarEl.querySelectorAll('[data-sub-bond]').forEach(btn => {
+			btn.addEventListener('click', () => {
+				activeSubBond = btn.dataset.subBond || 'all';
+				renderSubbar();
+				renderBody();
+			});
+		});
+	};
+
 	const renderBody = () => {
 		const kw = keyword.trim().toLowerCase();
 		const filtered = allEntries.filter(item => {
 			if (activeCat !== 'all' && item.category !== activeCat) return false;
+			if (SUBFILTER_CONFIGS[activeCat] && activeSubRarity !== 'all' && item.rarity !== activeSubRarity) {
+				return false;
+			}
+			if (activeCat === 'zhanfa' && activeSubBond !== 'all') {
+				if (!Array.isArray(item.tags) || !item.tags.includes(activeSubBond)) return false;
+			}
 			if (!kw) return true;
-			const hay = `${item.name} ${item.desc || ''} ${item.extra || ''} ${item.categoryLabel || ''}`.toLowerCase();
+			const tagNames = (item.tagBadges || []).map(b => b.name).join(' ');
+			const hay = `${item.name} ${item.desc || ''} ${item.extra || ''} ${item.categoryLabel || ''} ${tagNames}`.toLowerCase();
 			return hay.includes(kw);
 		});
+
+		const countEl = modal.querySelector('[data-role="glossary-count"]');
+		if (countEl) {
+			countEl.textContent = `显示 ${filtered.length} 项`;
+		}
 
 		const listEl = modal.querySelector('[data-role="glossary-list"]');
 		if (!filtered.length) {
@@ -663,26 +883,73 @@ export function openGlossaryModal(opts = {}) {
 		}
 		listEl.innerHTML = filtered
 			.map(item => {
-				const ownedTag =
-					item.category === 'relic' && ownedRelicSet.has(item.key.replace(/^relic:/, ''))
-						? `<span class="yyjl-tag yyjl-tag--accent">已持有</span>`
-						: '';
+				const isOwned =
+					(item.category === 'relic' && ownedRelicSet.has(item.key.replace(/^relic:/, ''))) ||
+					(item.category === 'zhanfa' && ownedZhanfaSet.has(item.itemId)) ||
+					((item.category === 'skill' || item.category === 'classic_skill') &&
+						ownedSkillSet.has(item.itemId || item.key.replace(/^skill:/, '')));
+				const ownedTag = isOwned ? `<span class="yyjl-tag yyjl-tag--accent">已持有</span>` : '';
 
 				let bodyHtml = '';
 				if (item.extra) {
-					const extraLabel = item.category === 'relic' ? '代价' : '说明';
+					const extraLabel = item.extraLabel || (item.category === 'relic' ? '代价' : '说明');
 					bodyHtml = `
 						<div class="yyjl-glossary-levels">
 							<div class="yyjl-glossary-level">
 								<p class="yyjl-glossary-card-desc">${escapeHtml(item.desc)}</p>
 							</div>
 							<div class="yyjl-glossary-level">
-								<span class="yyjl-level-label yyjl-level-label--refined">${extraLabel}</span>
+								<span class="yyjl-level-label yyjl-level-label--refined">${escapeHtml(extraLabel)}</span>
 								<p class="yyjl-glossary-card-desc">${escapeHtml(item.extra)}</p>
 							</div>
 						</div>`;
 				} else {
 					bodyHtml = `<p class="yyjl-glossary-card-desc">${escapeHtml(item.desc)}</p>`;
+				}
+
+				if (item.media) {
+					const candidates = Array.isArray(item.media.candidates) ? item.media.candidates : [];
+					const firstSrc = candidates[0] || '';
+					const hasImg = Boolean(firstSrc);
+					const spec = getSemanticIconSpec(item.key || '', '', {
+						rarity: item.rarity,
+						color: item.color,
+					});
+					const cardCls = ['yyjl-glossary-card', 'yyjl-glossary-card--media'];
+					if (!hasImg) cardCls.push('is-fallback');
+					if (spec.color) cardCls.push('has-icon-accent');
+					const accentStyle = spec.color
+						? ` style="--yyjl-icon-accent:${escapeHtml(spec.color)}"`
+						: '';
+					return `
+					<article class="${cardCls.join(' ')}" data-media-kind="${escapeHtml(item.media.kind || '')}" data-candidates="${escapeHtml(JSON.stringify(candidates))}"${accentStyle}>
+						<div class="yyjl-glossary-card-media">
+							${
+								hasImg
+									? `<img class="yyjl-glossary-card-media-img" src="${escapeHtml(firstSrc)}" alt="${escapeHtml(item.media.alt || item.name)}" loading="lazy" decoding="async" draggable="false" />`
+									: ''
+							}
+							<span class="yyjl-glossary-card-media-fallback" aria-hidden="true">${spec.svg}</span>
+						</div>
+						<div class="yyjl-glossary-card-main">
+							<div class="yyjl-glossary-card-head">
+								<div class="yyjl-glossary-card-title-wrap">
+									<h3 class="yyjl-glossary-card-name">${escapeHtml(item.name)}</h3>
+								</div>
+								<div class="yyjl-glossary-card-tags">
+									${(item.tagBadges || [])
+										.map(
+											b =>
+												`<span class="yyjl-tag yyjl-tag--bond" style="--bond-color:${escapeHtml(b.color)};--bond-accent:${escapeHtml(b.accent)}">${escapeHtml(b.name)}</span>`
+										)
+										.join('')}
+									${ownedTag}
+									<span class="yyjl-tag">${escapeHtml(item.categoryLabel)}</span>
+								</div>
+							</div>
+							${bodyHtml}
+						</div>
+					</article>`;
 				}
 
 				return `
@@ -701,6 +968,8 @@ export function openGlossaryModal(opts = {}) {
 				</article>`;
 			})
 			.join('');
+
+		bindMediaCardFallbacks(listEl, '.yyjl-glossary-card--media', '.yyjl-glossary-card-media-img');
 	};
 
 	modal.innerHTML = `
@@ -709,7 +978,7 @@ export function openGlossaryModal(opts = {}) {
 				<div class="yyjl-modal-title-row">
 					<h2 class="yyjl-modal-title">永夜图鉴与规则手册</h2>
 				</div>
-				<p class="yyjl-modal-subtitle">查看全部永夜战技、常驻强化、开局装备契约、遗物、战备道具与敌方词条</p>
+				<p class="yyjl-modal-subtitle">查看全部永夜战技、永夜战法、经典技能池、常驻强化、遗物、战备道具与敌方词条</p>
 			</div>
 			<button type="button" class="yyjl-modal-close">
 				<span>关闭</span>
@@ -740,6 +1009,7 @@ export function openGlossaryModal(opts = {}) {
 				</button>
 			</div>
 		</div>
+		<div class="yyjl-glossary-subbar is-hidden" data-role="glossary-subbar"></div>
 		<div class="yyjl-modal-body">
 			<div class="yyjl-glossary-grid" data-role="glossary-list"></div>
 		</div>
@@ -763,11 +1033,14 @@ export function openGlossaryModal(opts = {}) {
 	modal.querySelectorAll('[data-cat]').forEach(btn => {
 		btn.addEventListener('click', () => {
 			activeCat = btn.dataset.cat;
+			activeSubRarity = 'all';
+			activeSubBond = 'all';
 			modal.querySelectorAll('[data-cat]').forEach(b => {
 				const active = b.dataset.cat === activeCat;
 				b.classList.toggle('is-active', active);
 				b.setAttribute('aria-selected', String(active));
 			});
+			renderSubbar();
 			renderBody();
 		});
 	});
@@ -787,6 +1060,7 @@ export function openGlossaryModal(opts = {}) {
 		renderBody();
 	});
 
+	renderSubbar();
 	renderBody();
 	backdrop.appendChild(modal);
 	document.body.appendChild(backdrop);

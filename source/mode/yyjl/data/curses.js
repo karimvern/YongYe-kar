@@ -1,11 +1,11 @@
 /**
- * 《永夜将临》v3 永夜侵蚀（【影】牌与装备栏废除）、战场天象与敌方蓄能终结技数据库
+ * 《永夜将临》v3 永夜侵蚀（【蚀影】牌与装备栏废除）、战场天象与敌方蓄能终结技数据库
  * 纯无名杀原生规则扩展，不魔改默认牌堆
  */
 
 export const YYJL_SHADOW_CARD = {
 	id: 'yyjl_shadow',
-	name: '影',
+	name: '蚀影',
 	desc: '永夜侵蚀牌。不可主动使用、打出或弃置，占用你的手牌上限；此牌离开手牌后自动销毁。',
 };
 
@@ -59,7 +59,7 @@ export const YYJL_WEATHERS = {
 		shortLabel: '影潮',
 		color: '#c084fc',
 		acts: [1, 2, 3],
-		desc: '第 1 轮与第 3 轮开始时，玩家手牌中加入 1 张【影】。',
+		desc: '第 1 轮与第 3 轮开始时，玩家手牌中加入 1 张【蚀影】。',
 	},
 	weather_astral_haste: {
 		id: 'weather_astral_haste',
@@ -75,7 +75,7 @@ export const YYJL_WEATHERS = {
 		shortLabel: '焦土',
 		color: '#fbbf24',
 		acts: [2, 3],
-		desc: '回合结束时，若当前回合角色手牌数大于体力值，其须弃置 1 张非【影】手牌（无牌则失去 1 点护甲）。',
+		desc: '回合结束时，若当前回合角色手牌数大于体力值，其须弃置 1 张非【蚀影】手牌（无牌则失去 1 点护甲）。',
 	},
 	weather_lightning_sky: {
 		id: 'weather_lightning_sky',
@@ -145,7 +145,7 @@ export const YYJL_CHARGE_SKILLS = {
 		name: '永夜侵袭',
 		defaultMax: 3,
 		color: '#c084fc',
-		desc: '蓄能满时（敌方回合开始）：令玩家获得 2 张【影】，并随机弃置玩家 1 张非【影】手牌。',
+		desc: '蓄能满时（敌方回合开始）：令玩家获得 2 张【蚀影】，并随机弃置玩家 1 张非【蚀影】手牌。',
 	},
 	charge_sunder_equip: {
 		id: 'charge_sunder_equip',
@@ -173,14 +173,14 @@ export const YYJL_CHARGE_SKILLS = {
 		name: '焚天业火',
 		defaultMax: 3,
 		color: '#fb7185',
-		desc: '蓄能满时（敌方回合开始）：令全场进入【连环】状态并对玩家造成 1 点火焰伤害；若玩家无护甲，额外随机弃置 1 张非【影】手牌。',
+		desc: '蓄能满时（敌方回合开始）：令全场进入【连环】状态并对玩家造成 1 点火焰伤害；若玩家无护甲，额外随机弃置 1 张非【蚀影】手牌。',
 	},
 	charge_seal_hand: {
 		id: 'charge_seal_hand',
 		name: '永夜禁咒',
 		defaultMax: 3,
 		color: '#818cf8',
-		desc: '蓄能满时（敌方回合开始）：向玩家置入 1 张【影】并令其下回合手牌上限 -2，释放者摸 2 张牌。',
+		desc: '蓄能满时（敌方回合开始）：向玩家置入 1 张【蚀影】并令其下回合手牌上限 -2，释放者摸 2 张牌。',
 	},
 	charge_thunder_trib: {
 		id: 'charge_thunder_trib',
@@ -215,7 +215,7 @@ export function pickWeatherId(act = 1, rng = Math.random) {
 }
 
 /**
- * 统计角色当前手牌中的【影】牌列表
+ * 统计角色当前手牌中的【蚀影】牌列表
  */
 export function getShadowCardsInHand(player) {
 	if (!player || typeof player.getCards !== 'function') return [];
@@ -271,7 +271,7 @@ export async function disablePlayerEquipSlot(player, slot, source = null, { game
 }
 
 /**
- * 向目标玩家手牌置入指定张数的永夜侵蚀牌【影】
+ * 向目标玩家手牌置入指定张数的永夜侵蚀牌【蚀影】
  */
 export async function grantShadowCards(player, count = 1, { game } = {}, reasonText = null) {
 	if (!player || !player.isAlive() || count <= 0 || !game?.createCard2) return [];
@@ -286,16 +286,16 @@ export async function grantShadowCards(player, count = 1, { game } = {}, reasonT
 	}
 	if (!cards.length) return [];
 	if (reasonText) {
-		game.log(player, '因', `#p${reasonText}`, '获得了', cards.length, '张', '#p【影】');
+		game.log(player, '因', `#p${reasonText}`, '获得了', cards.length, '张', '#p【蚀影】');
 	} else {
-		game.log(player, '的手牌被侵蚀，加入了', cards.length, '张', '#p【影】');
+		game.log(player, '的手牌被侵蚀，加入了', cards.length, '张', '#p【蚀影】');
 	}
 	await player.gain(cards, 'gain2');
 	return cards;
 }
 
 /**
- * 销毁玩家手中至多 maxCount 张【影】牌（彻底移除不入弃牌堆），返回实际销毁数量
+ * 销毁玩家手中至多 maxCount 张【蚀影】牌（彻底移除不入弃牌堆），返回实际销毁数量
  */
 export async function purgeShadowCards(player, maxCount = 99, { game, ui } = {}) {
 	if (!player || !player.isAlive() || maxCount <= 0) return 0;
@@ -313,7 +313,7 @@ export async function purgeShadowCards(player, maxCount = 99, { game, ui } = {})
 		} catch {}
 	}
 	if (game) {
-		game.log(player, '净化并消散了', toRemove.length, '张', '#p【影】');
+		game.log(player, '净化并消散了', toRemove.length, '张', '#p【蚀影】');
 	}
 	return toRemove.length;
 }

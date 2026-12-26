@@ -1091,6 +1091,28 @@ Object.assign(lib.skill, {
             clearFakeCards(player, XINX_MANAGED_FAKE_TAGS);
         },
     },
+    // 固定伤害机制（跨模式通用）：
+    // 伤害事件带 yyjlFixedDamage 标记时，在 damageBegin4 最后把伤害锁定为创建时的原始数值，
+    // 不受任意增伤/减伤影响。用法：
+    // target.damage({ num: 1, nature: 'thunder', source: me, yyjlFixedDamage: true })
+    _yyjl_fixed_damage_engine: {
+        ruleSkill: true,
+        charlotte: true,
+        forced: true,
+        silent: true,
+        lastDo: true,
+        priority: -10000,
+        trigger: {
+            global: "damageBegin4",
+        },
+        filter(event) {
+            return Boolean(event.yyjlFixedDamage) && !event._yyjlFixedDamageLocked;
+        },
+        async content(event, trigger) {
+            trigger._yyjlFixedDamageLocked = true;
+            trigger.num = typeof trigger.original_num === "number" ? trigger.original_num : 1;
+        },
+    },
 });
 
 //出血状态技能的翻译（_ 开头的技能会被 finishSkill 自动注册为全局技能）

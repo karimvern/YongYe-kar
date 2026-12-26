@@ -785,3 +785,175 @@
 	letter-spacing: 0.02em;
 	text-align: left;
 }
+
+/* ==========================================================================
+   永夜战法羁绊进度条、标签徽章、跃迁预览与重随按钮
+   ========================================================================== */
+.yyjl-reward-viewport .yyjl-bond-strip {
+	margin-top: 4px;
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.yyjl-reward-viewport .yyjl-bond-strip-empty {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 9px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-surface-subtle);
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.03em;
+	cursor: help;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill-dot {
+	width: 5px;
+	height: 5px;
+	transform: rotate(45deg);
+	background-color: var(--bond-color, var(--yyjl-accent));
+	flex-shrink: 0;
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill-num {
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill.is-active {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill.is-active .yyjl-bond-pill-num {
+	color: var(--bond-color, var(--yyjl-accent));
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill.is-preview-step {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill.is-preview-unlock {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill.is-preview-unlock .yyjl-bond-pill-num,
+.yyjl-reward-viewport .yyjl-bond-pill-star {
+	color: var(--bond-color, var(--yyjl-accent));
+	font-weight: 600;
+}
+
+.yyjl-reward-viewport .yyjl-bond-pill.is-preview-loss {
+	border-color: rgba(248, 113, 113, 0.7);
+	background-color: rgba(127, 29, 29, 0.2);
+	color: #fca5a5;
+}
+
+.yyjl-reward-viewport .yyjl-bond-tags-row {
+	margin-top: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.yyjl-reward-viewport .yyjl-bond-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 7px;
+	border: 1px solid var(--bond-color, var(--yyjl-accent));
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--bond-color, var(--yyjl-accent));
+	font-size: 11px;
+	line-height: 1.3;
+	letter-spacing: 0.04em;
+	cursor: help;
+}
+
+.yyjl-reward-viewport .yyjl-bond-tag-dot {
+	width: 4px;
+	height: 4px;
+	transform: rotate(45deg);
+	background-color: var(--bond-color, var(--yyjl-accent));
+	flex-shrink: 0;
+}
+
+/* 战法卡片右上角羁绊激活 / 升级标志 */
+.yyjl-reward-viewport .yyjl-card-bond-flag {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
+	max-width: calc(50% - 48px);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 7px 3px 6px;
+	border: 1px solid var(--bond-flag-color, var(--yyjl-accent));
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-bg-elevated);
+	background-image: linear-gradient(
+		var(--bond-flag-accent, var(--yyjl-accent-subtle)),
+		var(--bond-flag-accent, var(--yyjl-accent-subtle))
+	);
+	color: var(--bond-flag-color, var(--yyjl-accent));
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	cursor: help;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-reward-viewport .yyjl-card-bond-flag-icon {
+	width: 11px;
+	height: 11px;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.yyjl-reward-viewport .yyjl-card-bond-flag-icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.yyjl-reward-viewport .yyjl-card-bond-flag-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yyjl-reward-viewport .yyjl-secondary-btn.yyjl-reroll-btn:disabled {
+	opacity: 0.48;
+	cursor: not-allowed;
+}

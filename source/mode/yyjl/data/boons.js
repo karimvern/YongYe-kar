@@ -6,6 +6,8 @@
  * 4. 常驻强化词条与开局装备契约（保留供未知事件彩蛋与旧存档兼容）
  */
 
+import { getZhanfaTags, getZhanfaTagBadges, computeZhanfaBonds } from './bonds.js';
+
 export const YYJL_CUSTOM_SKILLS = {
 	yyjl_skill_blade_chain: {
 		id: 'yyjl_skill_blade_chain',
@@ -14,7 +16,7 @@ export const YYJL_CUSTOM_SKILLS = {
 		rarity: 'starter',
 		path: 'blade',
 		isPathCore: true,
-		desc: '出牌阶段出杀次数 +1；每回合限一次，你使用【杀】造成伤害后，摸 2 张牌。',
+		desc: '出牌阶段出【杀】次数 +1',
 	},
 	yyjl_skill_arcane_flow: {
 		id: 'yyjl_skill_arcane_flow',
@@ -23,7 +25,7 @@ export const YYJL_CUSTOM_SKILLS = {
 		rarity: 'starter',
 		path: 'arcane',
 		isPathCore: true,
-		desc: '你每回合前两次使用普通锦囊牌后，额外结算一次。',
+		desc: '你每回合首次使用普通锦囊牌后，获得一张基本牌。',
 	},
 	yyjl_skill_bulwark_guard: {
 		id: 'yyjl_skill_bulwark_guard',
@@ -32,7 +34,7 @@ export const YYJL_CUSTOM_SKILLS = {
 		rarity: 'starter',
 		path: 'bulwark',
 		isPathCore: true,
-		desc: '回合结束时，若你拥有护甲则摸 2 张牌，否则获得 1 点护甲。',
+		desc: '回合结束时，若你拥有护甲则摸 1 张牌，否则获得 1 点护甲。',
 	},
 	yyjl_skill_eclipse_reap: {
 		id: 'yyjl_skill_eclipse_reap',
@@ -41,7 +43,7 @@ export const YYJL_CUSTOM_SKILLS = {
 		rarity: 'starter',
 		path: 'eclipse',
 		isPathCore: true,
-		desc: '回合结束时，你令一名随机存活敌人弃置 3 张牌（不足则改为失去 1 点体力）。',
+		desc: '回合结束时，你令一名随机存活敌人弃置 2 张牌（不足则改为失去 1 点体力）。',
 	},
 	yyjl_skill_blood_siphon: {
 		id: 'yyjl_skill_blood_siphon',
@@ -68,7 +70,7 @@ export const YYJL_CUSTOM_SKILLS = {
 		rarity: 'uncommon',
 		path: 'eclipse',
 		isPathCore: false,
-		desc: '出牌阶段限两次，你可以销毁手牌中 1 张【影】，摸 2 张牌并令本回合下张【杀】伤害 +1 且不可闪避。',
+		desc: '出牌阶段限两次，你可以销毁手牌中 1 张【蚀影】，摸 2 张牌并令本回合下张【杀】伤害 +1 且不可闪避。',
 	},
 	yyjl_skill_shadow_shield: {
 		id: 'yyjl_skill_shadow_shield',
@@ -77,7 +79,7 @@ export const YYJL_CUSTOM_SKILLS = {
 		rarity: 'common',
 		path: 'bulwark',
 		isPathCore: false,
-		desc: '回合结束时，手牌中每有 1 张【影】，获得 1 点护甲（至多 3 点）并摸 1 张牌。',
+		desc: '回合结束时，手牌中每有 1 张【蚀影】，获得 1 点护甲（至多 3 点）并摸 1 张牌。',
 	},
 	yyjl_skill_break_pursuit: {
 		id: 'yyjl_skill_break_pursuit',
@@ -214,12 +216,10 @@ export const YYJL_CLASSIC_SKILLS_BY_RARITY = {
 		{ id: 'xiansi', fallbackName: '陷嗣', fallbackDesc: '准备阶段可将一至两名角色各一张牌置于武将牌上称为“逆”。', path: 'eclipse' },
 		{ id: 'yuce', fallbackName: '御策', fallbackDesc: '受到伤害后展示一张手牌，伤害来源需弃置异类手牌否则你回复 1 点体力。', path: 'bulwark' },
 		{ id: 'qiangzhi', fallbackName: '强识', fallbackDesc: '出牌阶段展示一名其他角色手牌，本阶段使用同类别牌时摸一张牌。', path: 'arcane' },
-		{ id: 'longyin', fallbackName: '龙吟', fallbackDesc: '出牌阶段使用【杀】时弃一牌令其不计次数，红【杀】则摸一张牌。', path: 'blade' },
-		{ id: 'lihuo', fallbackName: '疠火', fallbackDesc: '普通【杀】可改火【杀】（造成伤害失 1 血），火【杀】可多指定一个目标。', path: 'blade' },
+		//{ id: 'longyin', fallbackName: '龙吟', fallbackDesc: '出牌阶段使用【杀】时弃一牌令其不计次数，红【杀】则摸一张牌。', path: 'blade' },
 		{ id: 'chunlao', fallbackName: '醇醪', fallbackDesc: '结束阶段可将【杀】置于武将牌上，濒死时移去一张视为使用【酒】。', path: 'bulwark' },
 		{ id: 'qingxi', fallbackName: '倾袭', fallbackDesc: '有武器【杀】造成伤害时，目标需弃攻击范围张牌拆你武器，否则伤害 +1。', path: 'blade' },
 		{ id: 'huomo', fallbackName: '活墨', fallbackDesc: '将一张黑色非基本牌置于牌堆顶，视为使用一张本回合未用过的基本牌。', path: 'arcane' },
-		{ id: 'yaoming', fallbackName: '邀名', fallbackDesc: '每回合限一次，造成或受到伤害后可弃置多牌者手牌或令少牌者摸牌。', path: 'eclipse' },
 		{ id: 'fumian', fallbackName: '福绵', fallbackDesc: '准备阶段选多摸牌或红牌多指目标，与上回合不同则数值 +1。', path: 'arcane' },
 		{ id: 'shouxi', fallbackName: '守玺', fallbackDesc: '成为【杀】目标后声明牌名，使用者不弃置该牌则此【杀】无效。', path: 'bulwark' },
 		{ id: 'funan', fallbackName: '复难', fallbackDesc: '其他角色响应你使用的牌时，令其获得你用的牌而你获得其响应牌。', path: 'arcane' },
@@ -345,7 +345,7 @@ export const YYJL_BOONS = {
 		maxStacks: 1,
 		desc: '出牌阶段使用【杀】的次数上限永久 +1。',
 	},
-	boon_extra_draw: {
+	/* boon_extra_draw: {
 		id: 'boon_extra_draw',
 		name: '博识之眼',
 		icon: '📖',
@@ -353,7 +353,7 @@ export const YYJL_BOONS = {
 		path: 'arcane',
 		maxStacks: 1,
 		desc: '每回合摸牌阶段额外摸 1 张牌。',
-	},
+	}, */
 	boon_hand_limit: {
 		id: 'boon_hand_limit',
 		name: '虚空行囊',
@@ -361,7 +361,7 @@ export const YYJL_BOONS = {
 		rarity: 'common',
 		path: 'bulwark',
 		maxStacks: 1,
-		desc: '手牌上限永久 +2。',
+		desc: '手牌上限 +2。',
 	},
 	boon_start_draw: {
 		id: 'boon_start_draw',
@@ -406,7 +406,7 @@ export const YYJL_BOONS = {
 		rarity: 'uncommon',
 		path: 'eclipse',
 		maxStacks: 1,
-		desc: '每回合首次销毁或净化【影】时，额外摸 1 张牌。',
+		desc: '每回合首次销毁或净化【蚀影】时，额外摸 1 张牌。',
 	},
 };
 
@@ -585,9 +585,13 @@ export function getZhanfaDisplayInfo(zhanfaId, lib = null) {
 		/<[^>]+>/g,
 		''
 	);
-	const upgradeTo = mgr?.getUpgradeTarget(zhanfaId) || null;
-	const nextRec = upgradeTo ? mgr?.get(upgradeTo) : null;
+	const rawUpgradeTo = mgr?.getUpgradeTarget(zhanfaId) || null;
+	const candidateNext = rawUpgradeTo ? mgr?.get(rawUpgradeTo) : null;
+	const nextRec = candidateNext && !candidateNext.yyjlBan ? candidateNext : null;
 	const nextRar = nextRec ? ZHANFA_RARITY_META[nextRec.rarity] || ZHANFA_RARITY_META.common : null;
+
+	const tags = getZhanfaTags(zhanfaId, lib);
+	const tagBadges = getZhanfaTagBadges(zhanfaId, lib);
 
 	return {
 		id: rec?.id || zhanfaId,
@@ -597,8 +601,11 @@ export function getZhanfaDisplayInfo(zhanfaId, lib = null) {
 		rarityLabel: rarMeta.label,
 		color: rarMeta.color,
 		image: mgr ? mgr.getImageUrl(zhanfaId) : `image/zhanfa/zf_${String(zhanfaId).replace(/^yyzf_/, '')}.png`,
-		family: rec?.family || null,
+		family: mgr?.getFamily ? mgr.getFamily(zhanfaId, true) : rec?.yyjlFamily || rec?.family || null,
+		tags,
+		tagBadges,
 		tier: rec?.tier || 1,
+		yyjlBan: Boolean(rec?.yyjlBan),
 		canUpgrade: Boolean(nextRec),
 		upgradeTo: nextRec ? nextRec.id : null,
 		upgradeTarget: nextRec
@@ -624,7 +631,10 @@ export function getRewardOfferDisplay(offer, lib = null) {
 		let subDesc = '';
 		if (offer.replacesZhanfaId) {
 			const oldInfo = getZhanfaDisplayInfo(offer.replacesZhanfaId, lib);
-			subDesc = `将升阶替换现有战法「${oldInfo.name}」`;
+			subDesc =
+				offer.replaceMode === 'swap'
+					? `将替换现有同系列战法「${oldInfo.name}」`
+					: `将升阶替换现有战法「${oldInfo.name}」`;
 		} else if (info.upgradeTarget) {
 			subDesc = `可升阶：下一阶为「${info.upgradeTarget.name}」`;
 		}
@@ -640,9 +650,12 @@ export function getRewardOfferDisplay(offer, lib = null) {
 			desc: info.desc,
 			subDesc,
 			image: info.image,
+			tags: info.tags,
+			tagBadges: info.tagBadges,
 			canUpgrade: info.canUpgrade,
 			upgradeTarget: info.upgradeTarget,
 			replacesZhanfaId: offer.replacesZhanfaId || null,
+			replaceMode: offer.replaceMode || null,
 		};
 	}
 	if (offer.kind === 'skill') {
@@ -845,23 +858,43 @@ export function rollSkillOffers(runState, lib = null, count = 3, { boostRarity =
 
 /**
  * 纯永夜战法三选一抽取器（用于普通/精英/首领战后奖励与永夜商铺）
- * - 自动排除已拥有及同系列已拥有同阶/更高阶的战法
- * - 若抽中已拥有同系列低阶战法的高阶版，自动标注 replacesZhanfaId 提示「升阶替换」
+ * - 自动排除已拥有及同系列更低阶战法；同系列同阶其他战法（如《永夜将临》中的「拂衣去」系列）允许出现，领取后替换旧项
+ * - 若抽中已拥有同系列低阶战法的高阶版，自动标注 replacesZhanfaId / replaceMode: 'upgrade'
+ * - 若抽中已拥有同系列同阶战法的其他形态，自动标注 replacesZhanfaId / replaceMode: 'swap'
  */
-export function rollZhanfaOffers(runState, lib = null, count = 3, { boostRarity = false } = {}) {
+export function rollZhanfaOffers(
+	runState,
+	lib = null,
+	count = 3,
+	{ boostRarity = false, excludeExtraIds = [] } = {}
+) {
 	const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
 	if (!mgr) return [];
 
+	const resolveFamily = (id, rec = null) =>
+		mgr.getFamily ? mgr.getFamily(id, true) : rec?.yyjlFamily || rec?.family || null;
+
 	const ownedIds = new Set(Array.isArray(runState?.zhanfas) ? runState.zhanfas : []);
+	const excludeIds = new Set([...ownedIds, ...(Array.isArray(excludeExtraIds) ? excludeExtraIds : [])]);
 	const ownedByFamily = new Map();
 	for (const id of ownedIds) {
 		const rec = mgr.get(id);
-		if (!rec?.family) continue;
-		const prev = ownedByFamily.get(rec.family);
+		const fam = resolveFamily(id, rec);
+		if (!rec || !fam) continue;
+		const prev = ownedByFamily.get(fam);
 		if (!prev || (rec.tier || 1) > (prev.tier || 1)) {
-			ownedByFamily.set(rec.family, rec);
+			ownedByFamily.set(fam, rec);
 		}
 	}
+
+	const bondSummary = computeZhanfaBonds(Array.from(ownedIds), lib);
+	const pathStarterBondMap = {
+		blade: 'blade',
+		arcane: 'arcane',
+		bulwark: 'bulwark',
+		eclipse: 'scheme',
+	};
+	const starterBondId = ownedIds.size === 0 ? pathStarterBondMap[runState?.pathId] || null : null;
 
 	const act = Math.max(1, Number(runState?.act) || 1);
 	const rarityWeights = boostRarity
@@ -880,28 +913,71 @@ export function rollZhanfaOffers(runState, lib = null, count = 3, { boostRarity 
 
 	const pickedIds = mgr.rollRandom({
 		count,
-		excludeIds: Array.from(ownedIds),
+		excludeIds: Array.from(excludeIds),
 		rarityWeights,
+		useYyjlFamily: true,
 		filter: rec => {
-			if (!rec) return false;
-			const ownedFam = ownedByFamily.get(rec.family);
-			if (ownedFam && (rec.tier || 1) <= (ownedFam.tier || 1)) {
+			if (!rec || rec.yyjlBan) return false;
+			const fam = resolveFamily(rec.id, rec);
+			const ownedFam = fam ? ownedByFamily.get(fam) : null;
+			if (ownedFam && (rec.tier || 1) < (ownedFam.tier || 1)) {
 				return false;
 			}
 			return true;
+		},
+		weightFn: (rec, baseWeight) => {
+			const tags = Array.isArray(rec?.tags) ? rec.tags : [];
+			if (!tags.length) return baseWeight;
+			// 同系列升阶不增加羁绊数，不叠加额外羁绊引力（保留原有稀有度权重）
+			const fam = resolveFamily(rec.id, rec);
+			const ownedFam = fam ? ownedByFamily.get(fam) : null;
+			if (ownedFam && (rec.tier || 1) > (ownedFam.tier || 1)) {
+				return baseWeight;
+			}
+			let bestMult = 1;
+			let secondaryHit = false;
+			for (const tagId of tags) {
+				let mult = 1;
+				const entry = bondSummary.byId[tagId];
+				if (entry) {
+					if (entry.oneAway) {
+						mult = 1.75;
+					} else if (entry.count > 0 && !entry.isMaxed) {
+						mult = 1.35;
+					} else if (starterBondId && tagId === starterBondId) {
+						mult = 1.4;
+					}
+				}
+				if (mult > bestMult) {
+					if (bestMult > 1) secondaryHit = true;
+					bestMult = mult;
+				} else if (mult > 1) {
+					secondaryHit = true;
+				}
+			}
+			// 双标签同时命中两个构筑方向时，给予温和的交叉桥梁奖励（+0.15，不爆炸）
+			const finalMult = secondaryHit ? bestMult + 0.15 : bestMult;
+			return baseWeight * finalMult;
 		},
 	});
 
 	return pickedIds.map(id => {
 		const rec = mgr.get(id);
-		const ownedFam = rec?.family ? ownedByFamily.get(rec.family) : null;
+		const fam = resolveFamily(id, rec);
+		const ownedFam = fam ? ownedByFamily.get(fam) : null;
 		const offer = {
 			kind: 'zhanfa',
 			id: rec.id,
 			rarity: rec.rarity || 'common',
 		};
-		if (ownedFam && (rec.tier || 1) > (ownedFam.tier || 1)) {
-			offer.replacesZhanfaId = ownedFam.id;
+		if (ownedFam && ownedFam.id !== rec.id) {
+			if ((rec.tier || 1) > (ownedFam.tier || 1)) {
+				offer.replacesZhanfaId = ownedFam.id;
+				offer.replaceMode = 'upgrade';
+			} else if ((rec.tier || 1) === (ownedFam.tier || 1)) {
+				offer.replacesZhanfaId = ownedFam.id;
+				offer.replaceMode = 'swap';
+			}
 		}
 		return offer;
 	});

@@ -3,7 +3,7 @@
  * 严格按 16:9 固定视口、60-30-10 永夜暗黑规范渲染真实数据；不修改任何游戏逻辑。
  */
 
-import { game } from '../../../../../../noname.js';
+import { game, ui } from '../../../../../../noname.js';
 import {
 	backgroundItem,
 	getBackgroundImageURL,
@@ -36,6 +36,7 @@ import { getDailyTrialConfig } from '../core/trialEngine.js';
 import { openTrialModal } from './trialModal.js';
 import { openCompendiumModal } from './compendiumModal.js';
 import { openHistoryBuildModal } from './topBar.js';
+import { makeHudDraggable, applySavedHudPosition } from './draggableHud.js';
 import {
 	YyjlSfx,
 	isYyjlUiSfxSelfEnabled,
@@ -380,6 +381,150 @@ export function renderEntryLobbyView({
 	`;
 
 	document.body.appendChild(overlay);
+	document.body.dataset.yyjlLobby = '1';
+
+	const closeNativeMenuIfOpen = () => {
+		try {
+			if (ui?.menuContainer && !ui.menuContainer.classList.contains('hidden')) {
+				game?.closeMenu?.();
+			}
+		} catch {}
+	};
+
+	// 大厅独立可拖拽快捷球（点击展开：重来 / 选项，仅大厅内展示，记忆拖拽位置）
+	const quickDock = document.createElement('div');
+	quickDock.className = 'yyjl-lobby-quick-dock';
+	quickDock.innerHTML = `
+		<button type="button" class="yyjl-lobby-quick-orb" data-sfx="tick" aria-expanded="false" aria-label="系统快捷菜单（可拖拽）" title="点击展开 / 按住拖拽">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+				<line x1="5" y1="7" x2="19" y2="7" />
+				<line x1="5" y1="12" x2="19" y2="12" />
+				<line x1="5" y1="17" x2="19" y2="17" />
+			</svg>
+		</button>
+		<div class="yyjl-lobby-quick-panel" role="menu" aria-label="系统快捷操作">
+			<button type="button" class="yyjl-lobby-quick-item" role="menuitem" data-quick-act="reload" data-sfx="tick">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+					<path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" />
+					<path d="M20 4v4.5h-4.5" />
+				</svg>
+				<span>重来</span>
+			</button>
+			<button type="button" class="yyjl-lobby-quick-item" role="menuitem" data-quick-act="options" data-sfx="tick">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+					<line x1="4" y1="7" x2="20" y2="7" />
+					<circle cx="9" cy="7" r="2.2" fill="#14161a" />
+					<line x1="4" y1="17" x2="20" y2="17" />
+					<circle cx="15" cy="17" r="2.2" fill="#14161a" />
+				</svg>
+				<span>选项</span>
+			</button>
+		</div>
+	`;
+	overlay.appendChild(quickDock);
+
+	const quickOrb = quickDock.querySelector('.yyjl-lobby-quick-orb');
+	const quickPanel = quickDock.querySelector('.yyjl-lobby-quick-panel');
+	let quickExpanded = false;
+
+	const layoutQuickPanel = () => {
+		if (!quickDock.isConnected || !quickPanel) return;
+		const r = quickDock.getBoundingClientRect();
+		if (!r.width) return;
+		const pw = quickPanel.offsetWidth || 108;
+		const ph = quickPanel.offsetHeight || 80;
+		const gap = 8;
+		const vw = window.innerWidth || 1280;
+		const openDown = r.top - gap - ph < 8;
+		const alignRight = r.left + pw > vw - 8;
+		quickDock.classList.toggle('is-open-down', openDown);
+		quickDock.classList.toggle('is-align-right', alignRight);
+	};
+
+	const setQuickExpanded = next => {
+		const val = Boolean(next);
+		if (quickExpanded === val) return;
+		quickExpanded = val;
+		quickDock.classList.toggle('is-expanded', val);
+		quickOrb?.setAttribute('aria-expanded', val ? 'true' : 'false');
+		if (val) layoutQuickPanel();
+	};
+
+	const getDefaultQuickPos = el => {
+		const vh = window.innerHeight || 720;
+		const rect = el?.getBoundingClientRect?.();
+		const h = rect?.height || 42;
+		return {
+			left: 24,
+			top: Math.max(12, vh - h - 24),
+		};
+	};
+
+	const syncQuickDockViewport = () => {
+		if (!quickDock.isConnected || !quickDock.classList.contains('yyjl-hud-floating')) return;
+		const r = quickDock.getBoundingClientRect();
+		if (!r.width) return;
+		const vw = window.innerWidth || 1280;
+		const vh = window.innerHeight || 720;
+		const left = Math.min(Math.max(4, vw - r.width - 4), Math.max(4, r.left));
+		const top = Math.min(Math.max(4, vh - r.height - 4), Math.max(4, r.top));
+		quickDock.style.left = `${left}px`;
+		quickDock.style.top = `${top}px`;
+		quickDock.style.right = 'auto';
+		quickDock.style.bottom = 'auto';
+		layoutQuickPanel();
+	};
+
+	makeHudDraggable(quickDock, 'hud_lobby_quick_menu', {
+		lib,
+		game,
+		onPositionChange: () => layoutQuickPanel(),
+	});
+
+	requestAnimationFrame(() => {
+		if (!quickDock.isConnected) return;
+		applySavedHudPosition(quickDock, 'hud_lobby_quick_menu', lib, true, getDefaultQuickPos);
+		layoutQuickPanel();
+	});
+
+	quickOrb?.addEventListener('click', e => {
+		e.stopPropagation();
+		setQuickExpanded(!quickExpanded);
+	});
+
+	quickDock.querySelector('[data-quick-act="reload"]')?.addEventListener('click', e => {
+		e.stopPropagation();
+		setQuickExpanded(false);
+		game?.reload?.();
+	});
+
+	quickDock.querySelector('[data-quick-act="options"]')?.addEventListener('click', e => {
+		e.stopPropagation();
+		setQuickExpanded(false);
+		try {
+			if (ui?.menuContainer && !ui.menuContainer.classList.contains('hidden')) {
+				game?.closeMenu?.();
+				return;
+			}
+			game?.closePopped?.();
+			game?.pause2?.();
+			ui?.click?.configMenu?.();
+			ui?.system1?.classList?.remove('shown');
+			ui?.system2?.classList?.remove('shown');
+		} catch {}
+	});
+
+	const onDocPointerDownCloseQuick = e => {
+		if (!quickExpanded) return;
+		if (quickDock.contains(e.target)) return;
+		setQuickExpanded(false);
+	};
+	const onDocKeyDownCloseQuick = e => {
+		if (e.key === 'Escape' && quickExpanded) setQuickExpanded(false);
+	};
+	document.addEventListener('pointerdown', onDocPointerDownCloseQuick, true);
+	document.addEventListener('keydown', onDocKeyDownCloseQuick);
+	window.addEventListener('resize', syncQuickDockViewport);
 
 	// 背景原画按原比例完整贴合视口并羽化边缘（窗口尺寸变动时自动同步，移除时自动解绑）
 	const bgStage = overlay.querySelector('[data-role="bg-stage"]');
@@ -1097,14 +1242,20 @@ export function renderEntryLobbyView({
 	}
 
 	const cleanupListeners = () => {
+		setQuickExpanded(false);
 		closeSettingsModal();
 		closeHistoryModal();
+		closeNativeMenuIfOpen();
+		delete document.body.dataset.yyjlLobby;
 		hideAscTooltip(true);
 		clearTimeout(bgToastTimer);
 		clearTimeout(bgSwapTimer);
 		bgSwitchSeq++;
 		window.removeEventListener('resize', syncContainFit);
 		window.removeEventListener('resize', onResizeSyncAscTip);
+		window.removeEventListener('resize', syncQuickDockViewport);
+		document.removeEventListener('pointerdown', onDocPointerDownCloseQuick, true);
+		document.removeEventListener('keydown', onDocKeyDownCloseQuick);
 		document.removeEventListener('click', onDocClickCloseAscTip);
 		document.removeEventListener('keydown', onDocEscCloseAscTip);
 		hideYyjlPopover();

@@ -274,7 +274,7 @@ export function renderCampfireView(runState, lib, onDone) {
 		const targetDesc =
 			cursedEquipCount > 0
 				? `免费修复被废除的「${getEquipSlotLabel(runState.cursedEquipSlots[0])}」`
-				: '免费驱散 1 层开局持久【影】侵蚀';
+				: '免费驱散 1 层事件施加的开局持久【蚀影】侵蚀（仅作用于事件诅咒，遗物/进阶/异象/敌方词条来源不受影响）';
 		options.push({
 			id: 'cleanse',
 			name: '净化永夜侵蚀',
@@ -283,7 +283,7 @@ export function renderCampfireView(runState, lib, onDone) {
 			recommended: false,
 			disabled: false,
 			effectHtml: `借星火驱散身上的永夜诅咒：${escapeHtml(targetDesc)}`,
-			metaLeft: `当前侵蚀：废除装备栏 ${cursedEquipCount} · 持久影 ${runShadowCount}`,
+			metaLeft: `当前侵蚀：废除装备栏 ${cursedEquipCount} · 持久蚀影 ${runShadowCount}`,
 			metaRight: '免费净化',
 		});
 	}
@@ -614,11 +614,11 @@ export function renderCampfireView(runState, lib, onDone) {
 					showSettlement({
 						optionName: '净化永夜侵蚀',
 						resultTag: 'CLEANSED',
-						narrativeHtml: '温暖火光驱散了萦绕指尖的暗影，你成功清除了 1 层持久的开局【影】侵蚀。',
+						narrativeHtml: '温暖火光驱散了萦绕指尖的暗影，你成功清除了 1 层事件施加的持久开局【蚀影】侵蚀（遗物/进阶/异象/敌方词条来源不受影响）。',
 						outcomes: [
 							{
 								icon: 'refine',
-								label: '开局持久【影】',
+								label: '开局持久【蚀影】',
 								value: `-1（剩余 ${runState.startShadowCount}）`,
 								tone: 'gain',
 							},

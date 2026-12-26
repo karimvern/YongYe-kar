@@ -1618,3 +1618,157 @@
 .yyjl-lobby-viewport .yyjl-asc-tip-row.is-unlocked .yyjl-asc-tip-desc {
 	color: var(--yyjl-text-primary);
 }
+
+/* ===== 大厅独立可拖拽快捷球（点击展开：重来 / 选项） ===== */
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock {
+	position: fixed;
+	left: 24px;
+	top: calc(100% - 66px);
+	width: 42px;
+	height: 42px;
+	z-index: 20;
+	user-select: none;
+	touch-action: none;
+	transition: none;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.yyjl-dragging {
+	box-shadow: none !important;
+	outline: none;
+	z-index: 25 !important;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-orb {
+	position: relative;
+	width: 42px;
+	height: 42px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background-color: rgba(20, 22, 26, 0.84);
+	border: var(--yyjl-border-default);
+	backdrop-filter: blur(8px);
+	color: var(--yyjl-text-secondary);
+	cursor: grab;
+	transition:
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-orb:hover {
+	border: var(--yyjl-border-accent);
+	background-color: rgba(28, 31, 38, 0.92);
+	color: var(--yyjl-accent-hover);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-orb:active,
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.yyjl-dragging .yyjl-lobby-quick-orb {
+	cursor: grabbing;
+	border: var(--yyjl-border-accent);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.is-expanded .yyjl-lobby-quick-orb {
+	border: var(--yyjl-border-accent);
+	background-color: rgba(28, 31, 38, 0.96);
+	color: var(--yyjl-accent);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-orb svg {
+	display: block;
+	width: 17px;
+	height: 17px;
+	flex-shrink: 0;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-panel {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 8px);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 108px;
+	padding: 6px;
+	border-radius: var(--yyjl-radius-sm);
+	background-color: rgba(20, 22, 26, 0.94);
+	border: var(--yyjl-border-default);
+	backdrop-filter: blur(10px);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transform: translateY(6px) scale(0.95);
+	transform-origin: 0 100%;
+	transition:
+		opacity var(--yyjl-dur-fast) var(--yyjl-ease),
+		transform var(--yyjl-dur-base) var(--yyjl-ease),
+		visibility 0s linear var(--yyjl-dur-base);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.is-expanded .yyjl-lobby-quick-panel {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: none;
+	transition-delay: 0s;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.is-open-down .yyjl-lobby-quick-panel {
+	top: calc(100% + 8px);
+	bottom: auto;
+	transform-origin: 0 0;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.is-align-right .yyjl-lobby-quick-panel {
+	left: auto;
+	right: 0;
+	transform-origin: 100% 100%;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-dock.is-align-right.is-open-down .yyjl-lobby-quick-panel {
+	transform-origin: 100% 0;
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-item {
+	height: 32px;
+	padding: 0 10px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	border-radius: var(--yyjl-radius-xs);
+	border: 1px solid transparent;
+	background-color: transparent;
+	color: var(--yyjl-text-primary);
+	font-size: var(--yyjl-fs-xs);
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	transition:
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-item svg {
+	display: block;
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	color: var(--yyjl-text-secondary);
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-item:hover {
+	background-color: var(--yyjl-accent-subtle);
+	border-color: rgba(200, 179, 138, 0.36);
+	color: var(--yyjl-accent-hover);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-item:hover svg {
+	color: var(--yyjl-accent);
+}
+
+.yyjl-lobby-viewport .yyjl-lobby-quick-item:active {
+	background-color: var(--yyjl-surface-active);
+}

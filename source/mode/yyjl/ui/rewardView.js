@@ -14,8 +14,16 @@ import {
 	YYJL_START_EQUIPS,
 	YYJL_EQUIP_CARD_IMG_FOCUS,
 	getSkillDisplayInfo,
+	getZhanfaDisplayInfo,
 	getRewardOfferDisplay,
+	rollZhanfaOffers,
 } from '../data/boons.js';
+import {
+	computeZhanfaBonds,
+	previewZhanfaBondDelta,
+	getYyjlBondDef,
+	buildBondTiersTooltip,
+} from '../data/bonds.js';
 import {
 	applyOfferToRun,
 	replaceSkillInRun,
@@ -73,6 +81,11 @@ const DROP_ICONS = {
 const ARROW_RIGHT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">
 	<path d="M5 12h14M13 6l6 6-6 6" />
 </svg>`;
+
+const BOND_FLAG_ICONS = {
+	activate: `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2L9.7 6.3L14.8 8L9.7 9.7L8 14.8L6.3 9.7L1.2 8L6.3 6.3Z" /></svg>`,
+	upgrade: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3.5 11.5L8 7L12.5 11.5" /><path d="M3.5 6.8L8 2.3L12.5 6.8" /></svg>`,
+};
 
 // =====================================================================
 // 2. 经典技能 → 来源武将优先映射（优先选用沉稳画质的界限突破立绘，含双级回退）
@@ -220,6 +233,10 @@ export function resolveOfferCardMeta(offer, lib, runState = null) {
 	let occupiesSkillSlot = false;
 	let replaceEquip = null; // 装备契约：同槽位将被替换的现有契约
 	let replacesZhanfa = false;
+	let replacesZhanfaMode = null;
+	let zhanfaNoteOverride = null;
+	let bondBadges = [];
+	let bondDelta = null;
 
 	if (offer.kind === 'zhanfa') {
 		iconType = 'zhanfa';
@@ -230,7 +247,46 @@ export function resolveOfferCardMeta(offer, lib, runState = null) {
 		imgKind = 'zhanfa';
 		sourceAlt = `永夜战法：${disp.name}`;
 		categoryLabel = `永夜战法 · ${disp.rarityLabel}`;
-		replacesZhanfa = Boolean(offer.replacesZhanfaId);
+		bondBadges = Array.isArray(disp.tagBadges) ? disp.tagBadges : [];
+		bondDelta = previewZhanfaBondDelta(runState?.zhanfas || [], offer.id, lib);
+
+		const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
+		let replaceId = null;
+		let replaceMode = offer.replaceMode || null;
+		if (Array.isArray(runState?.zhanfas) && mgr) {
+			const incomingRec = mgr.get(offer.id);
+			const incomingFam = mgr.getFamily
+				? mgr.getFamily(offer.id, true)
+				: incomingRec?.yyjlFamily || incomingRec?.family || null;
+			if (incomingRec && incomingFam) {
+				const ownedSameFam = runState.zhanfas
+					.map(id => mgr.get(id))
+					.find(rec => {
+						if (!rec || rec.id === incomingRec.id) return false;
+						const fam = mgr.getFamily ? mgr.getFamily(rec.id, true) : rec.yyjlFamily || rec.family;
+						return fam === incomingFam;
+					});
+				if (ownedSameFam) {
+					replaceId = ownedSameFam.id;
+					replaceMode = (incomingRec.tier || 1) > (ownedSameFam.tier || 1) ? 'upgrade' : 'swap';
+				}
+			}
+		} else if (offer.replacesZhanfaId) {
+			replaceId = offer.replacesZhanfaId;
+			replaceMode = offer.replaceMode || 'upgrade';
+		}
+
+		replacesZhanfa = Boolean(replaceId);
+		replacesZhanfaMode = replaceId ? replaceMode || 'upgrade' : null;
+		if (replaceId) {
+			const oldInfo = getZhanfaDisplayInfo(replaceId, lib);
+			zhanfaNoteOverride =
+				replacesZhanfaMode === 'swap'
+					? `将替换现有同系列战法「${oldInfo.name}」`
+					: `将升阶替换现有战法「${oldInfo.name}」`;
+		} else if (Array.isArray(runState?.zhanfas) && offer.replacesZhanfaId) {
+			zhanfaNoteOverride = disp.upgradeTarget ? `可升阶：下一阶为「${disp.upgradeTarget.name}」` : '';
+		}
 	} else if (offer.kind === 'skill') {
 		iconType = 'skill';
 		occupiesSkillSlot = true;
@@ -296,9 +352,14 @@ export function resolveOfferCardMeta(offer, lib, runState = null) {
 		desc: stripPlainText(disp.desc),
 		note: replaceEquip
 			? `将替换现有装备契约「${replaceEquip.name}」。`
-			: stripPlainText(disp.subDesc || ''),
+			: zhanfaNoteOverride !== null
+				? stripPlainText(zhanfaNoteOverride)
+				: stripPlainText(disp.subDesc || ''),
 		replaceEquip,
 		replacesZhanfa,
+		replacesZhanfaMode,
+		bondBadges,
+		bondDelta,
 		rarity: disp.rarity || 'common',
 		rarityLabel: disp.rarityLabel || '普通',
 		iconType,
@@ -372,12 +433,72 @@ function renderBadge(meta) {
 /**
  * 渲染第四批重构版【战后奖励三选一界面】
  */
+const REWARD_ZHANFA_REROLL_COST = 25;
+
+function renderBondTagsRowHtml(badges) {
+	if (!Array.isArray(badges) || !badges.length) return '';
+	return `
+		<div class="yyjl-bond-tags-row" aria-label="战法羁绊标签">
+			${badges
+				.map(
+					b =>
+						`<span class="yyjl-bond-tag" data-bond-tip="${escapeHtml(b.id)}" style="--bond-color:${escapeHtml(b.color)};--bond-accent:${escapeHtml(b.accent)}"><span class="yyjl-bond-tag-dot" aria-hidden="true"></span>${escapeHtml(b.name)}</span>`
+				)
+				.join('')}
+		</div>
+	`;
+}
+
+function buildBondUnlockFlagHtml(meta) {
+	const unlocked = meta?.bondDelta?.unlocked;
+	if (!Array.isArray(unlocked) || !unlocked.length) return '';
+
+	const isSingle = unlocked.length === 1;
+	const allUpgrade = unlocked.every(u => u.beforeTier > 0);
+	const allActivate = unlocked.every(u => u.beforeTier === 0);
+	const iconSvg = allUpgrade ? BOND_FLAG_ICONS.upgrade : BOND_FLAG_ICONS.activate;
+
+	let label = '';
+	if (isSingle) {
+		const u = unlocked[0];
+		const verb = u.beforeTier > 0 ? '升级' : '激活';
+		const prefix = u.name && u.name.length <= 2 ? u.name : '羁绊';
+		label = `${prefix}${verb}`;
+	} else if (unlocked.length === 2) {
+		label = allUpgrade ? '双羁绊升级' : allActivate ? '双羁绊激活' : '双羁绊进阶';
+	} else {
+		label = allUpgrade ? `羁绊升级×${unlocked.length}` : `羁绊激活×${unlocked.length}`;
+	}
+
+	const styleAttr = isSingle
+		? ` style="--bond-flag-color:${escapeHtml(unlocked[0].color)};--bond-flag-accent:${escapeHtml(unlocked[0].accent)}"`
+		: '';
+	const ariaText = unlocked
+		.map(
+			u =>
+				`${u.name} ${u.beforeCount}→${u.afterCount}，${u.beforeTier > 0 ? '升级至' : '激活'} ${u.unlockedTier} 档羁绊`
+		)
+		.join('；');
+
+	return `
+		<span
+			class="yyjl-card-bond-flag${allUpgrade ? ' is-upgrade' : ' is-activate'}"
+			data-bond-unlock-flag="1"
+			tabindex="0"
+			aria-label="${escapeHtml(ariaText)}"${styleAttr}
+		>
+			<span class="yyjl-card-bond-flag-icon" aria-hidden="true">${iconSvg}</span>
+			<span class="yyjl-card-bond-flag-text">${escapeHtml(label)}</span>
+		</span>
+	`;
+}
+
 export function renderRewardView(
 	runState,
 	reward,
 	lib,
 	onDone,
-	{ gachaActReward = null, _stageIndex = 0 } = {}
+	{ gachaActReward = null, _stageIndex = 0, nodeCache = null, onPersist = null } = {}
 ) {
 	hideYyjlPopover();
 	hideMinimalTooltip(true);
@@ -431,6 +552,15 @@ export function renderRewardView(
 	const currentStage = stages[stageIdx];
 	const hasNextStage = stageIdx + 1 < stages.length;
 
+	// 防 SL：若缓存里已有本次重随后的战法列表，优先恢复
+	if (currentStage?.kind === 'zhanfa' && nodeCache) {
+		if (Array.isArray(nodeCache.rewardZhanfaOffers) && nodeCache.rewardZhanfaOffers.length) {
+			currentStage.offers = nodeCache.rewardZhanfaOffers;
+		} else if (Array.isArray(currentStage.offers) && currentStage.offers.length) {
+			nodeCache.rewardZhanfaOffers = currentStage.offers;
+		}
+	}
+
 	const offersMeta = (Array.isArray(currentStage?.offers) ? currentStage.offers : [])
 		.map(offer => resolveOfferCardMeta(offer, lib, runState))
 		.filter(Boolean);
@@ -442,6 +572,9 @@ export function renderRewardView(
 	const isBoss = Boolean(safeReward.isBoss);
 	const isSkillStage = currentStage?.kind === 'skill';
 	const isZhanfaStage = currentStage?.kind === 'zhanfa';
+	const bondSummary = isZhanfaStage ? computeZhanfaBonds(runState.zhanfas || [], lib) : null;
+	const rerollUsed = Boolean(nodeCache ? nodeCache.zhanfaRerollUsed : safeReward._zhanfaRerollUsed);
+	const canAffordReroll = (runState.gold || 0) >= REWARD_ZHANFA_REROLL_COST;
 
 	// 2. 精英 / Boss 额外掉落与跨幕奖励轻提示（普通战仅金币时不渲染，保持绝对纯净）
 	const dropSegments = [];
@@ -575,6 +708,7 @@ export function renderRewardView(
 					${subtitleCounterHtml}
 				</p>
 				${stageIdx === 0 ? dropsBarHtml : ''}
+				${isZhanfaStage ? `<div class="yyjl-bond-strip" data-role="reward-bond-strip" aria-label="当前永夜战法羁绊进度"></div>` : ''}
 			</section>
 
 			<section class="yyjl-reward-grid-wrap" aria-label="战后构筑奖励选项">
@@ -592,6 +726,15 @@ export function renderRewardView(
 				</div>
 
 				<div class="yyjl-footer-actions">
+					${
+						isZhanfaStage
+							? `<button type="button" class="yyjl-secondary-btn yyjl-reroll-btn" data-act="reroll" ${rerollUsed || !canAffordReroll ? 'disabled' : ''}>${
+									rerollUsed
+										? '本战已重随'
+										: `重随战法 · ${REWARD_ZHANFA_REROLL_COST} 金币`
+								}</button>`
+							: ''
+					}
 					<button type="button" class="yyjl-secondary-btn" data-act="skip">${skipLabel}</button>
 					<button type="button" class="yyjl-primary-btn" data-act="confirm" data-sfx="none" data-sfx-denied="1" disabled>
 						<span>确认领取</span>
@@ -603,10 +746,76 @@ export function renderRewardView(
 	`;
 
 	const gridEl = overlay.querySelector('[data-role="reward-grid"]');
+	const bondStripEl = overlay.querySelector('[data-role="reward-bond-strip"]');
 	const footerStatusEl = overlay.querySelector('[data-role="footer-status"]');
 	const footerStatusTextEl = overlay.querySelector('[data-role="footer-status-text"]');
+	const rerollBtn = overlay.querySelector('[data-act="reroll"]');
 	const skipBtn = overlay.querySelector('[data-act="skip"]');
 	const confirmBtn = overlay.querySelector('[data-act="confirm"]');
+
+	const renderBondStrip = (previewMeta = null) => {
+		if (!bondStripEl || !bondSummary) return;
+		const deltaMap = new Map();
+		if (previewMeta?.bondDelta?.changes) {
+			for (const ch of previewMeta.bondDelta.changes) {
+				deltaMap.set(ch.bondId, ch);
+			}
+		}
+		const shownIds = new Set(bondSummary.present.map(e => e.id));
+		for (const bondId of deltaMap.keys()) {
+			shownIds.add(bondId);
+		}
+		if (!shownIds.size) {
+			bondStripEl.innerHTML = `<span class="yyjl-bond-strip-empty">当前暂无战法羁绊 · 收集同标签战法即可激活 2/4/6 羁绊效果</span>`;
+			return;
+		}
+		const items = Array.from(shownIds)
+			.map(id => bondSummary.byId[id])
+			.filter(Boolean)
+			.sort((a, b) => {
+				const da = deltaMap.get(a.id);
+				const db = deltaMap.get(b.id);
+				if (Boolean(da?.unlockedTier) !== Boolean(db?.unlockedTier)) return da?.unlockedTier ? -1 : 1;
+				if (Boolean(da) !== Boolean(db)) return da ? -1 : 1;
+				if (a.activeTier !== b.activeTier) return b.activeTier - a.activeTier;
+				return b.count - a.count;
+			});
+
+		bondStripEl.innerHTML = items
+			.map(entry => {
+				const ch = deltaMap.get(entry.id);
+				const targetTier = ch
+					? ch.nextTierAfter || entry.maxTier
+					: entry.nextTier || entry.maxTier;
+				const countHtml = ch
+					? `<span class="yyjl-bond-pill-num">${ch.beforeCount}→${ch.afterCount}${targetTier ? `/${targetTier}` : ''}</span>`
+					: `<span class="yyjl-bond-pill-num">${entry.count}${targetTier ? `/${targetTier}` : ''}</span>`;
+				const cls = [
+					'yyjl-bond-pill',
+					entry.isActive || (ch && ch.afterTier > 0) ? 'is-active' : '',
+					ch?.unlockedTier ? 'is-preview-unlock' : ch?.lostTier ? 'is-preview-loss' : ch ? 'is-preview-step' : '',
+				]
+					.filter(Boolean)
+					.join(' ');
+				const suffix = ch?.unlockedTier ? `<span class="yyjl-bond-pill-star">★</span>` : '';
+				return `<span class="${cls}" data-bond-pill="${escapeHtml(entry.id)}" tabindex="0" style="--bond-color:${escapeHtml(entry.color)};--bond-accent:${escapeHtml(entry.accent)}"><span class="yyjl-bond-pill-dot" aria-hidden="true"></span><span>${escapeHtml(entry.name)}</span>${countHtml}${suffix}</span>`;
+			})
+			.join('');
+
+		bondStripEl.querySelectorAll('[data-bond-pill]').forEach(pillEl => {
+			const bondId = pillEl.dataset.bondPill;
+			const def = getYyjlBondDef(bondId);
+			const entry = bondSummary.byId[bondId];
+			if (!def || !entry) return;
+			bindMinimalTooltip(pillEl, () => ({
+				title: `羁绊 · ${def.name}（当前 ${entry.count} 项${entry.activeTier ? ` · 已激活 ${entry.activeTier} 档` : ' · 未激活'}）`,
+				category: def.subtitle || '永夜战法羁绊',
+				bondTiers: buildBondTiersTooltip(bondId, entry.activeTier),
+				extra: def.desc,
+			}));
+		});
+	};
+	renderBondStrip(null);
 
 	// 绑定自动入库轻提示中的遗物/道具极简 Tooltip
 	const relicDropTerm = overlay.querySelector('[data-drop-term="relic"]');
@@ -642,6 +851,8 @@ export function renderRewardView(
 			renderRewardView(runState, safeReward, lib, onDone, {
 				gachaActReward: null,
 				_stageIndex: stageIdx + 1,
+				nodeCache,
+				onPersist,
 			});
 			return;
 		}
@@ -727,11 +938,13 @@ export function renderRewardView(
 						data-offer-idx="${idx}"
 					>
 						<span class="yyjl-card-anchor" aria-hidden="true"></span>
+						${buildBondUnlockFlagHtml(meta)}
 
 						<div class="yyjl-card-head">
 							${renderBadge(meta)}
 							<h2 class="yyjl-card-name">${escapeHtml(meta.name)}</h2>
 							${renderRarityMarks(meta.rarity, meta.rarityLabel)}
+							${renderBondTagsRowHtml(meta.bondBadges)}
 						</div>
 
 						<div class="yyjl-card-body">
@@ -775,7 +988,59 @@ export function renderRewardView(
 				selectedIdx = selectedIdx === idx ? -1 : idx;
 				syncSelectionVisuals();
 				updateFooter();
+				renderBondStrip(selectedIdx >= 0 ? offersMeta[selectedIdx] : null);
 			};
+
+			cardEl.addEventListener('mouseenter', () => {
+				if (isZhanfaStage && selectedIdx < 0) {
+					renderBondStrip(meta);
+				}
+			});
+			cardEl.addEventListener('mouseleave', () => {
+				if (isZhanfaStage) {
+					renderBondStrip(selectedIdx >= 0 ? offersMeta[selectedIdx] : null);
+				}
+			});
+
+			cardEl.querySelectorAll('[data-bond-tip]').forEach(tagEl => {
+				const bondId = tagEl.dataset.bondTip;
+				const def = getYyjlBondDef(bondId);
+				const entry = bondSummary?.byId?.[bondId];
+				if (!def) return;
+				bindMinimalTooltip(tagEl, () => ({
+					title: `羁绊 · ${def.name}${entry ? `（当前 ${entry.count} 项）` : ''}`,
+					category: def.subtitle || '永夜战法羁绊',
+					bondTiers: buildBondTiersTooltip(bondId, entry?.activeTier || 0),
+					extra: def.desc,
+				}));
+			});
+
+			const unlockFlagEl = cardEl.querySelector('[data-bond-unlock-flag]');
+			if (unlockFlagEl && meta?.bondDelta?.unlocked?.length) {
+				const unlockedList = meta.bondDelta.unlocked;
+				bindMinimalTooltip(unlockFlagEl, () => {
+					const lines = unlockedList.map(u => {
+						const def = getYyjlBondDef(u.bondId);
+						const tierDef = def?.tiers?.find(t => t.count === u.unlockedTier);
+						const action = u.beforeTier > 0 ? `升级至 (${u.unlockedTier}) 档` : `激活 (${u.unlockedTier}) 档`;
+						const effectText = tierDef?.desc || tierDef?.summary || '';
+						return `${u.name} ${u.beforeCount}→${u.afterCount} · ${action}${effectText ? `\n${effectText}` : ''}`;
+					});
+					const isMulti = unlockedList.length > 1;
+					const allUp = unlockedList.every(u => u.beforeTier > 0);
+					const title = isMulti
+						? allUp
+							? '可升级多项羁绊'
+							: '可激活 / 升级多项羁绊'
+						: `羁绊${unlockedList[0].beforeTier > 0 ? '升级' : '激活'} · ${unlockedList[0].name}(${unlockedList[0].unlockedTier})`;
+					return {
+						title,
+						category: '永夜战法羁绊',
+						desc: lines.join('\n\n'),
+						extra: '领取此战法后立即生效，可在顶部羁绊栏查看完整档位。',
+					};
+				});
+			}
 
 			cardEl.addEventListener('click', toggleSelect);
 			cardEl.addEventListener('keydown', e => {
@@ -787,7 +1052,40 @@ export function renderRewardView(
 		});
 	}
 
-	// 4. 底部一步式确认 / 跳过交互
+	// 4. 底部一步式确认 / 重随 / 跳过交互
+	if (rerollBtn && isZhanfaStage) {
+		rerollBtn.addEventListener('click', () => {
+			if (rerollBtn.disabled) return;
+			if ((runState.gold || 0) < REWARD_ZHANFA_REROLL_COST) return;
+			const prevIds = (currentStage.offers || []).map(o => o?.id).filter(Boolean);
+			const nextCount = currentStage.offerCount || Math.max(1, prevIds.length || 3);
+			const freshOffers = rollZhanfaOffers(runState, lib, nextCount, {
+				boostRarity: Boolean(currentStage.boostRarity),
+				excludeExtraIds: prevIds,
+			});
+			if (!freshOffers.length) return;
+			runState.gold = Math.max(0, (runState.gold || 0) - REWARD_ZHANFA_REROLL_COST);
+			currentStage.offers = freshOffers;
+			if (nodeCache) {
+				nodeCache.zhanfaRerollUsed = true;
+				nodeCache.rewardZhanfaOffers = freshOffers;
+			} else {
+				safeReward._zhanfaRerollUsed = true;
+			}
+			onPersist?.();
+			YyjlSfx.play('click');
+			hideMinimalTooltip(true);
+			_status.yyjlRefreshTopBar?.();
+			overlay.remove();
+			renderRewardView(runState, safeReward, lib, onDone, {
+				gachaActReward,
+				_stageIndex: stageIdx,
+				nodeCache,
+				onPersist,
+			});
+		});
+	}
+
 	skipBtn.addEventListener('click', finishAndExit);
 
 	confirmBtn.addEventListener('click', () => {

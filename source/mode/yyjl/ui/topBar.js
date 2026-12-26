@@ -15,6 +15,7 @@ import {
 	getZhanfaDisplayInfo,
 	getRewardOfferDisplay,
 } from '../data/boons.js';
+import { computeZhanfaBonds } from '../data/bonds.js';
 import { getUpgradableZhanfas } from '../core/runState.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { makeHudDraggable, applySavedHudPosition, getDefaultBattleHudPosition } from './draggableHud.js';
@@ -769,13 +770,29 @@ export function openBuildModal(runState, lib, options = {}) {
 	const potions = runState.potions || [];
 	const maxPotions = runState.maxPotions || 3;
 
-	const renderBuildCard = ({ name, tag, iconSvg, iconColor = '', desc, annotate = true, media = null }) => {
+	const renderBuildCard = ({ name, tag, tags = null, iconSvg, iconColor = '', desc, annotate = true, media = null }) => {
 		const candidates = (Array.isArray(media?.candidates) ? media.candidates : []).filter(Boolean);
 		const firstSrc = candidates[0] || '';
 		const kind = media?.kind || 'none';
 		const plainName = stripModalPlainText(name);
 		const accentStyle = iconColor ? ` style="--yyjl-icon-accent:${escapeHtml(iconColor)}"` : '';
 		const accentCls = iconColor ? ' has-icon-accent' : '';
+		const tagItems = Array.isArray(tags) && tags.length
+			? tags
+			: tag
+				? [{ label: tag }]
+				: [];
+		const tagsHtml = tagItems.length
+			? `<div class="yyjl-build-card-tags">${tagItems
+					.map(t => {
+						if (t.variant === 'bond') {
+							return `<span class="yyjl-tag yyjl-tag--bond" style="--bond-color:${escapeHtml(t.color || '')};--bond-accent:${escapeHtml(t.accent || '')}">${escapeHtml(t.label)}</span>`;
+						}
+						const cls = t.variant ? `yyjl-tag yyjl-tag--${escapeHtml(t.variant)}` : 'yyjl-tag';
+						return `<span class="${cls}">${escapeHtml(t.label)}</span>`;
+					})
+					.join('')}</div>`
+			: '';
 		return `
 		<article class="yyjl-build-card yyjl-build-card--media${firstSrc ? '' : ' is-fallback'}${accentCls}" data-kind="${escapeHtml(kind)}" data-candidates="${escapeHtml(JSON.stringify(candidates))}"${accentStyle}>
 			<div class="yyjl-build-card-media">
@@ -787,7 +804,7 @@ export function openBuildModal(runState, lib, options = {}) {
 					<div class="yyjl-build-card-title-wrap">
 						<h3 class="yyjl-build-card-name">${escapeHtml(plainName)}</h3>
 					</div>
-					${tag ? `<span class="yyjl-tag">${escapeHtml(tag)}</span>` : ''}
+					${tagsHtml}
 				</div>
 				<p class="yyjl-build-card-desc">${annotate ? annotateGlossaryHtml(stripModalPlainText(desc)) : escapeHtml(stripModalPlainText(desc))}</p>
 			</div>
@@ -862,18 +879,94 @@ export function openBuildModal(runState, lib, options = {}) {
 				]
 	);
 
+	// 2.45 永夜战法羁绊总览
+	const bondSummary = computeZhanfaBonds(zhanfaIds, lib);
+	const bondCardsHtml = bondSummary.present
+		.map(entry => {
+			const tiersHtml = (entry.def.tiers || [])
+				.map(t => {
+					const unlocked = entry.activeTier >= t.count;
+					return `<div class="yyjl-build-bond-tier${unlocked ? ' is-unlocked' : ''}"><span class="yyjl-build-bond-tier-num">${t.count}</span><span>${escapeHtml(t.desc)}</span></div>`;
+				})
+				.join('');
+			const targetTier = entry.nextTier || entry.maxTier;
+			const statusLabel = entry.isActive
+				? `已激活 ${entry.activeTier} 档 · ${entry.count}${targetTier ? `/${targetTier}` : ''}`
+				: `未激活 · ${entry.count}${targetTier ? `/${targetTier}` : ''}`;
+			return `
+				<article class="yyjl-build-bond-card${entry.isActive ? ' is-active' : ''}" style="--bond-color:${escapeHtml(entry.color)};--bond-accent:${escapeHtml(entry.accent)}">
+					<div class="yyjl-build-bond-head">
+						<div class="yyjl-build-bond-title">
+							<span class="yyjl-build-bond-dot" aria-hidden="true"></span>
+							<span class="yyjl-build-bond-name">${escapeHtml(entry.name)}</span>
+							<span class="yyjl-build-bond-sub">${escapeHtml(entry.def.subtitle || '')}</span>
+						</div>
+						<span class="yyjl-build-bond-status">${escapeHtml(statusLabel)}</span>
+					</div>
+					<div class="yyjl-build-bond-tiers">${tiersHtml}</div>
+				</article>
+			`;
+		})
+		.join('');
+	const bondSectionHtml = renderSection(
+		'永夜战法羁绊',
+		bondSummary.active.length
+			? `已激活 ${bondSummary.active.length} 项`
+			: bondSummary.present.length
+				? `筹备中 ${bondSummary.present.length} 项`
+				: '暂无',
+		bondCardsHtml,
+		bondSummary.present.length
+			? []
+			: ['收集带有相同羁绊标签的永夜战法（2/4/6 项）即可激活对应羁绊效果']
+	);
+
 	// 2.5 已拥有永夜战法
 	const zhanfaCardsHtml = zhanfaIds
 		.map(zfId => {
 			const info = getZhanfaDisplayInfo(zfId, lib);
-			const tag = info.canUpgrade ? `${info.rarityLabel} · 可升阶` : info.rarityLabel;
-			const descText = info.upgradeTarget
-				? `${info.desc}（下一阶：${info.upgradeTarget.name}）`
-				: info.desc;
+			const zhanfaTags = [];
+			if (Array.isArray(info.tagBadges)) {
+				for (const b of info.tagBadges) {
+					zhanfaTags.push({
+						label: b.name,
+						variant: 'bond',
+						color: b.color,
+						accent: b.accent,
+					});
+				}
+			}
+			if (info.yyjlBan) {
+				zhanfaTags.push({
+					label: info.rarityLabel ? `${info.rarityLabel} · 永夜将临失效` : '永夜将临失效',
+					variant: 'danger',
+				});
+			} else {
+				const baseTag = info.canUpgrade
+					? info.rarityLabel
+						? `${info.rarityLabel} · 可升阶`
+						: '可升阶'
+					: info.rarityLabel;
+				if (baseTag) {
+					zhanfaTags.push({ label: baseTag });
+				}
+			}
+			/* if (info.yyjlBan) {
+				zhanfaTags.push({ label: '永夜将临失效', variant: 'danger' });
+			} else if (info.canUpgrade) {
+				zhanfaTags.push({ label: '可升阶', variant: 'accent' });
+			}
+			if (info.rarityLabel) {
+				zhanfaTags.push({ label: info.rarityLabel });
+			} */
+			const descText =
+				!info.yyjlBan && info.upgradeTarget
+					? `${info.desc}（下一阶：${info.upgradeTarget.name}）`
+					: info.desc;
 			const spec = getSemanticIconSpec('zhanfa', zfId, { rarity: info.rarity });
 			return renderBuildCard({
 				name: info.name,
-				tag,
+				tags: zhanfaTags,
 				iconSvg: spec.svg,
 				iconColor: spec.color,
 				desc: descText,
@@ -1100,7 +1193,7 @@ export function openBuildModal(runState, lib, options = {}) {
 				${MODAL_SVG_ICONS.armor}
 				<span>开局基础护甲</span>
 				<span class="yyjl-build-metric-val">${runState.baseHujia || 0}</span>
-				${runState.nextBattleHujia ? `<span class="yyjl-build-metric-extra">+${runState.nextBattleHujia} 临时</span>` : ''}
+				${runState.nextBattleHujia ? `<span class="yyjl-build-metric-extra">+${runState.nextBattleHujia} 额外护甲</span>` : ''}
 			</span>
 			<span class="yyjl-build-metric-sep" aria-hidden="true"></span>
 			<span class="yyjl-build-metric">
@@ -1164,6 +1257,7 @@ export function openBuildModal(runState, lib, options = {}) {
 				${squadSectionHtml}
 				${coreSectionHtml}
 				${extraSectionHtml}
+				${bondSectionHtml}
 				${zhanfaSectionHtml}
 				${relicSectionHtml}
 				${contractSectionHtml}
@@ -1418,6 +1512,8 @@ export class YyjlTopBar {
 			openGlossaryModal({
 				lib: this.lib,
 				ownedRelics: runState.relics || [],
+				ownedZhanfas: runState.zhanfas || [],
+				ownedSkills: (runState.skills || []).map(s => s?.id).filter(Boolean),
 			});
 		});
 		this.rightBox.querySelector('[data-act="build"]')?.addEventListener('click', () => {

@@ -8,7 +8,7 @@ import { makeHudDraggable, applySavedHudPosition, getDefaultBattleHudPosition } 
 import { YYJL_ENEMY_AFFIXES, getBattleBountyDef } from '../data/enemies.js';
 import { YYJL_SUPPLIES } from '../data/supplies.js';
 import { getWeatherDef, getChargeSkillDef } from '../data/curses.js';
-import { getFallbackAliveSquadIndex } from '../core/runState.js';
+import { getFallbackAliveSquadIndex, discardSupplyFromRun } from '../core/runState.js';
 import { hideYyjlPopover, installYyjlGlossaryEvents, escapeHtml } from './glossary.js';
 import { showMinimalTooltip, hideMinimalTooltip } from './eventView.js';
 import { getSemanticIconSpec } from './semanticIcons.js';
@@ -77,6 +77,7 @@ const SWAP_ICON_SVG = `<svg class="yyjl-squad-swap-icon" viewBox="0 0 24 24" fil
 </svg>`;
 
 const SWAP_CONFIRM_WINDOW_MS = 3000;
+const DISCARD_CONFIRM_WINDOW_MS = 3000;
 
 function guardBadgePropagation(el) {
 	if (!el) return;
@@ -100,6 +101,41 @@ export class YyjlBattleHud {
 		this.toastEl = null;
 		this._toastTimer = null;
 		this._swapArmedUntil = 0;
+		this._mode = 'battle';
+		this._onShopSupplyDiscard = null;
+		this._discardArmedSlot = -1;
+		this._discardArmedUntil = 0;
+		this._discardArmTimer = null;
+	}
+
+	isVisible() {
+		return Boolean(this.supplyDock && this.supplyDock.style.display !== 'none');
+	}
+
+	_clearDiscardArm() {
+		this._discardArmedSlot = -1;
+		this._discardArmedUntil = 0;
+		if (this._discardArmTimer) {
+			clearTimeout(this._discardArmTimer);
+			this._discardArmTimer = null;
+		}
+		this.supplyPanel?.querySelectorAll('.yyjl-supply-slot.is-armed-discard').forEach(btn => {
+			btn.classList.remove('is-armed-discard');
+			const tagEl = btn.querySelector('.yyjl-supply-discard-tag');
+			if (tagEl) tagEl.textContent = '丢弃';
+		});
+	}
+
+	_getDefaultShopPosition(el) {
+		const vw = window.innerWidth || 1280;
+		const vh = window.innerHeight || 720;
+		const rect = el?.getBoundingClientRect?.();
+		const w = rect?.width || 52;
+		const h = rect?.height || 52;
+		return {
+			left: vw - w - 24,
+			top: vh - h - 24,
+		};
 	}
 
 	_ensureDock() {
@@ -171,6 +207,7 @@ export class YyjlBattleHud {
 		if (val) {
 			this._layoutPanel();
 		} else {
+			this._clearDiscardArm();
 			hideMinimalTooltip(true);
 		}
 	}
@@ -195,7 +232,8 @@ export class YyjlBattleHud {
 		const gap = 10;
 		const vw = window.innerWidth || 1280;
 		const vh = window.innerHeight || 720;
-		const openDown = r.top - gap - ph < 8;
+		const minTop = this._mode === 'shop' ? 56 : 8;
+		const openDown = r.top - gap - ph < minTop;
 		const alignLeft = r.right - pw < 8;
 		dock.classList.toggle('is-open-down', openDown);
 		dock.classList.toggle('is-align-left', alignLeft);
@@ -210,7 +248,7 @@ export class YyjlBattleHud {
 			if (alignLeft) panel.style.left = `${shiftX}px`;
 			else panel.style.right = `${-shiftX}px`;
 		}
-		if (top < 8) panel.style.marginTop = `${8 - top}px`;
+		if (top < minTop) panel.style.marginTop = `${minTop - top}px`;
 		else if (top + ph > vh - 8) panel.style.marginTop = `${vh - 8 - (top + ph)}px`;
 	}
 
@@ -225,8 +263,9 @@ export class YyjlBattleHud {
 		if (!r.width) return;
 		const vw = window.innerWidth || 1280;
 		const vh = window.innerHeight || 720;
+		const minTop = this._mode === 'shop' ? 56 : 4;
 		const left = Math.min(Math.max(4, vw - r.width - 4), Math.max(4, r.left));
-		const top = Math.min(Math.max(4, vh - r.height - 4), Math.max(4, r.top));
+		const top = Math.min(Math.max(minTop, vh - r.height - 4), Math.max(minTop, r.top));
 		dock.style.left = `${left}px`;
 		dock.style.top = `${top}px`;
 		dock.style.right = 'auto';
@@ -248,27 +287,46 @@ export class YyjlBattleHud {
 		}, 2000);
 	}
 
-	show(runState) {
+	show(runState, opts = {}) {
 		installYyjlGlossaryEvents();
 		this._ensureDock();
+		const isShopMode = opts?.mode === 'shop';
+		this._mode = isShopMode ? 'shop' : 'battle';
+		this._onShopSupplyDiscard = isShopMode && typeof opts?.onDiscard === 'function' ? opts.onDiscard : null;
+		this.supplyDock.classList.toggle('is-shop-mode', isShopMode);
 		this.supplyDock.style.display = 'block';
 		this.renderSupplies(runState);
 
 		requestAnimationFrame(() => {
+			if (!this.isVisible()) return;
 			applySavedHudPosition(this.supplyDock, 'hud_supply_bar', this.lib, true, el =>
-				getDefaultBattleHudPosition('hud_supply_bar', el, this.game)
+				isShopMode ? this._getDefaultShopPosition(el) : getDefaultBattleHudPosition('hud_supply_bar', el, this.game)
 			);
+			if (isShopMode) {
+				const curTop = parseFloat(this.supplyDock.style.top);
+				if (Number.isFinite(curTop) && curTop < 56) {
+					this.supplyDock.style.top = '56px';
+				}
+			}
 			this._layoutPanel();
 		});
 
-		this.refreshAffixBadges();
+		if (!isShopMode) {
+			this.refreshAffixBadges();
+		}
 	}
 
 	hide() {
 		hideYyjlPopover();
 		hideMinimalTooltip(true);
+		this._clearDiscardArm();
+		this._mode = 'battle';
+		this._onShopSupplyDiscard = null;
 		this.setSupplyExpanded(false);
-		if (this.supplyDock) this.supplyDock.style.display = 'none';
+		if (this.supplyDock) {
+			this.supplyDock.classList.remove('is-shop-mode');
+			this.supplyDock.style.display = 'none';
+		}
 		if (this.toastEl) this.toastEl.classList.remove('is-visible');
 		document.querySelectorAll('.yyjl-status-bar').forEach(el => el.remove());
 	}
@@ -279,7 +337,9 @@ export class YyjlBattleHud {
 	renderSupplies(runState) {
 		if (!this.supplyDock || !runState) return;
 		hideMinimalTooltip(true);
+		this._clearDiscardArm();
 		this._swapArmedUntil = 0;
+		const isShopMode = this._mode === 'shop';
 		const potions = runState.potions || [];
 		const maxSlots = runState.maxPotions || 3;
 
@@ -296,14 +356,15 @@ export class YyjlBattleHud {
 				slotsHtml.push(`
 					<button
 						type="button"
-						class="yyjl-supply-slot is-filled"
+						class="yyjl-supply-slot is-filled${isShopMode ? ' is-discardable' : ''}"
 						data-slot="${i}"
 						data-supply-id="${escapeHtml(def.id)}"
 						data-sfx="none"
-						aria-label="${escapeHtml(def.name)}：${escapeHtml(def.desc)}"
+						aria-label="${escapeHtml(def.name)}：${escapeHtml(def.desc)}${isShopMode ? '（点击可主动丢弃）' : ''}"
 					>
 						<span class="yyjl-supply-icon" style="color:${escapeHtml(supplySpec.color)}" aria-hidden="true">${supplySpec.svg}</span>
 						<span class="yyjl-supply-name">${escapeHtml(def.name)}</span>
+						${isShopMode ? '<span class="yyjl-supply-discard-tag" aria-hidden="true">丢弃</span>' : ''}
 					</button>
 				`);
 			} else {
@@ -315,7 +376,7 @@ export class YyjlBattleHud {
 			}
 		}
 
-		const weatherDef = getWeatherDef(this._status?.yyjlActiveWeather);
+		const weatherDef = isShopMode ? null : getWeatherDef(this._status?.yyjlActiveWeather);
 		const weatherSpec = weatherDef
 			? getSemanticIconSpec('weather', weatherDef.id, {
 					color: weatherDef.color,
@@ -337,7 +398,7 @@ export class YyjlBattleHud {
 			`
 			: '';
 
-		const bountyDef = getBattleBountyDef(this._status?.yyjlActiveBounty);
+		const bountyDef = isShopMode ? null : getBattleBountyDef(this._status?.yyjlActiveBounty);
 		let bountyStateClass = '';
 		let bountyStateNote = '进行中';
 		if (bountyDef) {
@@ -370,7 +431,7 @@ export class YyjlBattleHud {
 					bountyStateClass = ' is-done';
 					bountyStateNote = `已触发破防（×${breaks}）`;
 				} else {
-					bountyStateNote = '需破防或取胜时无【影】';
+					bountyStateNote = '需破防或取胜时无【蚀影】';
 				}
 			}
 		}
@@ -389,15 +450,17 @@ export class YyjlBattleHud {
 			`
 			: '';
 
-		// 小队接力「换阵」按钮（仅 1 主将 + 1 替补小队渲染，每场战斗限一次）
+		// 小队接力「换阵」按钮（仅 1 主将 + 1 替补小队渲染，每两轮限一次）
 		const squad = Array.isArray(runState.squad) ? runState.squad : [];
 		const backupIdx = squad.length > 1 ? getFallbackAliveSquadIndex(runState) : -1;
 		const backupMember = backupIdx >= 0 ? squad[backupIdx] : null;
-		const swapUsed = Boolean(this._status?.yyjlSquadSwapUsedThisBattle);
+		const currentRound = this.game?.roundNumber || 1;
+		const lastSwapRound = Number(this._status?.yyjlSquadSwapUsedRound) || 0;
+		const swapUsed = lastSwapRound > 0 && currentRound - lastSwapRound < 2;
 		const swapAvailable = Boolean(backupMember) && !swapUsed;
 		const backupName = backupMember ? this._getCharName(backupMember.charId) : '';
 		const swapHtml =
-			squad.length > 1
+			!isShopMode && squad.length > 1
 				? `
 				<span class="yyjl-supply-sep" aria-hidden="true"></span>
 				<button
@@ -427,7 +490,7 @@ export class YyjlBattleHud {
 		}
 		this.supplyOrb?.setAttribute(
 			'aria-label',
-			`战备道具栏：${potions.length}/${maxSlots}，点击${this.supplyExpanded ? '收起' : '展开'}`
+			`战备道具栏：${potions.length}/${maxSlots}，点击${this.supplyExpanded ? '收起' : isShopMode ? '展开整理与丢弃' : '展开'}`
 		);
 
 		const panel = this.supplyPanel;
@@ -437,6 +500,7 @@ export class YyjlBattleHud {
 				${SUPPLY_BAR_ICON_SVG}
 				<span>战备</span>
 				<span class="yyjl-supply-count">${potions.length}/${maxSlots}</span>
+				${isShopMode ? '<span class="yyjl-supply-mode-hint">点击丢弃</span>' : ''}
 			</span>
 			<span class="yyjl-supply-sep" aria-hidden="true"></span>
 			<div class="yyjl-supply-slots">${slotsHtml.join('')}</div>
@@ -449,7 +513,7 @@ export class YyjlBattleHud {
 		const swapBtn = panel.querySelector('.yyjl-squad-swap-btn');
 		if (swapBtn) {
 			const swapStateNote = swapUsed
-				? '本场战斗已使用过换阵'
+				? `换阵冷却中（第 ${lastSwapRound + 2} 轮起可再次使用）`
 				: backupMember
 				? `替补「${backupName}」当前体力 ${backupMember.hp}/${backupMember.maxHp}`
 				: '小队中没有可替换的存活替补';
@@ -460,8 +524,8 @@ export class YyjlBattleHud {
 						title: '换阵',
 						category: '远征小队',
 						desc: backupMember
-							? `每场战斗限一次：你可以将武将牌切换为替补武将「${backupName}」（保留其当前体力登场），当前武将保留其当前体力回后台待命；手牌、装备与护甲保持不变。`
-							: '每场战斗限一次：你可以将武将牌切换为替补武将（保留其当前体力登场），当前武将回后台待命。',
+							? `每两轮限一次：你可以将武将牌切换为替补武将「${backupName}」（保留其当前体力登场），当前武将保留其当前体力回后台待命；手牌、装备与护甲保持不变。`
+							: '每两轮限一次：你可以将武将牌切换为替补武将（保留其当前体力登场），当前武将回后台待命。',
 						extra: `${swapStateNote} · 己方出牌阶段空闲时点击发动`,
 					},
 					false
@@ -519,9 +583,11 @@ export class YyjlBattleHud {
 						btn,
 						{
 							title: def.name,
-							category: '战备道具',
+							category: isShopMode ? '战备道具 · 商铺整理' : '战备道具',
 							desc: def.desc,
-							extra: '一次性消耗品 · 己方出牌阶段点击即可发动',
+							extra: isShopMode
+								? '商铺中点击两次可主动丢弃该战备，腾出槽位（不返还金币）'
+								: '一次性消耗品 · 己方出牌阶段点击即可发动',
 						},
 						false
 					);
@@ -534,11 +600,54 @@ export class YyjlBattleHud {
 				e.stopPropagation();
 				hideMinimalTooltip(true);
 				const slotIdx = Number(btn.dataset.slot);
-				this._tryActivateSupply(slotIdx, btn);
+				if (isShopMode) {
+					this._tryDiscardSupplyInShop(slotIdx, btn);
+				} else {
+					this._tryActivateSupply(slotIdx, btn);
+				}
 			});
 		});
 
 		this._layoutPanel();
+	}
+
+	/**
+	 * 商店界面内点击战备主动丢弃（二次点击确认，避免误触）
+	 */
+	_tryDiscardSupplyInShop(slotIdx, btnEl = null) {
+		const run = this._status?.yyjlRun;
+		const supplyId = run?.potions?.[slotIdx];
+		if (!run || !supplyId) return;
+		const def = YYJL_SUPPLIES[supplyId];
+		const name = def?.name || supplyId;
+		const now = Date.now();
+
+		if (this._discardArmedSlot !== slotIdx || now > this._discardArmedUntil) {
+			this._clearDiscardArm();
+			this._discardArmedSlot = slotIdx;
+			this._discardArmedUntil = now + DISCARD_CONFIRM_WINDOW_MS;
+			if (btnEl) {
+				btnEl.classList.add('is-armed-discard');
+				const tagEl = btnEl.querySelector('.yyjl-supply-discard-tag');
+				if (tagEl) tagEl.textContent = '确认丢弃';
+			}
+			this._discardArmTimer = setTimeout(() => {
+				this._clearDiscardArm();
+				this._layoutPanel();
+			}, DISCARD_CONFIRM_WINDOW_MS);
+			this._layoutPanel();
+			YyjlSfx.play('tick', this.lib);
+			this.showToast(`再点一次确认丢弃「${name}」`);
+			return;
+		}
+
+		this._clearDiscardArm();
+		const removedId = discardSupplyFromRun(run, slotIdx);
+		if (!removedId) return;
+		YyjlSfx.play('danger', this.lib);
+		this.showToast(`已丢弃战备「${name}」`);
+		this.renderSupplies(run);
+		this._onShopSupplyDiscard?.(removedId, slotIdx);
 	}
 
 	/**
@@ -603,15 +712,17 @@ export class YyjlBattleHud {
 	}
 
 	/**
-	 * 安全通过无名杀原生 chooseToUse -> useResult 协程发动小队「换阵」（每场战斗限一次）
+	 * 安全通过无名杀原生 chooseToUse -> useResult 协程发动小队「换阵」（每两轮限一次）
 	 */
 	_trySwapSquad(btnEl = null) {
 		const { game, ui, _status } = this;
 		const run = _status.yyjlRun;
 		if (!run) return;
-		if (_status.yyjlSquadSwapUsedThisBattle) {
+		const currentRound = game.roundNumber || 1;
+		const lastSwapRound = Number(_status.yyjlSquadSwapUsedRound) || 0;
+		if (lastSwapRound > 0 && currentRound - lastSwapRound < 2) {
 			YyjlSfx.play('denied', this.lib);
-			this.showToast('本场战斗已使用过换阵');
+			this.showToast(`换阵冷却中（第 ${lastSwapRound + 2} 轮起可再次使用）`);
 			return;
 		}
 		const backupIdx = getFallbackAliveSquadIndex(run);
@@ -645,7 +756,7 @@ export class YyjlBattleHud {
 			return;
 		}
 
-		// 每场仅一次，发动前需二次点击确认以免误触浪费
+		// 每两轮仅一次，发动前需二次点击确认以免误触浪费
 		const now = Date.now();
 		if (!this._swapArmedUntil || now > this._swapArmedUntil) {
 			this._swapArmedUntil = now + SWAP_CONFIRM_WINDOW_MS;
@@ -690,7 +801,7 @@ export class YyjlBattleHud {
 			const affixes = p.yyjlAffixes || [];
 			const chargeDef = getChargeSkillDef(p.yyjlChargeSkill);
 			const hasCharge = Boolean(chargeDef && (p.yyjlChargeMax || 0) > 0);
-			const isBroken = Boolean(p.yyjlBrokenThisTurn || p.yyjlBrokenNextDraw);
+			const isBroken = Boolean(p.yyjlBrokenThisTurn);
 			const burnMarks = Number(p.yyjlBurnMarks || 0);
 			const mirroredCnt = Array.isArray(p.storage?.yyjlMirroredCards) ? p.storage.yyjlMirroredCards.length : 0;
 			if (!affixes.length && !hasCharge && !isBroken && burnMarks <= 0 && mirroredCnt <= 0) continue;
@@ -730,6 +841,10 @@ export class YyjlBattleHud {
 					label = `狂热 ×${p.yyjlEscalateStacks}`;
 				} else if (affixId === 'stance' && p.yyjlStanceMode) {
 					label = p.yyjlStanceMode === 'defend' ? '守势·龟守' : '守势·破锋';
+				} else if (affixId === 'act3_half_discard' && (p.storage?.yyjlAct3DiscardDrawTurn || 0) > 0) {
+					label = `掠手 +${p.storage.yyjlAct3DiscardDrawTurn}`;
+				} else if (affixId === 'act3_even_immune' && (game.roundNumber || 1) % 2 === 0) {
+					label = '晦免·生效';
 				}
 				chips.push(
 					`<span class="yyjl-status-chip yyjl-affix-chip" data-yyjl-term="affix:${affixId}" role="button" tabindex="0">${escapeHtml(label)}</span>`

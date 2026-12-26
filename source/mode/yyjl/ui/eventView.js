@@ -108,6 +108,7 @@ let tooltipEl = null;
 let tooltipTitleEl = null;
 let tooltipCatEl = null;
 let tooltipDescEl = null;
+let tooltipTiersEl = null;
 let tooltipExtraEl = null;
 let activeAnchorEl = null;
 let isTooltipPinned = false;
@@ -125,11 +126,13 @@ function ensureTooltipDom() {
 			<span class="yyjl-ev-tooltip-cat"></span>
 		</div>
 		<p class="yyjl-ev-tooltip-desc"></p>
+		<div class="yyjl-ev-tooltip-tiers is-hidden"></div>
 		<p class="yyjl-ev-tooltip-extra is-hidden"></p>
 	`;
 	tooltipTitleEl = tooltipEl.querySelector('.yyjl-ev-tooltip-title');
 	tooltipCatEl = tooltipEl.querySelector('.yyjl-ev-tooltip-cat');
 	tooltipDescEl = tooltipEl.querySelector('.yyjl-ev-tooltip-desc');
+	tooltipTiersEl = tooltipEl.querySelector('.yyjl-ev-tooltip-tiers');
 	tooltipExtraEl = tooltipEl.querySelector('.yyjl-ev-tooltip-extra');
 	document.body.appendChild(tooltipEl);
 
@@ -187,7 +190,40 @@ export function showMinimalTooltip(anchorEl, entry, pinned = false) {
 
 	tooltipTitleEl.textContent = stripEmojis(entry.title || entry.name || '');
 	tooltipCatEl.textContent = stripEmojis(entry.category || entry.categoryLabel || '词条');
-	tooltipDescEl.textContent = stripEmojis(entry.desc || '');
+
+	const bondTiers = entry.bondTiers;
+	if (bondTiers && Array.isArray(bondTiers.tiers) && bondTiers.tiers.length) {
+		tooltipDescEl.textContent = '';
+		tooltipDescEl.classList.add('is-hidden');
+		if (bondTiers.color) {
+			tooltipTiersEl.style.setProperty('--bond-color', bondTiers.color);
+		} else {
+			tooltipTiersEl.style.removeProperty('--bond-color');
+		}
+		if (bondTiers.accent) {
+			tooltipTiersEl.style.setProperty('--bond-accent', bondTiers.accent);
+		} else {
+			tooltipTiersEl.style.removeProperty('--bond-accent');
+		}
+		tooltipTiersEl.innerHTML = bondTiers.tiers
+			.map(t => {
+				const cls = t.active ? 'yyjl-ev-tooltip-tier is-active' : 'yyjl-ev-tooltip-tier';
+				const text = stripEmojis(t.desc || '');
+				return `<div class="${cls}"><span class="yyjl-ev-tooltip-tier-num">(${escapeHtml(t.count)})</span><span class="yyjl-ev-tooltip-tier-desc">${escapeHtml(text)}</span></div>`;
+			})
+			.join('');
+		tooltipTiersEl.classList.remove('is-hidden');
+	} else {
+		tooltipTiersEl.innerHTML = '';
+		tooltipTiersEl.classList.add('is-hidden');
+		const descLines = String(entry.desc || '')
+			.split('\n')
+			.map(line => stripEmojis(line))
+			.join('\n');
+		tooltipDescEl.textContent = descLines;
+		tooltipDescEl.classList.remove('is-hidden');
+	}
+
 	const extraText = stripEmojis(entry.extra || '');
 	if (extraText) {
 		tooltipExtraEl.textContent = extraText;
@@ -540,7 +576,7 @@ function buildOutcomeSummary(before, after, libRef) {
 	if (tempArmorDelta > 0) {
 		rows.push({
 			icon: 'armor',
-			label: '下战临时护甲',
+			label: '下战额外护甲',
 			value: `+${tempArmorDelta}`,
 			tone: 'gain',
 		});

@@ -104,7 +104,7 @@
 
 /* 四个弹窗各自克制的宽度层级 */
 .yyjl-v3-modal-backdrop .yyjl-modal-shell--glossary {
-	width: 1020px;
+	width: 1060px;
 	height: min(82vh, 700px);
 }
 
@@ -433,18 +433,18 @@
 	background-color: var(--yyjl-surface-subtle);
 }
 
-/* 7 个分类标签严格紧凑单行排布，1020px 宽下零换行、零挤压 */
+/* 9 个分类标签紧凑排布，宽屏单行、窄屏自然折行 */
 .yyjl-v3-modal-backdrop .yyjl-glossary-tabs {
 	display: flex;
 	align-items: center;
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 	gap: 6px;
 	min-width: 0;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-glossary-tab {
 	height: 28px;
-	padding: 0 10px;
+	padding: 0 9px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -477,7 +477,7 @@
 /* 右侧极简搜索输入框 */
 .yyjl-v3-modal-backdrop .yyjl-glossary-search {
 	position: relative;
-	width: 212px;
+	width: 196px;
 	flex-shrink: 0;
 	display: flex;
 	align-items: center;
@@ -543,6 +543,69 @@
 	height: 10px;
 }
 
+/* 永夜战法 / 经典技能池二级稀有度筛选条 */
+.yyjl-v3-modal-backdrop .yyjl-glossary-subbar {
+	flex-shrink: 0;
+	padding: 8px 24px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	border-bottom: var(--yyjl-border-hairline);
+	background-color: var(--yyjl-bg-base);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subchips {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subchip {
+	height: 24px;
+	padding: 0 9px;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: transparent;
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-secondary);
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	transition:
+		color var(--yyjl-dur-fast) var(--yyjl-ease),
+		border-color var(--yyjl-dur-fast) var(--yyjl-ease),
+		background-color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subchip:hover {
+	color: var(--yyjl-text-primary);
+	border: var(--yyjl-border-default);
+	background-color: var(--yyjl-surface-hover);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subchip.is-active {
+	color: var(--yyjl-accent);
+	border: var(--yyjl-border-accent);
+	background-color: var(--yyjl-accent-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subchip-num {
+	font-family: var(--yyjl-font-num);
+	font-size: var(--yyjl-fs-2xs);
+	opacity: 0.72;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subcount {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
 /* 3 列规整信息卡网格 */
 .yyjl-v3-modal-backdrop .yyjl-glossary-grid {
 	display: grid;
@@ -574,7 +637,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 6px 8px;
 	margin-bottom: 0;
 }
 
@@ -583,6 +647,7 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
+	max-width: 100%;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-glossary-card-icon {
@@ -615,11 +680,107 @@
 	border-color: color-mix(in srgb, var(--yyjl-icon-accent, #cbd5e1) 36%, rgba(255, 255, 255, 0.14));
 }
 
+/* 图鉴媒体卡左侧原生图片竖栏（战法卡图 / 经典技能来源武将立绘，无图自动回退线性 SVG） */
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media {
+	display: grid;
+	grid-template-columns: 84px minmax(0, 1fr);
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-media {
+	position: relative;
+	overflow: hidden;
+	min-height: 92px;
+	background-color: var(--yyjl-bg-base);
+	border-right: var(--yyjl-border-hairline);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-media-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	object-position: 50% 18%;
+	filter: saturate(0.84) brightness(0.92);
+	transition: filter var(--yyjl-dur-base) var(--yyjl-ease);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media[data-media-kind='zhanfa'] .yyjl-glossary-card-media-img {
+	object-fit: contain;
+	object-position: 50% 50%;
+	padding: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-media-fallback {
+	position: absolute;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-media-fallback svg {
+	width: 22px;
+	height: 22px;
+	display: block;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media.is-fallback.has-icon-accent .yyjl-glossary-card-media {
+	background-image: radial-gradient(
+		circle at 50% 50%,
+		color-mix(in srgb, var(--yyjl-icon-accent) 14%, transparent) 0%,
+		transparent 72%
+	);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media.is-fallback.has-icon-accent .yyjl-glossary-card-media-fallback {
+	color: var(--yyjl-icon-accent);
+	opacity: 0.85;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media.is-fallback .yyjl-glossary-card-media-img {
+	display: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media.is-fallback .yyjl-glossary-card-media-fallback {
+	display: flex;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media:hover .yyjl-glossary-card-media-img {
+	filter: none;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card-main {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 13px 15px;
+}
+
+/* 战法卡（含羁绊标签）：固定首行标题 + 次行标签组，避免多标签挤压战法名并保证网格对齐 */
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media[data-media-kind='zhanfa'] .yyjl-glossary-card-head {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-card--media[data-media-kind='zhanfa'] .yyjl-glossary-card-title-wrap {
+	width: 100%;
+}
+
 .yyjl-v3-modal-backdrop .yyjl-glossary-card-tags {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 5px;
-	flex-shrink: 0;
+	max-width: 100%;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-glossary-card-name {
@@ -628,9 +789,8 @@
 	line-height: 1.25;
 	color: var(--yyjl-text-primary);
 	letter-spacing: 0.03em;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	white-space: normal;
+	word-break: break-word;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-glossary-card-desc {
@@ -870,7 +1030,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 6px 8px;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-build-card-title-wrap {
@@ -878,6 +1039,26 @@
 	align-items: center;
 	gap: 7px;
 	min-width: 0;
+	max-width: 100%;
+}
+
+/* 构筑战法卡：固定首行标题 + 次行彩色羁绊/状态标签，与图鉴视觉统一 */
+.yyjl-v3-modal-backdrop .yyjl-build-card--media[data-kind='zhanfa'] .yyjl-build-card-head {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card--media[data-kind='zhanfa'] .yyjl-build-card-title-wrap {
+	width: 100%;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-card-tags {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+	max-width: 100%;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-build-card-name {
@@ -886,9 +1067,8 @@
 	line-height: 1.25;
 	color: var(--yyjl-text-primary);
 	letter-spacing: 0.03em;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	white-space: normal;
+	word-break: break-word;
 }
 
 .yyjl-v3-modal-backdrop .yyjl-build-card-desc {
@@ -2601,4 +2781,240 @@
 	text-align: center;
 	font-size: 13px;
 	color: var(--yyjl-text-secondary);
+}
+
+/* 构筑总览弹窗：战法羁绊卡片 */
+.yyjl-v3-modal-backdrop .yyjl-build-bond-card {
+	padding: 12px 14px;
+	border: var(--yyjl-border-subtle);
+	border-radius: var(--yyjl-radius-sm);
+	background-color: var(--yyjl-surface-subtle);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-card.is-active {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-dot {
+	width: 6px;
+	height: 6px;
+	transform: rotate(45deg);
+	background-color: var(--bond-color, var(--yyjl-accent));
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-name {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-sub {
+	font-size: 11px;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-status {
+	font-family: var(--yyjl-font-num);
+	font-size: 11px;
+	color: var(--bond-color, var(--yyjl-accent));
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-tiers {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-tier {
+	display: flex;
+	align-items: flex-start;
+	gap: 7px;
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-tier.is-unlocked {
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-tier-num {
+	flex-shrink: 0;
+	min-width: 18px;
+	padding: 0 4px;
+	text-align: center;
+	font-family: var(--yyjl-font-num);
+	font-size: 10.5px;
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-xs);
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-build-bond-tier.is-unlocked .yyjl-build-bond-tier-num {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--bond-color, var(--yyjl-accent));
+	font-weight: 600;
+}
+
+/* 图鉴：羁绊标签芯片与双行子筛选 */
+.yyjl-v3-modal-backdrop .yyjl-tag--bond {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	background-color: var(--bond-accent, var(--yyjl-accent-subtle));
+	color: var(--bond-color, var(--yyjl-accent));
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subbar-rows {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-subbar-top {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-glossary-bondchips .yyjl-glossary-subchip.is-active {
+	border-color: var(--bond-color, var(--yyjl-accent));
+	color: var(--bond-color, var(--yyjl-accent));
+}
+
+/* ==========================================================================
+   十一、运行异常弹窗（复用 v3 单层弹窗壳、暗绯红警示语义与双按钮底栏）
+   ========================================================================== */
+.yyjl-v3-modal-backdrop .yyjl-modal-shell--error {
+	width: min(680px, calc(100vw - 48px));
+	max-height: min(82vh, 640px);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--yyjl-space-3);
+	padding: 18px 24px 20px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-summary {
+	padding: 10px 14px;
+	border: var(--yyjl-border-danger);
+	border-radius: var(--yyjl-radius-sm);
+	background-color: var(--yyjl-danger-subtle);
+	color: var(--yyjl-danger-hover);
+	font-family: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.55;
+	word-break: break-word;
+	user-select: text;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-stack-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-height: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-stack-label {
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.08em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-stack {
+	margin: 0;
+	padding: 12px 14px;
+	max-height: 300px;
+	overflow: auto;
+	border: var(--yyjl-border-hairline);
+	border-radius: var(--yyjl-radius-sm);
+	background-color: var(--yyjl-bg-base);
+	color: var(--yyjl-text-secondary);
+	font-family: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.6;
+	white-space: pre-wrap;
+	word-break: break-word;
+	user-select: text;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(95, 102, 114, 0.55) transparent;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-stack::-webkit-scrollbar {
+	width: 3px;
+	height: 3px;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-stack::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-stack::-webkit-scrollbar-thumb {
+	background-color: rgba(95, 102, 114, 0.55);
+	border-radius: var(--yyjl-radius-xs);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-footer {
+	flex-shrink: 0;
+	padding: 14px 24px;
+	border-top: var(--yyjl-border-hairline);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--yyjl-space-4);
+	background-color: var(--yyjl-surface-subtle);
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-footer-hint {
+	font-size: var(--yyjl-fs-xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.03em;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+}
+
+.yyjl-v3-modal-backdrop .yyjl-error-actions .yyjl-primary-btn,
+.yyjl-v3-modal-backdrop .yyjl-error-actions .yyjl-secondary-btn {
+	height: 36px;
+	padding: 0 18px;
+}
+
+@media (max-width: 640px) {
+	.yyjl-v3-modal-backdrop .yyjl-error-footer {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.yyjl-v3-modal-backdrop .yyjl-error-actions {
+		justify-content: flex-end;
+	}
 }

@@ -1,12 +1,12 @@
 /**
  * 《永夜将临》v2 遗物数据库（100% 适配无名杀默认牌堆与 3~5 血原生尺度）
- * 严禁遗物大幅增加 maxHp，生存向遗物统一采用护甲、战后回复或开局摸牌等原生机制
+ * 严禁遗物大幅增加 maxHp，生存向遗物统一采用护甲、战后回复或开局摸牌等机制
  */
 
 import { rollRandomSupply } from './supplies.js';
 
 /**
- * 旧版【影】遗物 ID → 新版附魔卡牌遗物 ID 自动迁移映射（兼容旧存档与局外图鉴）
+ * 旧版【蚀影】遗物 ID → 新版附魔卡牌遗物 ID 自动迁移映射（兼容旧存档与局外图鉴）
  */
 export const LEGACY_RELIC_ID_MAP = {
 	yyjl_relic_ink_censer: 'yyjl_relic_enchant_seal',
@@ -92,15 +92,15 @@ export const YYJL_RELICS = {
 		icon: '🦾',
 		rarity: 'common',
 		price: 140,
-		desc: '每场战斗你的首个回合开始时，获得 2 点护甲。',
+		desc: '每场战斗你的首个回合开始时，获得 1 点护甲。',
 	},
 	yyjl_relic_swift_feather: {
 		id: 'yyjl_relic_swift_feather',
 		name: '星隼之羽',
 		icon: '🪶',
 		rarity: 'common',
-		price: 145,
-		desc: '每场战斗你的首个回合摸牌阶段额外摸 2 张牌。',
+		price: 140,
+		desc: '每场战斗你的首个回合摸牌阶段额外摸 1 张牌。',
 	},
 	yyjl_relic_gilded_coin: {
 		id: 'yyjl_relic_gilded_coin',
@@ -131,16 +131,16 @@ export const YYJL_RELICS = {
 		icon: '✦',
 		rarity: 'common',
 		price: 135,
-		desc: '每场战斗开始时（发牌后），随机为你手牌中的 3 张牌附魔。',
+		desc: '战斗开始时，随机为你手牌中的 3 张牌附魔。',
 	},
-	yyjl_relic_sunder_drum: {
+	/* yyjl_relic_sunder_drum: {
 		id: 'yyjl_relic_sunder_drum',
 		name: '裂阵战鼓',
 		icon: '🥁',
 		rarity: 'common',
-		price: 140,
+		price: 240,
 		desc: '你对处于【破防】状态的敌方造成的伤害额外 +1（与破防基础易伤叠加）。',
-	},
+	}, */
 	yyjl_relic_bare_hand_band: {
 		id: 'yyjl_relic_bare_hand_band',
 		name: '素手禅带',
@@ -165,8 +165,8 @@ export const YYJL_RELICS = {
 		name: '秘银沙漏',
 		icon: '⏳',
 		rarity: 'uncommon',
-		price: 210,
-		desc: '你的回合开始时，对一名随机敌方造成 1 点伤害。',
+		price: 260,
+		desc: '你的回合开始时，对一名随机敌方造成 1 点固定伤害，不受增伤影响。',
 	},
 	yyjl_relic_thorn_crown: {
 		id: 'yyjl_relic_thorn_crown',
@@ -182,7 +182,7 @@ export const YYJL_RELICS = {
 		icon: '📜',
 		rarity: 'uncommon',
 		price: 175,
-		desc: '永夜商铺所有商品与服务享受 75 折优惠。',
+		desc: '永夜商铺所有商品与服务享受 5 折优惠。',
 	},
 	yyjl_relic_enchant_quill: {
 		id: 'yyjl_relic_enchant_quill',
@@ -198,7 +198,7 @@ export const YYJL_RELICS = {
 		icon: '🔮',
 		rarity: 'uncommon',
 		price: 220,
-		desc: '每场战斗前 2 次，敌方触发【破防】的伤害阈值由 2 点降至 1 点。',
+		desc: '每场战斗前 2 次，你对可破防敌方触发【破防】所需的单回合伤害阈值 -1（至多降至 1）。',
 	},
 	yyjl_relic_void_mantle: {
 		id: 'yyjl_relic_void_mantle',
@@ -206,7 +206,7 @@ export const YYJL_RELICS = {
 		icon: '🧥',
 		rarity: 'uncommon',
 		price: 215,
-		desc: '若防具栏为空或被废除，回合结束时自动获得 1 点护甲（至多 4 甲）；每有 1 个被废除的装备栏，摸牌阶段额外摸 1 张牌（至多 +2）。',
+		desc: '若防具栏为空或被废除，回合结束时自动获得 1 点护甲（至多 4 点）；每有 1 个被废除的装备栏，摸牌阶段额外摸 1 张牌（至多 +2）。',
 	},
 	yyjl_relic_aegis_core: {
 		id: 'yyjl_relic_aegis_core',
@@ -246,10 +246,14 @@ export const YYJL_RELICS = {
 			const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
 			runState.zhanfas = Array.isArray(runState.zhanfas) ? runState.zhanfas : [];
 			if (mgr) {
-				const upgradableId = runState.zhanfas.find(id => mgr.canUpgrade(id));
+				const upgradableId = runState.zhanfas.find(id => {
+					if (mgr.isYyjlBanned?.(id)) return false;
+					const next = mgr.getUpgradeTarget(id);
+					return Boolean(next && !mgr.isYyjlBanned?.(next));
+				});
 				if (upgradableId) {
 					const nextId = mgr.getUpgradeTarget(upgradableId);
-					if (nextId) {
+					if (nextId && !mgr.isYyjlBanned?.(nextId)) {
 						const idx = runState.zhanfas.indexOf(upgradableId);
 						if (idx !== -1) {
 							if (runState.zhanfas.includes(nextId)) {
@@ -266,14 +270,15 @@ export const YYJL_RELICS = {
 				}
 				const ownedIds = new Set(runState.zhanfas);
 				const ownedFamilies = new Set(
-					runState.zhanfas.map(id => mgr.getFamily(id)).filter(Boolean)
+					runState.zhanfas.map(id => mgr.getFamily(id, true)).filter(Boolean)
 				);
 				const [rolled] = mgr.rollRandom({
 					count: 1,
 					excludeIds: Array.from(ownedIds),
 					excludeFamilies: Array.from(ownedFamilies),
 					rarityWeights: { common: 0, rare: 45, epic: 55, legend: 0 },
-					filter: rec => rec.rarity === 'epic' || rec.rarity === 'rare',
+					useYyjlFamily: true,
+					filter: rec => !rec.yyjlBan && (rec.rarity === 'epic' || rec.rarity === 'rare'),
 				});
 				if (rolled) {
 					runState.zhanfas.push(rolled);
@@ -291,8 +296,8 @@ export const YYJL_RELICS = {
 		name: '破阵星纹',
 		icon: '⚡',
 		rarity: 'rare',
-		price: 245,
-		desc: '每当你触发【破防打断】时，立即摸 2 张牌并对该敌人造成 1 点雷电伤害（该伤害同样享受破防易伤 +1）。',
+		price: 445,
+		desc: '每当你触发【破防打断】时，立即摸 1 张牌并对该敌人造成 1 点雷电伤害（该伤害同样享受破防易伤 +1）。',
 	},
 	yyjl_relic_enchant_tome: {
 		id: 'yyjl_relic_enchant_tome',
@@ -309,8 +314,8 @@ export const YYJL_RELICS = {
 		name: '永夜之心',
 		icon: '💜',
 		rarity: 'boss',
-		price: 490,
-		desc: '每场战斗开局基础护甲 +1；出牌阶段使用【杀】的次数上限 +1。',
+		price: 300,
+		desc: '每场战斗开局基础护甲 +1。',
 		onAcquire(runState) {
 			runState.baseHujia = Math.min(8, (runState.baseHujia || 1) + 1);
 		},
@@ -329,7 +334,7 @@ export const YYJL_RELICS = {
 		icon: '⏳',
 		rarity: 'boss',
 		price: 300,
-		desc: '每回合摸牌阶段额外摸 2 张牌。',
+		desc: '摸牌阶段额外摸 3 张牌。',
 		tradeoff: '代价：你的手牌上限锁定为 3。',
 	},
 	yyjl_relic_blood_crown: {
@@ -360,8 +365,8 @@ export const YYJL_RELICS = {
 		icon: '🏮',
 		rarity: 'boss',
 		price: 300,
-		desc: '你每回合首次造成的伤害 +X、回合结束时获得 X 点护甲，X等于你手牌中【影】的数量（至多 +3）。',
-		tradeoff: '代价：每场战斗开局向你的手牌塞入 2 张【影】。',
+		desc: '你每回合首次造成的伤害 +X、回合结束时获得 X 点护甲，X等于你手牌中【蚀影】的数量（至多 +3）。',
+		tradeoff: '代价：每场战斗开局向你的手牌塞入 2 张【蚀影】。',
 	},
 	yyjl_relic_gambler_dice: {
 		id: 'yyjl_relic_gambler_dice',

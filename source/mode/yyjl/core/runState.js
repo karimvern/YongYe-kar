@@ -32,7 +32,7 @@ export const YYJL_ASCENSION_EFFECTS = [
 	{ level: 3, label: 'A3', desc: '第 2/3 幕普通战斗首名敌人开局获得 +1 点护甲' },
 	{ level: 4, label: 'A4', desc: '首领体力上限 +1' },
 	{ level: 5, label: 'A5', desc: '跨幕休整不再回满体力，改为恢复已损体力的 75%（至少 +1）' },
-	{ level: 6, label: 'A6', desc: '【永夜侵蚀】每场战斗开局，玩家手牌统一加入 1 张不可弃置的【影】' },
+	{ level: 6, label: 'A6', desc: '【永夜侵蚀】每场战斗开局，玩家手牌统一加入 1 张不可弃置的【蚀影】' },
 	{ level: 7, label: 'A7', desc: '精英与首领开局额外摸 1 张牌' },
 	{ level: 8, label: 'A8', desc: '首领开局额外获得 +1 点护甲' },
 	{ level: 9, label: 'A9', desc: '第 2/3 幕精英敌人必定携带至少 2 条词条' },
@@ -46,7 +46,7 @@ export const YYJL_ASCENSION_EFFECTS = [
 	{ level: 17, label: 'A17', desc: '第 2/3 幕所有普通战斗必定触发战场天象' },
 	{ level: 18, label: 'A18', desc: '敌方「噬牌」与首领用牌反制触发阈值 -1（5 张 → 4 张）' },
 	{ level: 19, label: 'A19', desc: '精英敌人体力上限 +1' },
-	{ level: 20, label: 'A20', desc: '【永夜终临】开局【影】再 +1（累计 2 张），终幕首领二阶段蓄能强化' },
+	{ level: 20, label: 'A20', desc: '【永夜终临】开局【蚀影】再 +1（累计 2 张），终幕首领二阶段蓄能强化；第三幕首领战变为两场连续战斗（击破首批首领后紧接着迎战剩余首领）' },
 ];
 
 /**
@@ -221,8 +221,8 @@ export function createNewRunState({
 		baseHujia,
 		nextBattleHujia: 0,
 		cursedEquipSlots: [], // 远征级废除装备栏（如 ['equip1']），可在篝火净化
-		startShadowCount: 0, // 事件等来源施加的远征级开局【影】数量，可在篝火净化
-		nextBattleShadowCount: 0, // 仅下场战斗生效的额外【影】数量
+		startShadowCount: 0, // 事件等来源施加的远征级开局【蚀影】数量，可在篝火净化
+		nextBattleShadowCount: 0, // 仅下场战斗生效的额外【蚀影】数量
 		seenEventIds: [], // 本局已触发的未知事件 ID，避免短时间重复
 		seenEncounterIds: [], // 本幕已遭遇的普通战模板 ID，跨幕重置防连重
 		seenEliteIds: [], // 本幕已遭遇的精英战模板 ID，跨幕重置防连重
@@ -509,32 +509,58 @@ export function getOwnedZhanfaIds(runState) {
 /**
  * 向远征构筑中添加 1 项永夜战法：
  * - 若已拥有同系列低阶战法，自动原地升阶替换
- * - 若已拥有同阶或更高阶战法则判重
+ * - 若已拥有同系列同阶其他战法（如《永夜将临》中的「拂衣去」系列），单局最多持有 1 项，领取新项会原地替换旧项
+ * - 若已拥有同系列更高阶战法则判重
  */
 export function addZhanfaToRun(runState, zhanfaId, lib = null) {
 	if (!runState || !zhanfaId) return { ok: false, reason: 'invalid' };
 	runState.zhanfas = Array.isArray(runState.zhanfas) ? runState.zhanfas : [];
-	if (runState.zhanfas.includes(zhanfaId)) {
-		return { ok: false, reason: 'duplicate' };
-	}
 	const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
 	const incomingRec = mgr?.get(zhanfaId);
-	if (incomingRec?.family) {
+	const targetId = incomingRec?.id || zhanfaId;
+	if (runState.zhanfas.includes(targetId)) {
+		return { ok: false, reason: 'duplicate' };
+	}
+	if (incomingRec?.yyjlBan) {
+		return { ok: false, reason: 'yyjl_banned' };
+	}
+	const incomingFamily = mgr?.getFamily
+		? mgr.getFamily(targetId, true)
+		: incomingRec?.yyjlFamily || incomingRec?.family || null;
+	if (incomingRec && incomingFamily) {
+		const incomingTier = incomingRec.tier || 1;
+		const matchedIndices = [];
 		for (let i = 0; i < runState.zhanfas.length; i++) {
 			const ownedId = runState.zhanfas[i];
 			const ownedRec = mgr.get(ownedId);
-			if (!ownedRec || ownedRec.family !== incomingRec.family) continue;
-			if ((ownedRec.tier || 1) >= (incomingRec.tier || 1)) {
+			const ownedFamily = mgr?.getFamily
+				? mgr.getFamily(ownedId, true)
+				: ownedRec?.yyjlFamily || ownedRec?.family || null;
+			if (!ownedRec || ownedFamily !== incomingFamily) continue;
+			matchedIndices.push({ index: i, id: ownedId, tier: ownedRec.tier || 1 });
+		}
+		if (matchedIndices.length) {
+			const maxOwnedTier = matchedIndices.reduce((m, x) => Math.max(m, x.tier), 0);
+			if (maxOwnedTier > incomingTier) {
 				return { ok: false, reason: 'already_higher_or_equal' };
 			}
-			runState.zhanfas[i] = incomingRec.id;
-			if (runState.stats) {
-				runState.stats.zhanfasUpgraded = (runState.stats.zhanfasUpgraded || 0) + 1;
+			const primary = matchedIndices[0];
+			runState.zhanfas[primary.index] = targetId;
+			for (let j = matchedIndices.length - 1; j >= 1; j--) {
+				runState.zhanfas.splice(matchedIndices[j].index, 1);
 			}
-			return { ok: true, upgradedFrom: ownedId, id: incomingRec.id };
+			if (incomingTier > maxOwnedTier) {
+				if (runState.stats) {
+					runState.stats.zhanfasUpgraded = (runState.stats.zhanfasUpgraded || 0) + 1;
+				}
+				return { ok: true, upgradedFrom: primary.id, replacedFrom: primary.id, id: targetId };
+			}
+			if (runState.stats) {
+				runState.stats.zhanfasAcquired = (runState.stats.zhanfasAcquired || 0) + 1;
+			}
+			return { ok: true, replacedFrom: primary.id, id: targetId };
 		}
 	}
-	const targetId = incomingRec?.id || zhanfaId;
 	runState.zhanfas.push(targetId);
 	if (runState.stats) {
 		runState.stats.zhanfasAcquired = (runState.stats.zhanfasAcquired || 0) + 1;
@@ -552,8 +578,9 @@ export function getUpgradableZhanfas(runState, lib = null) {
 	const ownedSet = new Set(runState.zhanfas);
 	const list = [];
 	for (const id of runState.zhanfas) {
+		if (mgr.isYyjlBanned?.(id)) continue;
 		const nextId = mgr.getUpgradeTarget(id);
-		if (!nextId || ownedSet.has(nextId)) continue;
+		if (!nextId || ownedSet.has(nextId) || mgr.isYyjlBanned?.(nextId)) continue;
 		list.push({
 			id,
 			nextId,
@@ -572,8 +599,10 @@ export function upgradeZhanfaInRun(runState, oldId, lib = null) {
 	const idx = runState.zhanfas.indexOf(oldId);
 	if (idx === -1) return { ok: false, reason: 'not_owned' };
 	const mgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
+	if (mgr?.isYyjlBanned?.(oldId)) return { ok: false, reason: 'yyjl_banned' };
 	const nextId = mgr?.getUpgradeTarget(oldId);
 	if (!nextId) return { ok: false, reason: 'not_upgradable' };
+	if (mgr?.isYyjlBanned?.(nextId)) return { ok: false, reason: 'yyjl_banned' };
 	const oldInfo = getZhanfaDisplayInfo(oldId, lib);
 	const nextInfo = getZhanfaDisplayInfo(nextId, lib);
 	if (runState.zhanfas.includes(nextId)) {
@@ -684,7 +713,7 @@ export function upgradeAnyCustomSkillInRun(runState) {
 }
 
 /**
- * 远征级侵蚀管理：废除装备栏与持久【影】诅咒（支持篝火净化）
+ * 远征级侵蚀管理：废除装备栏与持久【蚀影】诅咒（支持篝火净化）
  */
 export function addCursedEquipSlot(runState, slot) {
 	if (!runState || !slot) return false;
@@ -728,7 +757,7 @@ export function getShopPriceMultiplier(runState) {
 	let mult = 1;
 	if ((runState?.ascension || 0) >= 14) mult *= 1.15;
 	if ((runState?.anomalies || []).includes('anom_famine_market')) mult *= 1.35;
-	if (runState?.relics?.includes('yyjl_relic_merchant_vip')) mult *= 0.75;
+	if (runState?.relics?.includes('yyjl_relic_merchant_vip')) mult *= 0.5;
 	if (runState?.relics?.includes('yyjl_relic_gambler_dice')) mult *= 0.5;
 	return mult;
 }
@@ -769,7 +798,12 @@ export function applyOfferToRun(runState, offer, lib = null) {
 	if (!runState || !offer) return { applied: false, reason: 'invalid' };
 	if (offer.kind === 'zhanfa') {
 		const res = addZhanfaToRun(runState, offer.id, lib);
-		return { applied: res.ok, reason: res.reason, upgradedFrom: res.upgradedFrom || null };
+		return {
+			applied: res.ok,
+			reason: res.reason,
+			upgradedFrom: res.upgradedFrom || null,
+			replacedFrom: res.replacedFrom || null,
+		};
 	}
 	if (offer.kind === 'skill') {
 		const res = addSkillToRun(runState, offer.id);
@@ -805,6 +839,16 @@ export function consumeSupplyFromRun(runState, slotIndex) {
 	if (slotIndex < 0 || slotIndex >= runState.potions.length) return null;
 	const [supplyId] = runState.potions.splice(slotIndex, 1);
 	runState.stats.suppliesUsed = (runState.stats.suppliesUsed || 0) + 1;
+	return supplyId || null;
+}
+
+/**
+ * 主动丢弃指定槽位的随身战备道具（不计入已使用统计）
+ */
+export function discardSupplyFromRun(runState, slotIndex) {
+	if (!runState || !Array.isArray(runState.potions)) return null;
+	if (slotIndex < 0 || slotIndex >= runState.potions.length) return null;
+	const [supplyId] = runState.potions.splice(slotIndex, 1);
 	return supplyId || null;
 }
 
@@ -904,6 +948,33 @@ export function loadRunState(lib, gachaMode = undefined) {
 	if (!Array.isArray(cloned.encounteredWeatherIds)) cloned.encounteredWeatherIds = [];
 	if (!Array.isArray(cloned.anomalies)) cloned.anomalies = [];
 	if (!Array.isArray(cloned.zhanfas)) cloned.zhanfas = [];
+	// 兼容旧存档：同系列（含永夜将临专属 yyjlFamily）战法单局最多保留 1 项（高阶优先，同阶保留较新一项）
+	const zfMgr = lib?.yyZhanfa || globalThis?.lib?.yyZhanfa;
+	if (zfMgr && cloned.zhanfas.length > 1) {
+		const keptByFamily = new Map();
+		const deduped = [];
+		for (const id of cloned.zhanfas) {
+			if (!id) continue;
+			const rec = zfMgr.get(id);
+			const fam = zfMgr.getFamily
+				? zfMgr.getFamily(id, true)
+				: rec?.yyjlFamily || rec?.family || null;
+			if (!fam) {
+				if (!deduped.includes(id)) deduped.push(id);
+				continue;
+			}
+			const existing = keptByFamily.get(fam);
+			if (!existing) {
+				keptByFamily.set(fam, { id, tier: rec?.tier || 1, index: deduped.length });
+				deduped.push(id);
+			} else if ((rec?.tier || 1) >= existing.tier) {
+				deduped[existing.index] = id;
+				existing.id = id;
+				existing.tier = rec?.tier || 1;
+			}
+		}
+		cloned.zhanfas = deduped;
+	}
 	// 永夜原创战技统一为满级（兼容旧存档 Lv1）
 	cloned.pathSkillLevel = 2;
 	for (const entry of cloned.skills || []) {
@@ -912,7 +983,7 @@ export function loadRunState(lib, gachaMode = undefined) {
 			entry.isCustom = true;
 		}
 	}
-	// 旧版【影】遗物 ID 自动迁移至新版附魔遗物 ID（去重）
+	// 旧版【蚀影】遗物 ID 自动迁移至新版附魔遗物 ID（去重）
 	if (Array.isArray(cloned.relics)) {
 		cloned.relics = Array.from(new Set(cloned.relics.map(migrateLegacyRelicId).filter(Boolean)));
 	} else {

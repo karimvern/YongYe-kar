@@ -4,6 +4,7 @@
  */
 
 import { buildBlessingEvent, rollUnknownEvent } from './data/events.js';
+import { YYJL_BOSSES, pickRemainingActBossIds } from './data/enemies.js';
 import {
 	createNewRunState,
 	parseCharacterNativeHp,
@@ -58,8 +59,8 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 			const topBar = new YyjlTopBar(lib, {
 				onReturnLobby: () => {
 					returnToLobbyRequested = true;
+					battleHud.hide();
 					if (_status.yyjlBattleActive) {
-						battleHud.hide();
 						battleManager.abortBattle();
 					}
 					if (typeof _status.yyjlCancelCurrentWait === 'function') {
@@ -74,7 +75,7 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 				topBar.render(_status.yyjlRun, liveHp);
 			};
 			_status.yyjlRefreshSupplies = () => {
-				if (_status.yyjlBattleActive) {
+				if (_status.yyjlBattleActive || battleHud.isVisible()) {
 					battleHud.renderSupplies(_status.yyjlRun);
 				}
 			};
@@ -97,6 +98,63 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 						_status.yyjlCancelCurrentWait = null;
 						resolve(val);
 					});
+				});
+
+			const showA20DoubleBossIntermission = nextBossIds =>
+				waitPromise(done => {
+					const bossNames = (nextBossIds || [])
+						.map(id => YYJL_BOSSES[id]?.name || id)
+						.filter(Boolean)
+						.join(' / ');
+					const overlay = document.createElement('div');
+					overlay.className = 'yyjl-a20-intermission';
+					overlay.style.cssText = [
+						'position:fixed',
+						'inset:0',
+						'z-index:12000',
+						'display:flex',
+						'align-items:center',
+						'justify-content:center',
+						'background:radial-gradient(circle at center, rgba(32,16,44,0.88), rgba(8,6,14,0.94))',
+						'backdrop-filter:blur(6px)',
+						'color:#f8f1dc',
+						'font-family:inherit',
+					].join(';');
+					overlay.innerHTML = `
+						<div style="max-width:520px;width:90%;padding:28px 32px;border-radius:14px;border:1px solid rgba(244,196,105,0.45);background:linear-gradient(180deg,rgba(28,18,40,0.96),rgba(14,10,22,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.65);text-align:center;">
+							<div style="font-size:12px;letter-spacing:3px;color:#f59e0b;font-weight:700;margin-bottom:8px;">ASCENSION 20 · 终幕连战</div>
+							<div style="font-size:24px;font-weight:800;color:#fef3c7;margin-bottom:10px;">第二场首领战即将开始</div>
+							<div style="font-size:14px;color:rgba(248,241,220,0.82);line-height:1.6;margin-bottom:16px;">
+								首批首领已击溃！永夜王座深处的剩余首领紧接现身：
+							</div>
+							<div style="font-size:18px;font-weight:700;color:#ff85c0;padding:10px 14px;border-radius:8px;background:rgba(255,133,192,0.1);border:1px solid rgba(255,133,192,0.3);margin-bottom:20px;">
+								${bossNames || '终幕剩余首领'}
+							</div>
+							<button type="button" class="yyjl-a20-continue-btn" style="cursor:pointer;padding:10px 28px;border-radius:8px;border:1px solid rgba(251,191,36,0.65);background:linear-gradient(135deg,#b45309,#d97706);color:#fffbeb;font-size:15px;font-weight:700;letter-spacing:1px;">
+								立即迎战（2/2）
+							</button>
+						</div>
+					`;
+					document.body.appendChild(overlay);
+					let settled = false;
+					const prevCancel = _status.yyjlCancelCurrentWait;
+					const cleanup = () => {
+						clearTimeout(autoTimer);
+						overlay.remove();
+					};
+					const finish = val => {
+						if (settled) return;
+						settled = true;
+						cleanup();
+						done(val);
+					};
+					_status.yyjlCancelCurrentWait = () => {
+						cleanup();
+						prevCancel?.();
+					};
+					const btn = overlay.querySelector('.yyjl-a20-continue-btn');
+					btn?.addEventListener('click', () => finish({ ok: true }));
+					const autoTimer = setTimeout(() => finish({ ok: true }), 2400);
 				});
 
 			const exitToPreviousMode = () => {
@@ -176,6 +234,8 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 							onExitMode: exitToPreviousMode,
 						});
 					});
+
+					delete document.body.dataset.yyjlLobby;
 
 					if (!lobbyChoice || lobbyChoice.cancelled) continue;
 
@@ -291,27 +351,127 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 
 						// B3. 按节点类型分发房间体验
 						if (node.type === 'monster' || node.type === 'elite' || node.type === 'boss') {
-							const encounter = battleManager.prepareBattle(
-								runState,
-								node,
-								{
-									onBattleStart: () => {
-										battleHud.show(runState);
-										topBar.render(runState, game.me?.hp, node.row + 1);
+							const isA20FinalDoubleBoss =
+								node.type === 'boss' && runState.act >= 3 && (runState.ascension || 0) >= 20;
+							let outcome = null;
+
+							if (isA20FinalDoubleBoss) {
+								// 进阶 20 终幕双首领连战：第 1 场胜利后不发奖励，保留状态紧接着进入第 2 场剩余首领
+								let wave1BossIds =
+									nodeCache.encounter?.bossIds ||
+									node.bossIds ||
+									runState?.map?.actBossIds ||
+									[];
+								if (!nodeCache.a20BossWave1Cleared) {
+									const encounter1 = battleManager.prepareBattle(
+										runState,
+										node,
+										{
+											onBattleStart: () => {
+												battleHud.show(runState);
+												topBar.render(runState, game.me?.hp, node.row + 1);
+											},
+										},
+										nodeCache.encounter || null,
+										{ waveIndex: 1, waveTotal: 2 }
+									);
+									if (!nodeCache.encounter) {
+										nodeCache.encounter = JSON.parse(JSON.stringify(encounter1));
+										saveRunState(lib, game, runState, runGachaMode);
+									}
+									wave1BossIds = encounter1.bossIds || wave1BossIds;
+
+									const outcome1 = await battleManager.runBattleLoop(event);
+									battleHud.hide();
+									battleManager.resetArenaState(false);
+
+									if (returnToLobbyRequested || outcome1?.aborted) break;
+
+									if (!outcome1.victory) {
+										outcome = outcome1;
+									} else {
+										nodeCache.a20BossWave1Cleared = true;
+										if (
+											!Array.isArray(nodeCache.a20BossWave2Ids) ||
+											!nodeCache.a20BossWave2Ids.length
+										) {
+											nodeCache.a20BossWave2Ids = pickRemainingActBossIds(
+												runState.act,
+												wave1BossIds,
+												runState.seed
+											);
+										}
+										saveRunState(lib, game, runState, runGachaMode);
+										topBar.render(runState);
+
+										const interRes = await showA20DoubleBossIntermission(
+											nodeCache.a20BossWave2Ids
+										);
+										if (interRes?.cancelled || returnToLobbyRequested) break;
+									}
+								}
+
+								if (!outcome) {
+									const wave2BossIds =
+										Array.isArray(nodeCache.a20BossWave2Ids) &&
+										nodeCache.a20BossWave2Ids.length
+											? nodeCache.a20BossWave2Ids
+											: pickRemainingActBossIds(
+													runState.act,
+													wave1BossIds,
+													runState.seed
+											  );
+									nodeCache.a20BossWave2Ids = wave2BossIds;
+									const encounter2 = battleManager.prepareBattle(
+										runState,
+										node,
+										{
+											onBattleStart: () => {
+												battleHud.show(runState);
+												topBar.render(runState, game.me?.hp, node.row + 1);
+											},
+										},
+										nodeCache.encounterWave2 || null,
+										{
+											overrideBossIds: wave2BossIds,
+											waveIndex: 2,
+											waveTotal: 2,
+										}
+									);
+									if (!nodeCache.encounterWave2) {
+										nodeCache.encounterWave2 = JSON.parse(JSON.stringify(encounter2));
+										saveRunState(lib, game, runState, runGachaMode);
+									}
+
+									outcome = await battleManager.runBattleLoop(event);
+									battleHud.hide();
+									battleManager.resetArenaState(false);
+
+									if (returnToLobbyRequested || outcome?.aborted) break;
+								}
+							} else {
+								const encounter = battleManager.prepareBattle(
+									runState,
+									node,
+									{
+										onBattleStart: () => {
+											battleHud.show(runState);
+											topBar.render(runState, game.me?.hp, node.row + 1);
+										},
 									},
-								},
-								nodeCache.encounter || null
-							);
-							if (!nodeCache.encounter) {
-								nodeCache.encounter = JSON.parse(JSON.stringify(encounter));
-								saveRunState(lib, game, runState);
+									nodeCache.encounter || null
+								);
+								if (!nodeCache.encounter) {
+									nodeCache.encounter = JSON.parse(JSON.stringify(encounter));
+									saveRunState(lib, game, runState, runGachaMode);
+								}
+
+								outcome = await battleManager.runBattleLoop(event);
+								battleHud.hide();
+								battleManager.resetArenaState(false);
+
+								if (returnToLobbyRequested || outcome?.aborted) break;
 							}
-
-							const outcome = await battleManager.runBattleLoop(event);
-							battleHud.hide();
-							battleManager.resetArenaState(false);
-
-							if (returnToLobbyRequested || outcome?.aborted) break;
 
 							if (!outcome.victory) {
 								const { profile: updatedMeta, trialSummary } = recordRunResultDetailed(
@@ -388,6 +548,8 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 								const rewRes = await waitPromise(done => {
 									showRewardView(runState, outcome.reward, lib, () => done({ ok: true }), {
 										gachaActReward: runState.act < 3 ? actClearGachaReward : null,
+										nodeCache,
+										onPersist: () => saveRunState(lib, game, runState, runGachaMode),
 									});
 								});
 								if (rewRes?.cancelled || returnToLobbyRequested) {
@@ -498,16 +660,30 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 							markNodeCompleted();
 						} else if (node.type === 'shop') {
 							if (!nodeCache.shop) nodeCache.shop = {};
+							let shopOverlay = null;
 							const res = await waitPromise(done => {
-								showShopView(
+								shopOverlay = showShopView(
 									runState,
 									lib,
-									() => topBar.render(runState),
+									() => {
+										topBar.render(runState);
+										if (battleHud.isVisible()) {
+											battleHud.renderSupplies(runState);
+										}
+									},
 									() => done({ ok: true }),
 									nodeCache.shop,
-									() => saveRunState(lib, game, runState)
+									() => saveRunState(lib, game, runState, runGachaMode)
 								);
+								battleHud.show(runState, {
+									mode: 'shop',
+									onDiscard: () => {
+										saveRunState(lib, game, runState, runGachaMode);
+										shopOverlay?.yyjlRefreshShop?.();
+									},
+								});
 							});
+							battleHud.hide();
 							if (res?.cancelled || returnToLobbyRequested) break;
 							markNodeCompleted();
 						} else if (node.type === 'treasure') {
@@ -528,17 +704,76 @@ export function createYyjlMode(lib, game, ui, get, ai, _status) {
 			} catch (err) {
 				console.error('[永夜将临] 运行异常:', err);
 				document.querySelectorAll('.yyjl-main-screen').forEach(el => el.remove());
+				const esc = str =>
+					String(str ?? '')
+						.replace(/&/g, '&amp;')
+						.replace(/</g, '&lt;')
+						.replace(/>/g, '&gt;');
+				const rawStack = String(err?.stack || err || '未知错误');
+				const summaryLine = err?.message
+					? `${err.name || 'Error'}: ${err.message}`
+					: rawStack.split(/\r?\n/)[0] || '未知错误';
+
 				const errBox = document.createElement('div');
-				errBox.className = 'yyjl-overlay yyjl-main-screen';
+				errBox.className = 'yyjl-main-screen yyjl-v3-modal-backdrop';
+				errBox.setAttribute('role', 'dialog');
+				errBox.setAttribute('aria-modal', 'true');
+				errBox.setAttribute('aria-label', '永夜将临运行错误');
 				errBox.innerHTML = `
-					<div class="yyjl-scroll-body">
-						<div class="yyjl-panel" style="max-width:720px;">
-							<h2 class="yyjl-title" style="font-size:22px;">《永夜将临》发生运行错误</h2>
-							<pre style="white-space:pre-wrap;color:#fda4af;background:rgba(0,0,0,0.4);padding:12px;border-radius:10px;font-size:12px;overflow:auto;">${String(err?.stack || err)}</pre>
-							<button class="yyjl-btn yyjl-btn-gold" style="margin-top:14px;" data-act="back">返回上一模式</button>
+					<section class="yyjl-modal-shell yyjl-modal-shell--error">
+						<header class="yyjl-modal-header">
+							<div class="yyjl-modal-header-left">
+								<div class="yyjl-modal-title-row">
+									<h2 class="yyjl-modal-title">《永夜将临》发生运行错误</h2>
+									<span class="yyjl-tag yyjl-tag--danger">运行异常</span>
+								</div>
+								<p class="yyjl-modal-subtitle">当前远征流程已中断，可复制下方堆栈信息用于排查，或返回上一模式。</p>
+							</div>
+						</header>
+						<div class="yyjl-modal-body yyjl-error-body">
+							<div class="yyjl-error-summary">${esc(summaryLine)}</div>
+							<div class="yyjl-error-stack-wrap">
+								<span class="yyjl-error-stack-label">错误堆栈</span>
+								<pre class="yyjl-error-stack">${esc(rawStack)}</pre>
+							</div>
 						</div>
-					</div>
+						<footer class="yyjl-error-footer">
+							<span class="yyjl-error-footer-hint">完整日志已同步输出至控制台</span>
+							<div class="yyjl-error-actions">
+								<button type="button" class="yyjl-secondary-btn" data-act="copy">复制错误信息</button>
+								<button type="button" class="yyjl-primary-btn" data-act="back">返回上一模式</button>
+							</div>
+						</footer>
+					</section>
 				`;
+				const copyBtn = errBox.querySelector('[data-act="copy"]');
+				copyBtn?.addEventListener('click', async () => {
+					let copied = false;
+					try {
+						if (navigator.clipboard?.writeText) {
+							await navigator.clipboard.writeText(rawStack);
+							copied = true;
+						}
+					} catch {}
+					if (!copied) {
+						try {
+							const ta = document.createElement('textarea');
+							ta.value = rawStack;
+							ta.style.position = 'fixed';
+							ta.style.opacity = '0';
+							document.body.appendChild(ta);
+							ta.select();
+							copied = document.execCommand('copy');
+							ta.remove();
+						} catch {}
+					}
+					if (copyBtn) {
+						copyBtn.textContent = copied ? '已复制' : '复制失败';
+						setTimeout(() => {
+							if (copyBtn.isConnected) copyBtn.textContent = '复制错误信息';
+						}, 1800);
+					}
+				});
 				errBox.querySelector('[data-act="back"]')?.addEventListener('click', exitToPreviousMode);
 				document.body.appendChild(errBox);
 			}

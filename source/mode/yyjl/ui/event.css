@@ -952,6 +952,45 @@ body[data-yyjl-battle="1"] .yyjl-topbar .yyjl-dragging {
 	font-size: var(--yyjl-fs-xs);
 	line-height: 1.7;
 	color: var(--yyjl-text-secondary);
+	white-space: pre-line;
+}
+
+.yyjl-ev-tooltip .yyjl-ev-tooltip-tiers {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.yyjl-ev-tooltip .yyjl-ev-tooltip-tier {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	font-size: var(--yyjl-fs-xs);
+	line-height: 1.65;
+	color: rgba(154, 161, 172, 0.58);
+}
+
+.yyjl-ev-tooltip .yyjl-ev-tooltip-tier-num {
+	flex-shrink: 0;
+	font-family: var(--yyjl-font-num);
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+	color: var(--yyjl-text-muted);
+}
+
+.yyjl-ev-tooltip .yyjl-ev-tooltip-tier-desc {
+	flex: 1;
+	min-width: 0;
+}
+
+.yyjl-ev-tooltip .yyjl-ev-tooltip-tier.is-active {
+	color: var(--bond-color, var(--yyjl-accent));
+	color: color-mix(in srgb, var(--bond-color, var(--yyjl-accent)) 74%, #f4f6f9);
+}
+
+.yyjl-ev-tooltip .yyjl-ev-tooltip-tier.is-active .yyjl-ev-tooltip-tier-num {
+	color: var(--bond-color, var(--yyjl-accent));
+	font-weight: 700;
 }
 
 .yyjl-ev-tooltip .yyjl-ev-tooltip-extra {

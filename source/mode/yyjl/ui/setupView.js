@@ -37,7 +37,7 @@ import {
 
 const RENDER_CHUNK_SIZE = 60;
 
-// 选将界面浏览记忆（步骤 / 武将包 / 筛选 / 搜索 / 选中武将 / 滚动位置），普通模式与抽卡模式隔离
+// 选将界面浏览记忆（武将包 / 筛选 / 搜索 / 选中武将 / 滚动位置），普通模式与抽卡模式隔离
 const SETUP_MEMORY_KEY = 'yyjl_setup_view_memory_v1';
 const GACHA_SETUP_MEMORY_KEY = 'yyjl_gacha_setup_view_memory_v1';
 const SETUP_MEMORY_CATEGORIES = new Set(['all', 'free', 'fav', 'recent', 'uncleared', 'cleared']);
@@ -468,7 +468,7 @@ export function renderExpeditionSetupView({
 			: 'all';
 
 	const state = {
-		step: savedMemory?.step === 2 ? 2 : 1,
+		step: 1,
 		selectedPathId: 'blade',
 		selectedCharId: rememberedCharId,
 		selectedAscension: loadSelectedAscension(lib, gachaMode, maxAsc),
@@ -899,7 +899,6 @@ export function renderExpeditionSetupView({
 	let memorySaveTimer = null;
 	let lastMemorySnapshot = '';
 	const collectSetupMemory = () => ({
-		step: state.step,
 		selectedCharId: state.selectedCharId,
 		search: state.search,
 		pack: state.pack,
@@ -1834,10 +1833,10 @@ export function renderExpeditionSetupView({
 			step2RenderedOnce = true;
 			renderFilters();
 			renderRosterGrid();
+			restoreRosterScrollIfNeeded();
 			renderInspectPanel();
 			renderBatchBar();
 		}
-		schedulePersistSetupMemory();
 	};
 
 	// ===== 简洁确认弹窗（严格遵循 tokens.css，零 Emoji） =====
@@ -2258,20 +2257,11 @@ export function renderExpeditionSetupView({
 		});
 	});
 
-	// 初始渲染（按记忆位置恢复步骤 / 筛选 / 武将 / 滚动位置）
+	// 初始渲染（始终从 01 选择命途开始；进入 02 选择武将时恢复筛选 / 武将 / 滚动位置）
 	renderAscDropdown();
 	renderAnomDropdown();
 	renderStepState();
-	if (state.step === 2) {
-		step2RenderedOnce = true;
-		renderFilters();
-		renderRosterGrid();
-		restoreRosterScrollIfNeeded();
-		renderInspectPanel();
-		renderBatchBar();
-	} else {
-		renderStep1();
-	}
+	renderStep1();
 
 	return overlay;
 }

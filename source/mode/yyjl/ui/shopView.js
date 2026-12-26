@@ -11,6 +11,7 @@
 
 import { YYJL_RELICS, rollRandomRelic } from '../data/relics.js';
 import { getShopOfferBasePrice, rollShopTier1Offers } from '../data/boons.js';
+import { computeZhanfaBonds, getYyjlBondDef, buildBondTiersTooltip } from '../data/bonds.js';
 import { YYJL_SUPPLIES, rollRandomSupply } from '../data/supplies.js';
 import {
 	applyOfferToRun,
@@ -23,7 +24,7 @@ import {
 } from '../core/runState.js';
 import { openSkillSelectModal } from './topBar.js';
 import { hideYyjlPopover, RELIC_RARITY_META, escapeHtml } from './glossary.js';
-import { hideMinimalTooltip } from './eventView.js';
+import { bindMinimalTooltip, hideMinimalTooltip } from './eventView.js';
 import { resolveOfferCardMeta } from './rewardView.js';
 import { getSemanticIconSpec } from './semanticIcons.js';
 import { YyjlSfx } from '../core/uiSfx.js';
@@ -290,7 +291,11 @@ function renderPriceButton({ price, disabled, statusText, isSold, isDanger, data
 function buildOfferCaption(meta, sold) {
 	if (sold) return '已收入构筑';
 	if (meta.offer?.kind === 'zhanfa') {
-		if (meta.replacesZhanfa) return '高阶战法 · 自动升阶替换';
+		if (meta.replacesZhanfa) {
+			return meta.replacesZhanfaMode === 'swap'
+				? '同系列战法 · 领取将替换旧项'
+				: '高阶战法 · 自动升阶替换';
+		}
 		return '永夜战法 · 不占技能槽';
 	}
 	if (meta.offer?.kind === 'skill') {
@@ -384,6 +389,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 	const render = () => {
 		const discount = getShopPriceMultiplier(runState);
 		const priceOf = base => Math.max(10, Math.round(base * discount));
+		const bondSummary = computeZhanfaBonds(runState.zhanfas || [], lib);
 		const forgetReward = 50;
 		const healPrice = priceOf(55);
 		const forgetUsed = Boolean(cacheObj.forgetUsed);
@@ -430,6 +436,24 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 											? ' is-uncommon'
 											: '';
 						const typeLabel = stripPlainText(meta.disp?.tagLabel || meta.categoryLabel || '');
+						const bondTagsHtml =
+							Array.isArray(meta.bondBadges) && meta.bondBadges.length
+								? `<div class="yyjl-shop-bond-tags">${meta.bondBadges
+										.map(
+											b =>
+												`<span class="yyjl-shop-bond-tag" data-shop-bond-tip="${escapeHtml(b.id)}" style="--bond-color:${escapeHtml(b.color)};--bond-accent:${escapeHtml(b.accent)}"><span class="yyjl-shop-bond-dot" aria-hidden="true"></span>${escapeHtml(b.name)}</span>`
+										)
+										.join('')}</div>`
+								: '';
+						let bondDeltaHtml = '';
+						if (!sold && meta.bondDelta?.changes?.length) {
+							const deltaParts = meta.bondDelta.changes.map(ch =>
+								ch.unlockedTier > 0
+									? `<span class="is-unlock" style="--bond-color:${escapeHtml(ch.color)}">★购入激活 ${escapeHtml(ch.name)}(${ch.unlockedTier})</span>`
+									: `<span style="--bond-color:${escapeHtml(ch.color)}">${escapeHtml(ch.name)} ${ch.beforeCount}→${ch.afterCount}</span>`
+							);
+							bondDeltaHtml = `<p class="yyjl-shop-bond-delta${meta.bondDelta.unlocked.length ? ' is-unlock' : ''}">${deltaParts.join(' · ')}</p>`;
+						}
 						const noteHtml = meta.note
 							? `<p class="yyjl-offer-note${meta.replaceEquip || meta.replacesZhanfa ? ' is-replace' : ''}">${escapeHtml(meta.note)}</p>`
 							: '';
@@ -455,6 +479,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 											<span class="yyjl-rarity-label${rarityCls}">${escapeHtml(meta.rarityLabel)}</span>
 											${typeLabel ? `<span class="yyjl-meta-dot" aria-hidden="true">·</span><span class="yyjl-meta-type">${escapeHtml(typeLabel)}</span>` : ''}
 										</div>
+										${bondTagsHtml}
 									</div>
 								</div>
 
@@ -462,6 +487,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 									<div class="yyjl-desc-scroll">
 										<p class="yyjl-offer-desc">${escapeHtml(meta.desc)}</p>
 									</div>
+									${bondDeltaHtml}
 									${noteHtml}
 								</div>
 
@@ -649,6 +675,15 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 				? '<span class="yyjl-shop-discount-tag">已享永夜商会契 75 折</span>'
 				: '<span class="yyjl-shop-gold-note">点击价格即刻成交 · 离开后货架刷新</span>';
 
+		const shopBondsBarHtml = bondSummary.present.length
+			? `<div class="yyjl-shop-bond-strip" aria-label="当前战法羁绊">${bondSummary.present
+					.map(e => {
+						const targetTier = e.nextTier || e.maxTier;
+						return `<span class="yyjl-shop-bond-pill${e.isActive ? ' is-active' : ''}" data-shop-bond-tip="${escapeHtml(e.id)}" tabindex="0" style="--bond-color:${escapeHtml(e.color)};--bond-accent:${escapeHtml(e.accent)}"><span class="yyjl-shop-bond-dot" aria-hidden="true"></span><span>${escapeHtml(e.name)}</span><span class="yyjl-shop-bond-num">${e.count}${targetTier ? `/${targetTier}` : ''}</span></span>`;
+					})
+					.join('')}</div>`
+			: '';
+
 		overlay.innerHTML = `
 			<main class="yyjl-shop-stage">
 				<section class="yyjl-shop-header" aria-label="永夜商铺页头">
@@ -663,6 +698,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 							<span class="yyjl-shop-gold-val">${gold}</span>
 							${discountHtml}
 						</div>
+						${shopBondsBarHtml}
 					</div>
 
 					<button type="button" class="yyjl-leave-btn" data-act="leave">
@@ -692,7 +728,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 							<h2 class="yyjl-shop-section-title">随身战备道具</h2>
 							<span class="yyjl-shop-section-meta">
 								一次性消耗 · 当前
-								<span class="yyjl-shop-section-meta-num${bagFull ? ' is-full' : ''}">${suppliesCount}/${maxSupplies}</span>
+								<span class="yyjl-shop-section-meta-num${bagFull ? ' is-full' : ''}">${suppliesCount}/${maxSupplies}</span>${bagFull ? ' · 可打开战备栏点击丢弃' : ''}
 							</span>
 						</div>
 						<div class="yyjl-supplies-grid">${suppliesHtml}</div>
@@ -769,6 +805,20 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 			if (imgEl.complete && imgEl.naturalWidth === 0) {
 				handleImgError();
 			}
+		});
+
+		// 绑定商铺内羁绊标签与羁绊进度条悬浮说明
+		overlay.querySelectorAll('[data-shop-bond-tip]').forEach(el => {
+			const bondId = el.dataset.shopBondTip;
+			const def = getYyjlBondDef(bondId);
+			const entry = bondSummary.byId[bondId];
+			if (!def) return;
+			bindMinimalTooltip(el, () => ({
+				title: `羁绊 · ${def.name}${entry ? `（当前 ${entry.count} 项${entry.activeTier ? ` · 已激活 ${entry.activeTier} 档` : ''}）` : ''}`,
+				category: def.subtitle || '永夜战法羁绊',
+				bondTiers: buildBondTiersTooltip(bondId, entry?.activeTier || 0),
+				extra: def.desc,
+			}));
 		});
 
 		// 绑定第一层：技能与强化秘卷购买（含满槽替换流程）
@@ -894,6 +944,7 @@ export function renderShopView(runState, lib, onRefreshTopBar, onDone, cacheObj 
 		});
 	};
 
+	overlay.yyjlRefreshShop = render;
 	render();
 	return overlay;
 }

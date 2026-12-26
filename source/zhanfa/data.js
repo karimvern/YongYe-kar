@@ -1,11 +1,12 @@
 /**
- * 永夜战法精选数据库（145 项精选本体持续 Buff 战法 + 23 项单阶战法 Ⅱ 阶升阶版 = 168 项）
+ * 永夜战法精选数据库（145 项精选本体持续 Buff 战法 + 23 项单阶战法 Ⅱ 阶升阶版 + 永夜原创战法）
  *
  * 筛选原则（已定稿）：
  * - 排除虎符类、一次性直接给牌类、改体力上限/一次性护甲类、雷鸣、稳定体质、稳定进攻（共 24 项）
  * - 保留稳定后勤、稳定承载、稳定士气，解除东风与巧器的禁用限制
  * - 修复药理重名与布阵/愈战愈勇/战斗学习/远谋逆序编号，统一建立 family / tier / upgradeTo 升阶链
- * - 卡图统一复用本体 image/zhanfa/zf_*.png，命名空间与本体完全隔离（yyzf_*）
+ * - 本体卡图复用 image/zhanfa/zf_*.png，永夜原创战法卡图置于 extension/永夜之境/image/zhanfa/，命名空间与本体完全隔离（yyzf_*）
+ * - 支持 yyjlBan: true 标签：带有该标签的战法将在《永夜将临》模式中失效
  */
 
 export const EXCLUDED_VANILLA_ZHANFA_IDS = [
@@ -76,6 +77,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '东风Ⅰ',
 			info: '当你造成属性伤害后，本轮你造成的属性伤害+1',
 			family: 'dongfeng',
+			tags: ['element', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_dongfeng2',
 			card: { image: 'image/zhanfa/zf_dongfeng.png', ai: { basic: { value: 7.2 } } },
@@ -109,6 +111,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '东风Ⅱ',
 			info: '你每回合首张属性伤害牌伤害+1；当你造成属性伤害后，本轮你造成的属性伤害+1',
 			family: 'dongfeng',
+			tags: ['element', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_dongfeng.png', ai: { basic: { value: 8.6 } } },
 			skill: {
@@ -162,6 +165,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '巧器Ⅰ',
 			info: '你每回合使用的第一张普通锦囊牌额外结算一次',
 			family: 'qiaoqi',
+			tags: ['arcane'],
 			tier: 1,
 			upgradeTo: 'yyzf_qiaoqi2',
 			card: { image: 'image/zhanfa/zf_qiaoqi.png', ai: { basic: { value: 7.5 } } },
@@ -180,6 +184,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '巧器Ⅱ',
 			info: '你每回合使用的前两张普通锦囊牌额外结算一次',
 			family: 'qiaoqi',
+			tags: ['arcane'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_qiaoqi.png', ai: { basic: { value: 8.8 } } },
 			skill: {
@@ -198,6 +203,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '勤勉',
 			info: '跳过你的判定阶段',
 			family: 'qinmian',
+			tags: ['bulwark', 'scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_qinmian.png', ai: { basic: { value: 6.1 } } },
 			skill: {
@@ -209,10 +215,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_tianrenheyi: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '天人合一',
 			info: '若你使用的牌与你判定区的某张牌花色相同，此牌造成的伤害+1',
 			family: 'tianrenheyi',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_tianrenheyi.png', ai: { basic: { value: 5.7 } } },
 			skill: {
@@ -230,6 +238,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '全力',
 			info: '你每回合使用的前X张普通锦囊牌额外结算一次（X为你有牌的区域数）',
 			family: 'quanli',
+			tags: ['arcane', 'tactics'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_quanli.png', ai: { basic: { value: 6.6 } } },
 			skill: {
@@ -245,10 +254,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 4. 拔刀术 Ⅰ → Ⅱ =====
 		yyzf_badaoshu: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '拔刀术Ⅰ',
 			info: '若上一轮你未造成任何伤害，则你本轮造成的所有伤害+1',
 			family: 'badaoshu',
+			tags: ['burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_badaoshu2',
 			card: { image: 'image/zhanfa/zf_badaoshu.png', ai: { basic: { value: 5.8 } } },
@@ -261,10 +272,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_badaoshu2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '拔刀术Ⅱ',
 			info: '若上一轮造成的伤害小于3，则你本轮造成的所有伤害+1',
 			family: 'badaoshu',
+			tags: ['burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_badaoshu.png', ai: { basic: { value: 8.2 } } },
 			skill: {
@@ -286,6 +299,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '搬运Ⅰ',
 			info: '你的回合开始时，从随机敌方手牌区获得1张牌',
 			family: 'banyun',
+			tags: ['scheme', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_banyun2',
 			card: { image: 'image/zhanfa/zf_banyun.png', ai: { basic: { value: 6 } } },
@@ -310,10 +324,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_banyun2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '搬运Ⅱ',
 			info: '你的回合开始时，从随机敌方手牌区获得2张牌',
 			family: 'banyun',
+			tags: ['scheme', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_banyun.png', ai: { basic: { value: 8.4 } } },
 			skill: {
@@ -328,6 +344,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '博闻Ⅰ',
 			info: '你的回合开始时，从牌堆中获得一张随机锦囊牌',
 			family: 'bowen',
+			tags: ['arcane', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_bowen2',
 			card: { image: 'image/zhanfa/zf_bowen.png', ai: { basic: { value: 7 } } },
@@ -338,6 +355,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_bowen2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '博闻Ⅱ',
 			info: '你的回合开始时，从牌堆中获得两张随机锦囊牌',
@@ -351,6 +369,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_bowen3: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '博闻Ⅲ',
 			info: '你的回合开始时，从牌堆中获得三张随机锦囊牌',
@@ -365,10 +384,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 7. 搏命 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_boming: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '搏命Ⅰ',
 			info: '手牌上限-2，出杀次数+1',
 			family: 'boming',
+			tags: ['blade', 'blood'],
 			tier: 1,
 			upgradeTo: 'yyzf_boming2',
 			card: { image: 'image/zhanfa/zf_boming.png', ai: { basic: { value: 4 } } },
@@ -384,10 +405,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_boming2: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '搏命Ⅱ',
 			info: '手牌上限-1，出杀次数+1',
 			family: 'boming',
+			tags: ['blade', 'blood'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_boming.png', ai: { basic: { value: 5.8 } } },
 			skill: {
@@ -408,6 +431,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '布阵Ⅰ',
 			info: '从第7轮开始，你的摸牌数+1',
 			family: 'buzhen',
+			tags: ['tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_buzhen2',
 			card: { image: 'image/zhanfa/zf_buzhen.png', ai: { basic: { value: 4 } } },
@@ -423,6 +447,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '布阵Ⅱ',
 			info: '从第5轮开始，你的摸牌数+1',
 			family: 'buzhen',
+			tags: ['tactics'],
 			tier: 2,
 			upgradeTo: 'yyzf_buzhen3',
 			card: { image: 'image/zhanfa/zf_buzhen.png', ai: { basic: { value: 4.8 } } },
@@ -438,6 +463,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '布阵Ⅲ',
 			info: '从第3轮开始，你的摸牌数+1',
 			family: 'buzhen',
+			tags: ['tactics'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_buzhen.png', ai: { basic: { value: 5.8 } } },
 			skill: {
@@ -454,6 +480,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '藏桃户Ⅰ',
 			info: '【桃】不计入手牌上限',
 			family: 'cangtaohu',
+			tags: ['vitality', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_cangtaohu2',
 			card: { image: 'image/zhanfa/zf_cangtaohu.png', ai: { basic: { value: 5.3 } } },
@@ -473,6 +500,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '藏桃户Ⅱ',
 			info: '【桃】和【酒】不计入手牌上限',
 			family: 'cangtaohu',
+			tags: ['vitality', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_cangtaohu.png', ai: { basic: { value: 6.4 } } },
 			skill: {
@@ -495,6 +523,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '草船借箭',
 			info: '【无懈可击】获得抵消的锦囊牌',
 			family: 'caochuanjiejian',
+			tags: ['arcane', 'scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_caochuanjiejian.png', ai: { basic: { value: 4.9 } } },
 			skill: {
@@ -532,6 +561,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '策定天下Ⅰ',
 			info: '出牌阶段限一次，当你使用锦囊牌造成伤害后，摸一张牌',
 			family: 'cedingtianxia',
+			tags: ['arcane', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_cedingtianxia2',
 			card: { image: 'image/zhanfa/zf_cedingtianxia.png', ai: { basic: { value: 5.6 } } },
@@ -548,6 +578,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '策定天下Ⅱ',
 			info: '出牌阶段限一次，当你使用锦囊牌造成伤害后，摸两张牌',
 			family: 'cedingtianxia',
+			tags: ['arcane', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_cedingtianxia.png', ai: { basic: { value: 7.2 } } },
 			skill: {
@@ -562,6 +593,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '趁其不备Ⅰ',
 			info: '你使用【过河拆桥】时，至多弃置目标两张牌',
 			family: 'chenqibubei',
+			tags: ['scheme', 'arcane'],
 			tier: 1,
 			upgradeTo: 'yyzf_chenqibubei2',
 			card: { image: 'image/zhanfa/zf_chenqibubei.png', ai: { basic: { value: 5.5 } } },
@@ -586,6 +618,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '趁其不备Ⅱ',
 			info: '你使用【过河拆桥】时，至多弃置目标三张牌',
 			family: 'chenqibubei',
+			tags: ['scheme', 'arcane'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_chenqibubei.png', ai: { basic: { value: 7.5 } } },
 			skill: {
@@ -600,6 +633,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '淬血Ⅰ',
 			info: '你每轮【杀】首次造成伤害后摸一张牌',
 			family: 'cuixue',
+			tags: ['blade', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_cuixue2',
 			card: { image: 'image/zhanfa/zf_cuixue.png', ai: { basic: { value: 6.1 } } },
@@ -615,6 +649,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '淬血Ⅱ',
 			info: '你每轮【杀】首次造成伤害后摸两张牌',
 			family: 'cuixue',
+			tags: ['blade', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_cuixue.png', ai: { basic: { value: 7.6 } } },
 			skill: {
@@ -629,6 +664,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '胆量剥夺',
 			info: '敌方的出杀次数-1，最低为1',
 			family: 'danliangboduo',
+			tags: ['scheme', 'bulwark'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_danliangboduo.png', ai: { basic: { value: 6.7 } } },
 			skill: {
@@ -659,6 +695,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '当头一棒Ⅰ',
 			info: '每轮，你的首张【杀】伤害+1',
 			family: 'dangtouyibang',
+			tags: ['blade', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_dangtouyibang2',
 			card: { image: 'image/zhanfa/zf_dangtouyibang.png', ai: { basic: { value: 7.5 } } },
@@ -674,6 +711,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '当头一棒Ⅱ',
 			info: '每轮，你的首张【杀】伤害+2',
 			family: 'dangtouyibang',
+			tags: ['blade', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_dangtouyibang.png', ai: { basic: { value: 8.5 } } },
 			skill: {
@@ -688,6 +726,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '赌术Ⅰ',
 			info: '你的拼点牌点数+3（最大为K）',
 			family: 'dushu',
+			tags: ['scheme'],
 			tier: 1,
 			upgradeTo: 'yyzf_dushu2',
 			card: { image: 'image/zhanfa/zf_dushu.png', ai: { basic: { value: 4.5 } } },
@@ -714,6 +753,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '赌术Ⅱ',
 			info: '你的拼点牌点数+6（最大为K）',
 			family: 'dushu',
+			tags: ['scheme'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_dushu2.png', ai: { basic: { value: 4.8 } } },
 			skill: {
@@ -728,6 +768,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '断粮草',
 			info: '敌方摸牌数-1，最低为2',
 			family: 'duanliangcao',
+			tags: ['scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_duanliangcao2.png', ai: { basic: { value: 6.2 } } },
 			skill: {
@@ -758,6 +799,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '多多益善Ⅰ',
 			info: '每回合你第5次摸牌后，你摸一张牌',
 			family: 'duoduoyishan',
+			tags: ['tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_duoduoyishan2',
 			card: { image: 'image/zhanfa/zf_duoduoyishan.png', ai: { basic: { value: 5.8 } } },
@@ -779,6 +821,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '多多益善Ⅱ',
 			info: '每回合你第3次摸牌后，你摸一张牌',
 			family: 'duoduoyishan',
+			tags: ['tactics'],
 			tier: 2,
 			upgradeTo: 'yyzf_duoduoyishan3',
 			card: { image: 'image/zhanfa/zf_duoduoyishan.png', ai: { basic: { value: 6.7 } } },
@@ -795,10 +838,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_duoduoyishan3: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '多多益善Ⅲ',
 			info: '每回合你第3次摸牌后，你摸两张牌',
 			family: 'duoduoyishan',
+			tags: ['tactics'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_duoduoyishan.png', ai: { basic: { value: 7.4 } } },
 			skill: {
@@ -813,6 +858,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '二连击',
 			info: '你的出牌阶段，你的出杀次数+1',
 			family: 'lianji',
+			tags: ['blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_sanlianji',
 			card: { image: 'image/zhanfa/zf_erlianji.png', ai: { basic: { value: 7 } } },
@@ -826,6 +872,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '三连击',
 			info: '你的出牌阶段，你的出杀次数+2',
 			family: 'lianji',
+			tags: ['blade'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_erlianji.png', ai: { basic: { value: 8.6 } } },
 			skill: {
@@ -836,10 +883,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 20. 二生三 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_ershengsan: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '二生三Ⅰ',
 			info: '【无中生有】额外摸1张牌',
 			family: 'ershengsan',
+			tags: ['arcane', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_ershengsan2',
 			card: { image: 'image/zhanfa/zf_ershengsan.png', ai: { basic: { value: 5.2 } } },
@@ -855,10 +904,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_ershengsan2: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '二生三Ⅱ',
 			info: '【无中生有】额外摸2张牌',
 			family: 'ershengsan',
+			tags: ['arcane', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_ershengsan.png', ai: { basic: { value: 6.8 } } },
 			skill: {
@@ -873,6 +924,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '反刺',
 			info: '每回合首次受到伤害后对所有敌方造成1点伤害',
 			family: 'fanci',
+			tags: ['bulwark', 'burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fanci.png', ai: { basic: { value: 8.7 } } },
 			skill: {
@@ -889,10 +941,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 22. 奋进 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_fenjin: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '奋进Ⅰ',
 			info: '当体力大于2点，回合开始时失去1点体力并摸两张牌',
 			family: 'fenjin',
+			tags: ['blood', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_fenjin2',
 			card: { image: 'image/zhanfa/zf_fenjin.png', ai: { basic: { value: 4.2 } } },
@@ -909,10 +963,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_fenjin2: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '奋进Ⅱ',
 			info: '当体力大于2点，回合开始时失去1点体力并摸三张牌',
 			family: 'fenjin',
+			tags: ['blood', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_fenjin.png', ai: { basic: { value: 6 } } },
 			skill: {
@@ -923,10 +979,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 23. 丰收年 =====
 		yyzf_fengshounian: {
+			//yyjlBan: true,
 			rarity: 'rare',
 			translate: '丰收年',
 			info: '你使用的【五谷丰登】仅友方角色可以获得牌',
 			family: 'fengshounian',
+			tags: ['arcane', 'tactics'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fengshounian.png', ai: { basic: { value: 5.1 } } },
 			skill: {
@@ -941,12 +999,14 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 
-		// ===== 24. 拂衣去系列（各独立系列） =====
+		// ===== 24. 拂衣去系列（正常模式各独立系列；永夜将临模式统一 family: 'fuyiqu'，单局至多持有 1 项且新领替换旧项） =====
 		yyzf_fuyiqusha: {
 			rarity: 'rare',
 			translate: '拂衣去·杀',
 			info: '你的回合开始时，你获得一张【杀】',
 			family: 'fuyiqusha',
+			yyjlFamily: 'fuyiqu',
+			tags: ['blade'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 5.9 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'sha' },
@@ -956,6 +1016,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·火',
 			info: '你的回合开始时，你获得一张【火攻】',
 			family: 'fuyiquhuo',
+			yyjlFamily: 'fuyiqu',
+			tags: ['element', 'arcane'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 5 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'huogong' },
@@ -965,6 +1027,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·闪',
 			info: '你的回合开始时，你获得一张【闪】',
 			family: 'fuyiqushan',
+			yyjlFamily: 'fuyiqu',
+			tags: ['bulwark'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 6.2 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'shan' },
@@ -974,6 +1038,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·桃',
 			info: '你的回合开始时，你获得一张【桃】',
 			family: 'fuyiqutao',
+			yyjlFamily: 'fuyiqu',
+			tags: ['vitality'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 9 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'tao' },
@@ -983,6 +1049,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·拆',
 			info: '你的回合开始时，你获得一张【过河拆桥】',
 			family: 'fuyiquchai',
+			yyjlFamily: 'fuyiqu',
+			tags: ['scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 8.1 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'guohe' },
@@ -992,6 +1060,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·决',
 			info: '你的回合开始时，你获得一张【决斗】',
 			family: 'fuyiqujue',
+			yyjlFamily: 'fuyiqu',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 8 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'juedou' },
@@ -1001,6 +1071,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·锁',
 			info: '你的回合开始时，你获得一张【铁索连环】',
 			family: 'fuyiqusuo',
+			yyjlFamily: 'fuyiqu',
+			tags: ['element', 'arcane'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 7.8 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'tiesuo' },
@@ -1010,6 +1082,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '拂衣去·顺',
 			info: '你的回合开始时，你获得一张【顺手牵羊】',
 			family: 'fuyiqushun',
+			yyjlFamily: 'fuyiqu',
+			tags: ['scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_fuyiqusha.png', ai: { basic: { value: 9.2 } } },
 			skill: { inherit: 'yyzf_tpl_anyGain', cardFilter: 'shunshou' },
@@ -1017,6 +1091,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 25. 隔山打牛 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_geshandaniu: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '隔山打牛Ⅰ',
 			info: '你对其他人造成伤害时，无视其护甲',
@@ -1035,6 +1110,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_geshandaniu2: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '隔山打牛Ⅱ',
 			info: '你对其他人造成伤害时无视其护甲；若目标拥有护甲，此伤害+1',
@@ -1057,10 +1133,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 26. 关刀之脊 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_guandaozhiji: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '关刀之脊Ⅰ',
 			info: '方片【杀】无距离限制',
 			family: 'guandaozhiji',
+			tags: ['blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_guandaozhiji2',
 			card: { image: 'image/zhanfa/zf_guandaozhiji.png', ai: { basic: { value: 4.5 } } },
@@ -1073,10 +1151,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_guandaozhiji2: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '关刀之脊Ⅱ',
 			info: '红色【杀】无距离限制',
 			family: 'guandaozhiji',
+			tags: ['blade'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_guandaozhiji.png', ai: { basic: { value: 6.2 } } },
 			skill: {
@@ -1094,6 +1174,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '关公刃Ⅰ',
 			info: '红桃【杀】伤害+1',
 			family: 'guangongren',
+			tags: ['blade', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_guangongren2',
 			card: { image: 'image/zhanfa/zf_guangongren.png', ai: { basic: { value: 7.5 } } },
@@ -1109,6 +1190,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '关公刃Ⅱ',
 			info: '红色【杀】伤害+1',
 			family: 'guangongren',
+			tags: ['blade', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_guangongren.png', ai: { basic: { value: 8.6 } } },
 			skill: {
@@ -1121,10 +1203,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 28. 酣战 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_hanzhan: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '酣战Ⅰ',
 			info: '你使用/受到的【决斗】对方需要两张杀',
 			family: 'hanzhan',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_hanzhan2',
 			card: { image: 'image/zhanfa/zf_hanzhan.png', ai: { basic: { value: 5.7 } } },
@@ -1160,10 +1244,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_hanzhan2: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '酣战Ⅱ',
 			info: '你使用/受到的【决斗】对方需要两张杀，且你使用的【决斗】伤害+1',
 			family: 'hanzhan',
+			tags: ['arcane', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_hanzhan.png', ai: { basic: { value: 7 } } },
 			skill: {
@@ -1197,6 +1283,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '好身法',
 			info: '【闪】不计入手牌上限',
 			family: 'haoshenfa',
+			tags: ['bulwark', 'tactics'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_haoshenfa.png', ai: { basic: { value: 6.8 } } },
 			skill: {
@@ -1217,6 +1304,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '横江锁',
 			info: '【铁索连环】能指定任意个目标',
 			family: 'hengjiangsuo',
+			tags: ['element', 'arcane'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_hengjiangsuo.png', ai: { basic: { value: 6.1 } } },
 			skill: {
@@ -1236,6 +1324,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '衡锋Ⅰ',
 			info: '回合内首次造成的伤害+1，回合外首次受到的伤害+1',
 			family: 'hengfeng',
+			tags: ['burst', 'blood'],
 			tier: 1,
 			upgradeTo: 'yyzf_hengfeng2',
 			card: { image: 'image/zhanfa/zf_hengfeng.png', ai: { basic: { value: 7.2 } } },
@@ -1279,6 +1368,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '衡锋Ⅱ',
 			info: '回合内首次造成的伤害+2，回合外首次受到的伤害+2',
 			family: 'hengfeng',
+			tags: ['burst', 'blood'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_hengfeng.png', ai: { basic: { value: 8.3 } } },
 			skill: {
@@ -1303,10 +1393,11 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 32. 后发先至 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_houfaxianzhi: {
-			rarity: 'rare',
+			rarity: 'epic',
 			translate: '后发先至Ⅰ',
 			info: '摸牌阶段，你的摸牌数-1；你的回合结束时，你摸3张牌',
 			family: 'houfaxianzhi',
+			tags: ['tactics', 'bulwark'],
 			tier: 1,
 			upgradeTo: 'yyzf_houfaxianzhi2',
 			card: { image: 'image/zhanfa/zf_houfaxianzhi.png', ai: { basic: { value: 7.35 } } },
@@ -1327,10 +1418,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_houfaxianzhi2: {
-			rarity: 'epic',
+			yyjlBan: true,
+			rarity: 'legend',
 			translate: '后发先至Ⅱ',
 			info: '摸牌阶段，你的摸牌数-1；你的回合结束时，你摸4张牌',
 			family: 'houfaxianzhi',
+			tags: ['tactics', 'bulwark'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_houfaxianzhi.png', ai: { basic: { value: 8.6 } } },
 			skill: {
@@ -1345,6 +1438,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '厚实Ⅰ',
 			info: '每轮你受到的首次伤害-1',
 			family: 'houshi',
+			tags: ['bulwark'],
 			tier: 1,
 			upgradeTo: 'yyzf_houshi2',
 			card: { image: 'image/zhanfa/zf_houshi.png', ai: { basic: { value: 7.5 } } },
@@ -1366,6 +1460,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '厚实Ⅱ',
 			info: '每轮你前两次受到的伤害-1',
 			family: 'houshi',
+			tags: ['bulwark'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_houshi.png', ai: { basic: { value: 9.5 } } },
 			skill: {
@@ -1381,10 +1476,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 34. 虎骨酒 Ⅰ → Ⅱ =====
 		yyzf_hugujiu: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '虎骨酒Ⅰ',
 			info: '每回合，你可以额外使用1次【酒】',
 			family: 'hugujiu',
+			tags: ['blade', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_hugujiu2',
 			card: { image: 'image/zhanfa/zf_hugujiu.png', ai: { basic: { value: 6 } } },
@@ -1394,10 +1491,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_hugujiu2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '虎骨酒Ⅱ',
 			info: '每回合，你可以额外使用2次【酒】',
 			family: 'hugujiu',
+			tags: ['blade', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_hugujiu.png', ai: { basic: { value: 7.5 } } },
 			skill: {
@@ -1412,6 +1511,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '护甲Ⅰ',
 			info: '每轮开始时，你获得1点护甲',
 			family: 'hujia',
+			tags: ['bulwark'],
 			tier: 1,
 			upgradeTo: 'yyzf_hujia2',
 			card: { image: 'image/zhanfa/zf_hujia.png', ai: { basic: { value: 6.9 } } },
@@ -1428,6 +1528,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '护甲Ⅱ',
 			info: '每轮开始时，你获得2点护甲',
 			family: 'hujia',
+			tags: ['bulwark'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_hujia.png', ai: { basic: { value: 8.9 } } },
 			skill: {
@@ -1438,10 +1539,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 36. 及时雨 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_jishiyu: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '及时雨Ⅰ',
 			info: '回合外失去最后一张手牌后，摸两张牌',
 			family: 'jishiyu',
+			tags: ['blood', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_jishiyu2',
 			card: { image: 'image/zhanfa/zf_jishiyu.png', ai: { basic: { value: 4.9 } } },
@@ -1462,10 +1565,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_jishiyu2: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '及时雨Ⅱ',
 			info: '回合外失去最后一张手牌后，摸三张牌',
 			family: 'jishiyu',
+			tags: ['blood', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_jishiyu.png', ai: { basic: { value: 6.4 } } },
 			skill: {
@@ -1480,6 +1585,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '技艺Ⅰ',
 			info: '当你的技能直接造成伤害时，此伤害+1',
 			family: 'jiyi',
+			tags: ['burst', 'arcane'],
 			tier: 1,
 			upgradeTo: 'yyzf_jiyi2',
 			card: { image: 'image/zhanfa/zf_jiyi.png', ai: { basic: { value: 5.6 } } },
@@ -1495,6 +1601,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '技艺Ⅱ',
 			info: '当你的技能直接造成伤害时，此伤害+2',
 			family: 'jiyi',
+			tags: ['burst', 'arcane'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_jiyi.png', ai: { basic: { value: 6.6 } } },
 			skill: {
@@ -1505,10 +1612,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 38. 结盟 =====
 		yyzf_jiemeng: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '结盟',
 			info: '你使用的【桃园结义】友方角色回复双倍体力',
 			family: 'jiemeng',
+			tags: ['vitality', 'arcane'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_jiemeng.png', ai: { basic: { value: 4 } } },
 			skill: {
@@ -1532,6 +1641,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '锦囊计',
 			info: '手牌上限+X（X为本回合摸牌阶段摸牌数的一半）',
 			family: 'jinnangji',
+			tags: ['tactics'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_jinnangji.png', ai: { basic: { value: 5.9 } } },
 			skill: {
@@ -1558,6 +1668,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 40. 荆棘甲 =====
 		yyzf_jingjijia: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '荆棘甲',
 			info: '每次受到伤害后对伤害来源造成1点伤害',
@@ -1575,10 +1686,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 41. 精于谋略 Ⅰ → Ⅱ =====
 		yyzf_jingyumoulve: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '精于谋略Ⅰ',
 			info: '你手牌数量少于4，你的【杀】伤害+1',
 			family: 'jingyumoulve',
+			tags: ['blade', 'blood'],
 			tier: 1,
 			upgradeTo: 'yyzf_jingyumoulve2',
 			card: { image: 'image/zhanfa/zf_jingyumoulve.png', ai: { basic: { value: 5.8 } } },
@@ -1590,10 +1703,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_jingyumoulve2: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '精于谋略Ⅱ',
 			info: '你手牌数量少于6，你的【杀】伤害+1',
 			family: 'jingyumoulve',
+			tags: ['blade', 'blood'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_jingyumoulve.png', ai: { basic: { value: 6.8 } } },
 			skill: {
@@ -1610,6 +1725,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '绝对无懈',
 			info: '其他角色无法响应你的【无懈可击】',
 			family: 'jueduiwuxie',
+			tags: ['arcane', 'scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_jueduiwuxie.png', ai: { basic: { value: 5.2 } } },
 			skill: {
@@ -1629,6 +1745,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '狂暴Ⅰ',
 			info: '当你的体力值不大于2时，你造成的伤害+1',
 			family: 'kuangbao_dmg',
+			tags: ['blood', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_kuangbao2',
 			card: { image: 'image/zhanfa/zf_kuangbao.png', ai: { basic: { value: 6.5 } } },
@@ -1644,6 +1761,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '狂暴Ⅱ',
 			info: '当你的体力值不大于3时，你造成的伤害+1',
 			family: 'kuangbao_dmg',
+			tags: ['blood', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_kuangbao.png', ai: { basic: { value: 7.2 } } },
 			skill: {
@@ -1654,10 +1772,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_kuangbao3: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '狂暴·汲Ⅰ',
 			info: '当你的体力值不大于3时，你摸牌数+1',
 			family: 'kuangbao_draw',
+			tags: ['blood', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_kuangbao4',
 			card: { image: 'image/zhanfa/zf_kuangbao.png', ai: { basic: { value: 6.6 } } },
@@ -1669,10 +1789,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_kuangbao4: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '狂暴·汲Ⅱ',
 			info: '当你的体力值不大于5时，你摸牌数+1',
 			family: 'kuangbao_draw',
+			tags: ['blood', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_kuangbao.png', ai: { basic: { value: 7.3 } } },
 			skill: {
@@ -1689,6 +1811,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '牢固装备',
 			info: '你的装备不能被弃置',
 			family: 'laoguzhuangbei',
+			tags: ['bulwark'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_laoguzhuangbei.png', ai: { basic: { value: 5.5 } } },
 			skill: {
@@ -1709,6 +1832,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '雷火势Ⅰ',
 			info: '每回合限一次，你使用的第一张属性【杀】伤害+1',
 			family: 'leihuoshi',
+			tags: ['element', 'blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_leihuoshi2',
 			card: { image: 'image/zhanfa/zf_leihuoshi.png', ai: { basic: { value: 5.9 } } },
@@ -1728,6 +1852,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '雷火势Ⅱ',
 			info: '每回合限一次，你使用的第一张属性【杀】伤害+2',
 			family: 'leihuoshi',
+			tags: ['element', 'blade'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_leihuoshi.png', ai: { basic: { value: 7 } } },
 			skill: {
@@ -1742,6 +1867,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '烈变Ⅰ',
 			info: '从第6轮开始，你的锦囊和技能造成的伤害+1',
 			family: 'liebian',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_liebian2',
 			card: { image: 'image/zhanfa/zf_liebian.png', ai: { basic: { value: 5.8 } } },
@@ -1758,6 +1884,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '烈变Ⅱ',
 			info: '从第4轮开始，你的锦囊和技能造成的伤害+1',
 			family: 'liebian',
+			tags: ['arcane', 'burst'],
 			tier: 2,
 			upgradeTo: 'yyzf_liebian3',
 			card: { image: 'image/zhanfa/zf_liebian.png', ai: { basic: { value: 6.8 } } },
@@ -1774,6 +1901,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '烈变Ⅲ',
 			info: '从第2轮开始，你的锦囊和技能造成的伤害+1',
 			family: 'liebian',
+			tags: ['arcane', 'burst'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_liebian.png', ai: { basic: { value: 7.8 } } },
 			skill: {
@@ -1791,6 +1919,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '妙技Ⅰ',
 			info: '每回合首张锦囊造成的伤害+1',
 			family: 'miaoji',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_miaoji2',
 			card: { image: 'image/zhanfa/zf_miaoji.png', ai: { basic: { value: 6.3 } } },
@@ -1809,6 +1938,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '妙技Ⅱ',
 			info: '每回合前两张锦囊造成的伤害+1',
 			family: 'miaoji',
+			tags: ['arcane', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_miaoji2.png', ai: { basic: { value: 7.6 } } },
 			skill: {
@@ -1826,6 +1956,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '妙手空空',
 			info: '你使用的【顺手牵羊】无距离限制',
 			family: 'miaoshoukongkong',
+			tags: ['scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_miaoshoukongkong.png', ai: { basic: { value: 5 } } },
 			skill: {
@@ -1839,10 +1970,11 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 49. 摸牌 Ⅰ → Ⅱ =====
 		yyzf_mopai: {
-			rarity: 'rare',
+			rarity: 'epic',
 			translate: '摸牌Ⅰ',
 			info: '摸牌阶段，你的摸牌数+1',
 			family: 'mopai',
+			tags: ['tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_mopai2',
 			card: { image: 'image/zhanfa/zf_mopai.png', ai: { basic: { value: 6.2 } } },
@@ -1853,6 +1985,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '摸牌Ⅱ',
 			info: '摸牌阶段，你的摸牌数+2',
 			family: 'mopai',
+			tags: ['tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_mopai.png', ai: { basic: { value: 8.2 } } },
 			skill: { inherit: 'yyzf_tpl_phaseDraw', num: 2 },
@@ -1864,6 +1997,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '木牛流马',
 			info: '你的摸牌阶段，你额外摸两张牌，手牌上限-1',
 			family: 'muniuliuma',
+			tags: ['tactics', 'blood'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_muniuliuma.png', ai: { basic: { value: 7.2 } } },
 			skill: {
@@ -1883,6 +2017,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '皮囊Ⅰ',
 			info: '手牌上限+1',
 			family: 'pinang',
+			tags: ['tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_pinang2',
 			card: { image: 'image/zhanfa/zf_pinang.png', ai: { basic: { value: 5.7 } } },
@@ -1893,6 +2028,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '皮囊Ⅱ',
 			info: '手牌上限+2',
 			family: 'pinang',
+			tags: ['tactics'],
 			tier: 2,
 			upgradeTo: 'yyzf_pinang3',
 			card: { image: 'image/zhanfa/zf_pinang.png', ai: { basic: { value: 6.5 } } },
@@ -1903,6 +2039,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '皮囊Ⅲ',
 			info: '手牌上限+5',
 			family: 'pinang',
+			tags: ['tactics'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_pinang.png', ai: { basic: { value: 7.7 } } },
 			skill: { inherit: 'yyzf_tpl_maxHandcard', modNum: 5 },
@@ -1914,6 +2051,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '偏转甲',
 			info: '每次受到伤害后对随机敌方造成1点伤害',
 			family: 'pianzhuanjia',
+			tags: ['bulwark', 'burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_pianzhuanjia.png', ai: { basic: { value: 8 } } },
 			skill: { inherit: 'yyzf_tpl_directDamage' },
@@ -1921,10 +2059,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 53. 破釜沉舟 =====
 		yyzf_pofuchenzhou: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '破釜沉舟',
 			info: '回合外受到伤害一次大于等于3点时，对伤害来源造成等量同属性伤害',
 			family: 'pofuchenzhou',
+			tags: ['bulwark', 'element'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_pofuchenzhou.png', ai: { basic: { value: 4.5 } } },
 			skill: {
@@ -1940,10 +2080,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 54. 强取豪夺 & 巧取豪夺 =====
 		yyzf_qiangquhaoduo: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '强取豪夺',
 			info: '【顺手牵羊】时目标手牌可见',
 			family: 'qiangquhaoduo',
+			tags: ['scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_qiangquhaoduo.png', ai: { basic: { value: 5.4 } } },
 			skill: {
@@ -1957,10 +2099,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_qiaoquhaoduo: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '巧取豪夺',
 			info: '你的【借刀杀人】成功时，伤害+1',
 			family: 'qiaoquhaoduo',
+			tags: ['scheme', 'arcane'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_qiaoquhaoduo.png', ai: { basic: { value: 4.3 } } },
 			skill: {
@@ -1982,6 +2126,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '弱反馈Ⅰ',
 			info: '受到1点伤害后，摸一张牌',
 			family: 'ruofankui',
+			tags: ['bulwark', 'blood'],
 			tier: 1,
 			upgradeTo: 'yyzf_ruofankui2',
 			card: { image: 'image/zhanfa/zf_ruofankui.png', ai: { basic: { value: 6.3 } } },
@@ -1995,10 +2140,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_ruofankui2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '弱反馈Ⅱ',
 			info: '受到1点伤害后，摸两张牌',
 			family: 'ruofankui',
+			tags: ['bulwark', 'blood'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_ruofankui.png', ai: { basic: { value: 8.5 } } },
 			skill: {
@@ -2009,10 +2156,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 56. 弱袭 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_ruoxi: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '弱袭Ⅰ',
 			info: '你的手牌小于当前体力时，你造成的伤害+1',
 			family: 'ruoxi',
+			tags: ['blood', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_ruoxi2',
 			card: { image: 'image/zhanfa/zf_ruoxi.png', ai: { basic: { value: 7.4 } } },
@@ -2024,10 +2173,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_ruoxi2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '弱袭Ⅱ',
 			info: '你的手牌不大于当前体力时，你造成的伤害+1',
 			family: 'ruoxi',
+			tags: ['blood', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_ruoxi.png', ai: { basic: { value: 8.8 } } },
 			skill: {
@@ -2044,6 +2195,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '三板斧Ⅰ',
 			info: '你的每第三张【杀】伤害+1',
 			family: 'sanbanfu',
+			tags: ['blade', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_sanbanfu2',
 			card: { image: 'image/zhanfa/zf_sanbanfu.png', ai: { basic: { value: 6.7 } } },
@@ -2061,6 +2213,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '三板斧Ⅱ',
 			info: '你的每第三张【杀】伤害+2',
 			family: 'sanbanfu',
+			tags: ['blade', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_sanbanfu.png', ai: { basic: { value: 8.7 } } },
 			skill: {
@@ -2073,8 +2226,9 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 		yyzf_shenlongbaiwei: {
 			rarity: 'rare',
 			translate: '神龙摆尾Ⅰ',
-			info: '你每摸九张卡牌，你对随机敌方造成1点伤害',
+			info: '你每摸十张卡牌，你对随机敌方造成1点伤害',
 			family: 'shenlongbaiwei',
+			tags: ['tactics', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_shenlongbaiwei2',
 			card: { image: 'image/zhanfa/zf_shenlongbaiwei.png', ai: { basic: { value: 6.1 } } },
@@ -2087,15 +2241,17 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 						.getAllHistory('gain', evt => evt.getParent()?.name === 'draw', event)
 						.reduce((sum, evt) => sum + evt.cards.length, 0);
 					const cur = prev + event.cards.length;
-					return Math.floor(cur / 9) - Math.floor(prev / 9);
+					return Math.floor(cur / 10) - Math.floor(prev / 10);
 				},
 			},
 		},
 		yyzf_shenlongbaiwei2: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '神龙摆尾Ⅱ',
 			info: '你每摸六张卡牌，你对随机敌方造成1点伤害',
 			family: 'shenlongbaiwei',
+			tags: ['tactics', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_shenlongbaiwei.png', ai: { basic: { value: 8.1 } } },
 			skill: {
@@ -2117,6 +2273,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '噬血Ⅰ',
 			info: '回复1点体力后，摸一张牌',
 			family: 'shixue',
+			tags: ['vitality', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_shixue2',
 			card: { image: 'image/zhanfa/zf_shixue.png', ai: { basic: { value: 7.2 } } },
@@ -2134,6 +2291,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '噬血Ⅱ',
 			info: '回复1点体力后，摸两张牌',
 			family: 'shixue',
+			tags: ['vitality', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_shixue.png', ai: { basic: { value: 8.6 } } },
 			skill: {
@@ -2148,6 +2306,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '手到擒来Ⅰ',
 			info: '每回合你使用第七张牌后，你摸一张牌',
 			family: 'shoudaoqinlai',
+			tags: ['tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_shoudaoqinlai2',
 			card: { image: 'image/zhanfa/zf_shoudaoqinlai.png', ai: { basic: { value: 5.6 } } },
@@ -2164,6 +2323,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '手到擒来Ⅱ',
 			info: '每回合你使用第五张牌后，你摸一张牌',
 			family: 'shoudaoqinlai',
+			tags: ['tactics'],
 			tier: 2,
 			upgradeTo: 'yyzf_shoudaoqinlai3',
 			card: { image: 'image/zhanfa/zf_shoudaoqinlai.png', ai: { basic: { value: 6.5 } } },
@@ -2179,6 +2339,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '手到擒来Ⅲ',
 			info: '每回合你使用第五张牌后，你摸两张牌',
 			family: 'shoudaoqinlai',
+			tags: ['tactics'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_shoudaoqinlai.png', ai: { basic: { value: 7.4 } } },
 			skill: {
@@ -2196,6 +2357,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '双掠Ⅰ',
 			info: '你使用的【顺手牵羊】可额外结算一次',
 			family: 'shuanglve',
+			tags: ['scheme', 'arcane'],
 			tier: 1,
 			upgradeTo: 'yyzf_shuanglve2',
 			card: { image: 'image/zhanfa/zf_shuanglve.png', ai: { basic: { value: 6 } } },
@@ -2211,6 +2373,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '双掠Ⅱ',
 			info: '你使用的【顺手牵羊】无距离限制且额外结算一次',
 			family: 'shuanglve',
+			tags: ['scheme', 'arcane'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_shuanglve.png', ai: { basic: { value: 7.5 } } },
 			skill: {
@@ -2229,6 +2392,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '双刃Ⅰ',
 			info: '每轮，你的首张【杀】至多能额外选择1个目标',
 			family: 'shuangren',
+			tags: ['blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_shuangren2',
 			card: { image: 'image/zhanfa/zf_shuangren.png', ai: { basic: { value: 6.7 } } },
@@ -2274,6 +2438,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '双刃Ⅱ',
 			info: '每轮，你的首张【杀】至多能额外选择2个目标',
 			family: 'shuangren',
+			tags: ['blade'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_shuangren.png', ai: { basic: { value: 7.7 } } },
 			skill: {
@@ -2288,6 +2453,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '剔甲术',
 			info: '对护甲造成双倍伤害',
 			family: 'tijiashu',
+			tags: ['burst', 'scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_tijiashu.png', ai: { basic: { value: 6.9 } } },
 			skill: {
@@ -2305,6 +2471,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '偷袭Ⅰ',
 			info: '黑桃【杀】无次数限制',
 			family: 'touxi',
+			tags: ['blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_touxi2',
 			card: { image: 'image/zhanfa/zf_touxi.png', ai: { basic: { value: 7 } } },
@@ -2319,6 +2486,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '偷袭Ⅱ',
 			info: '黑色【杀】无次数限制',
 			family: 'touxi',
+			tags: ['blade'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_touxi.png', ai: { basic: { value: 8.3 } } },
 			skill: {
@@ -2330,6 +2498,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 65. 稳定系列（按定稿保留：稳定后勤、稳定承载、稳定士气） =====
 		yyzf_wendinghouqin: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '稳定后勤',
 			info: '摸牌阶段摸牌数固定为5',
@@ -2350,6 +2519,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '稳定承载',
 			info: '手牌上限固定为8',
 			family: 'wendingchengzai',
+			tags: ['tactics', 'bulwark'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_wendingchengzai.png', ai: { basic: { value: 7.9 } } },
 			skill: {
@@ -2361,10 +2531,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_wendingshiqi: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '稳定士气',
 			info: '您的所有伤害值固定为2',
 			family: 'wendingshiqi',
+			tags: ['burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_wendingshiqi.png', ai: { basic: { value: 8 } } },
 			skill: {
@@ -2382,6 +2554,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '卧薪尝胆Ⅰ',
 			info: '回合外每受到1次伤害，下回合出杀次数+1',
 			family: 'woxinchangdan',
+			tags: ['bulwark', 'blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_woxinchangdan2',
 			card: { image: 'image/zhanfa/zf_woxinchangdan.png', ai: { basic: { value: 7.4 } } },
@@ -2414,6 +2587,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '卧薪尝胆Ⅱ',
 			info: '回合外每受到1次伤害，下回合出杀次数+1且手牌上限+1',
 			family: 'woxinchangdan',
+			tags: ['bulwark', 'blade'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_woxinchangdan.png', ai: { basic: { value: 8.6 } } },
 			skill: {
@@ -2448,10 +2622,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 67. 狭路相逢 / 信手拈来 / 虚焰 / 蓄力箭 =====
 		yyzf_xialuxiangfeng: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '狭路相逢',
 			info: '受到【决斗】伤害后回复1点体力',
 			family: 'xialuxiangfeng',
+			tags: ['vitality', 'blood'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_xialuxiangfeng.png', ai: { basic: { value: 5 } } },
 			skill: {
@@ -2469,6 +2645,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '信手拈来',
 			info: '你的手牌上限不因体力值改变而改变',
 			family: 'xinshounianlai',
+			tags: ['blood', 'tactics'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_xinshounianlai.png', ai: { basic: { value: 6.5 } } },
 			skill: {
@@ -2484,6 +2661,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '虚焰',
 			info: '【火攻】弃置改为展示',
 			family: 'xuyan',
+			tags: ['element', 'arcane'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_xuyan.png', ai: { basic: { value: 5.8 } } },
 			skill: {
@@ -2511,6 +2689,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '蓄力箭',
 			info: '你使用的【万箭齐发】其他角色需要使用2张【闪】来响应',
 			family: 'xulijian',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_xulijian.png', ai: { basic: { value: 4.2 } } },
 			skill: {
@@ -2541,10 +2720,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 68. 蓄势 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_xushi: {
+			yyjlBan: true,
 			rarity: 'rare',
 			translate: '蓄势Ⅰ',
 			info: '本回合没出杀，则下回合杀伤害+1（最多+1）',
 			family: 'xushi',
+			tags: ['blade', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_xushi2',
 			card: { image: 'image/zhanfa/zf_xushi.png', ai: { basic: { value: 6 } } },
@@ -2566,10 +2747,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_xushi2: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '蓄势Ⅱ',
 			info: '本回合没出杀，则下回合杀伤害+2（最多+2）',
 			family: 'xushi',
+			tags: ['blade', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_xushi.png', ai: { basic: { value: 7.4 } } },
 			skill: {
@@ -2584,6 +2767,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '眼线',
 			info: '【过河拆桥】时目标手牌可见',
 			family: 'yanxian',
+			tags: ['scheme'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_yanxian.png', ai: { basic: { value: 6.2 } } },
 			skill: {
@@ -2603,6 +2787,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '药理Ⅰ',
 			info: '每回合首次回复体力时，额外回复1点',
 			family: 'yaoli',
+			tags: ['vitality'],
 			tier: 1,
 			upgradeTo: 'yyzf_yaoli2',
 			card: { image: 'image/zhanfa/zf_yaoli.png', ai: { basic: { value: 6.5 } } },
@@ -2626,6 +2811,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '药理Ⅱ',
 			info: '每回合前3次回复体力时，额外回复1点',
 			family: 'yaoli',
+			tags: ['vitality'],
 			tier: 2,
 			upgradeTo: 'yyzf_yaoli3',
 			card: { image: 'image/zhanfa/zf_yaoli.png', ai: { basic: { value: 7.2 } } },
@@ -2644,6 +2830,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '药理Ⅲ',
 			info: '回复体力时，额外回复1点',
 			family: 'yaoli',
+			tags: ['vitality'],
 			tier: 3,
 			upgradeTo: 'yyzf_yaoli4',
 			card: { image: 'image/zhanfa/zf_yaoli.png', ai: { basic: { value: 7.8 } } },
@@ -2659,6 +2846,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '药理Ⅳ',
 			info: '回复体力时，额外回复2点',
 			family: 'yaoli',
+			tags: ['vitality'],
 			tier: 4,
 			card: { image: 'image/zhanfa/zf_yaoli.png', ai: { basic: { value: 8.8 } } },
 			skill: {
@@ -2676,6 +2864,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '阴阳术法',
 			info: '敌方无法响应你的伤害型锦囊牌',
 			family: 'yinyangshufa',
+			tags: ['arcane', 'burst'],
 			tier: 1,
 			card: { image: 'image/zhanfa/zf_yinyangshufa.png', ai: { basic: { value: 9.5 } } },
 			skill: {
@@ -2695,6 +2884,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '应急方案',
 			info: '回合外成为敌方角色基本牌唯一目标，随机弃置来源一张牌',
 			family: 'yingjifangan',
+			yyjlFamily: 'yingji',
+			tags: ['bulwark', 'scheme'],
 			tier: 1,
 			upgradeTo: 'yyzf_yingjizhanlve',
 			card: { image: 'image/zhanfa/zf_yingjifangan.png', ai: { basic: { value: 7.5 } } },
@@ -2720,6 +2911,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '应急战术',
 			info: '回合外成为敌方角色锦囊牌唯一目标，随机弃置来源一张牌',
 			family: 'yingjizhanshu',
+			yyjlFamily: 'yingji',
+			tags: ['bulwark', 'scheme'],
 			tier: 1,
 			upgradeTo: 'yyzf_yingjizhanlve',
 			card: { image: 'image/zhanfa/zf_yingjizhanshu.png', ai: { basic: { value: 7.5 } } },
@@ -2740,6 +2933,8 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '应急战略',
 			info: '回合外成为敌方角色使用牌唯一目标，随机弃置来源一张牌',
 			family: 'yingjizhanlve',
+			yyjlFamily: 'yingji',
+			tags: ['bulwark', 'scheme'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_yingjizhanlve.png', ai: { basic: { value: 9.5 } } },
 			skill: {
@@ -2755,8 +2950,10 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 		yyzf_yongzhan: {
 			rarity: 'epic',
 			translate: '勇战Ⅰ',
+			yyjlBan: true,
 			info: '你离开濒死时，对所有敌方造成1点伤害',
 			family: 'yongzhan',
+			tags: ['blood', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_yongzhan2',
 			card: { image: 'image/zhanfa/zf_yongzhan.png', ai: { basic: { value: 7 } } },
@@ -2769,8 +2966,10 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 		yyzf_yongzhan2: {
 			rarity: 'legend',
 			translate: '勇战Ⅱ',
+			yyjlBan: true,
 			info: '你离开濒死时，对所有敌方造成2点伤害',
 			family: 'yongzhan',
+			tags: ['blood', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_yongzhan.png', ai: { basic: { value: 9 } } },
 			skill: {
@@ -2785,6 +2984,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '愈战愈勇Ⅰ',
 			info: '从第7轮开始，你的【杀】造成的伤害+1',
 			family: 'yuzhanyuyong',
+			tags: ['blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_yuzhanyuyong2',
 			card: { image: 'image/zhanfa/zf_yuzhanyuyong.png', ai: { basic: { value: 5.5 } } },
@@ -2800,6 +3000,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '愈战愈勇Ⅱ',
 			info: '从第5轮开始，你的【杀】造成的伤害+1',
 			family: 'yuzhanyuyong',
+			tags: ['blade'],
 			tier: 2,
 			upgradeTo: 'yyzf_yuzhanyuyong3',
 			card: { image: 'image/zhanfa/zf_yuzhanyuyong.png', ai: { basic: { value: 6.5 } } },
@@ -2815,6 +3016,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '愈战愈勇Ⅲ',
 			info: '从第3轮开始，你的【杀】造成的伤害+1',
 			family: 'yuzhanyuyong',
+			tags: ['blade'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_yuzhanyuyong.png', ai: { basic: { value: 7.5 } } },
 			skill: {
@@ -2831,6 +3033,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '援助Ⅰ',
 			info: '回合结束时，你摸一张牌',
 			family: 'yuanzhu',
+			tags: ['tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_yuanzhu2',
 			card: { image: 'image/zhanfa/zf_yuanzhu.png', ai: { basic: { value: 6 } } },
@@ -2844,6 +3047,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '援助Ⅱ',
 			info: '回合结束时，你摸两张牌',
 			family: 'yuanzhu',
+			tags: ['tactics'],
 			tier: 2,
 			upgradeTo: 'yyzf_yuanzhu3',
 			card: { image: 'image/zhanfa/zf_yuanzhu.png', ai: { basic: { value: 7 } } },
@@ -2853,10 +3057,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_yuanzhu3: {
+			yyjlBan: true,
 			rarity: 'legend',
 			translate: '援助Ⅲ',
 			info: '回合结束时，你摸三张牌',
 			family: 'yuanzhu',
+			tags: ['tactics'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_yuanzhu.png', ai: { basic: { value: 8 } } },
 			skill: {
@@ -2867,10 +3073,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 
 		// ===== 76. 远击技 Ⅰ → Ⅱ（新增 Ⅱ 阶） =====
 		yyzf_yuanjiji: {
+			yyjlBan: true,
 			rarity: 'common',
 			translate: '远击技Ⅰ',
 			info: '造成伤害时，若你与其距离大于1，此伤害+1',
 			family: 'yuanjiji',
+			tags: ['burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_yuanjiji2',
 			card: { image: 'image/zhanfa/zf_yuanjiji.png', ai: { basic: { value: 6.7 } } },
@@ -2882,10 +3090,12 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			},
 		},
 		yyzf_yuanjiji2: {
+			yyjlBan: true,
 			rarity: 'epic',
 			translate: '远击技Ⅱ',
 			info: '造成伤害时，若你与其距离大于1，此伤害+2',
 			family: 'yuanjiji',
+			tags: ['burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_yuanjiji.png', ai: { basic: { value: 8.3 } } },
 			skill: {
@@ -2900,6 +3110,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '远谋Ⅰ',
 			info: '第3轮你的回合开始时，你回复2点体力',
 			family: 'yuanmou',
+			tags: ['vitality', 'bulwark'],
 			tier: 1,
 			upgradeTo: 'yyzf_yuanmou2',
 			card: { image: 'image/zhanfa/zf_yuanmou.png', ai: { basic: { value: 6 } } },
@@ -2919,6 +3130,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '远谋Ⅱ',
 			info: '第3轮你的回合开始时，你回复3点体力',
 			family: 'yuanmou',
+			tags: ['vitality', 'bulwark'],
 			tier: 2,
 			upgradeTo: 'yyzf_yuanmou3',
 			card: { image: 'image/zhanfa/zf_yuanmou.png', ai: { basic: { value: 7 } } },
@@ -2935,6 +3147,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '远谋Ⅲ',
 			info: '第2轮你的回合开始时，你回复3点体力',
 			family: 'yuanmou',
+			tags: ['vitality', 'bulwark'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_yuanmou.png', ai: { basic: { value: 7.8 } } },
 			skill: {
@@ -2952,6 +3165,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '战斗学习Ⅰ',
 			info: '从第7轮开始，你的出杀次数+1',
 			family: 'zhandouxuexi',
+			tags: ['blade'],
 			tier: 1,
 			upgradeTo: 'yyzf_zhandouxuexi2',
 			card: { image: 'image/zhanfa/zf_zhandouxuexi.png', ai: { basic: { value: 5.3 } } },
@@ -2967,6 +3181,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '战斗学习Ⅱ',
 			info: '从第4轮开始，你的出杀次数+1',
 			family: 'zhandouxuexi',
+			tags: ['blade'],
 			tier: 2,
 			upgradeTo: 'yyzf_zhandouxuexi3',
 			card: { image: 'image/zhanfa/zf_zhandouxuexi.png', ai: { basic: { value: 6.2 } } },
@@ -2982,6 +3197,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '战斗学习Ⅲ',
 			info: '从第3轮开始，你的出杀次数+1',
 			family: 'zhandouxuexi',
+			tags: ['blade'],
 			tier: 3,
 			card: { image: 'image/zhanfa/zf_zhandouxuexi.png', ai: { basic: { value: 6.9 } } },
 			skill: {
@@ -2998,6 +3214,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '重击技Ⅰ',
 			info: '对敌方造成伤害一次大于等于3点时，摸一张牌',
 			family: 'zhongjiji',
+			tags: ['burst', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_zhongjiji2',
 			card: { image: 'image/zhanfa/zf_zhongjiji.png', ai: { basic: { value: 6.3 } } },
@@ -3013,6 +3230,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '重击技Ⅱ',
 			info: '对敌方造成伤害一次大于等于2点时，摸一张牌',
 			family: 'zhongjiji',
+			tags: ['burst', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_zhongjiji.png', ai: { basic: { value: 7.8 } } },
 			skill: {
@@ -3029,6 +3247,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '铸刀Ⅰ',
 			info: '你使用【杀】后可以至多重铸一张牌',
 			family: 'zhudao',
+			tags: ['blade', 'tactics'],
 			tier: 1,
 			upgradeTo: 'yyzf_zhudao2',
 			card: { image: 'image/zhanfa/zf_zhudao.png', ai: { basic: { value: 7.2 } } },
@@ -3062,6 +3281,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '铸刀Ⅱ',
 			info: '你使用【杀】后可以至多重铸两张牌',
 			family: 'zhudao',
+			tags: ['blade', 'tactics'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_zhudao.png', ai: { basic: { value: 7.7 } } },
 			skill: {
@@ -3076,6 +3296,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '醉拳Ⅰ',
 			info: '【酒】【杀】不能被抵消',
 			family: 'zuiquan',
+			tags: ['blade', 'burst'],
 			tier: 1,
 			upgradeTo: 'yyzf_zuiquan2',
 			card: { image: 'image/zhanfa/zf_zuiquan.png', ai: { basic: { value: 6.8 } } },
@@ -3094,6 +3315,7 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 			translate: '醉拳Ⅱ',
 			info: '【酒】【杀】不能被抵消，且伤害额外+1',
 			family: 'zuiquan',
+			tags: ['blade', 'burst'],
 			tier: 2,
 			card: { image: 'image/zhanfa/zf_zuiquan.png', ai: { basic: { value: 8.4 } } },
 			skill: {
@@ -3107,5 +3329,75 @@ export function createYyZhanfaData({ lib, game, get, _status }) {
 				},
 			},
 		},
+
+		// ===== 82. 苏生之颂 Ⅰ → Ⅱ → Ⅲ（永夜原创） =====
+		/* yyzf_sushengzhisong: {
+			rarity: 'rare',
+			translate: '苏生之颂Ⅰ',
+			info: '每局限一次，你进入濒死状态时，将体力回复至1点',
+			family: 'sushengzhisong',
+			tier: 1,
+			upgradeTo: 'yyzf_sushengzhisong2',
+			card: {
+				image: 'extension/永夜之境/image/zhanfa/yyzf_sushengzhisong.png',
+				ai: { basic: { value: 8.5 } },
+			},
+			skill: {
+				trigger: { player: 'dying' },
+				recoverTarget: 1,
+				filter(event, player) {
+					return player.hp <= 0 && !player.storage?.yyzf_sushengzhisong_used;
+				},
+				async content(event, trigger, player) {
+					const info = get.info(event.name);
+					player.storage ??= {};
+					player.storage.yyzf_sushengzhisong_used = true;
+					const targetHp =
+						info.recoverTarget === 'max'
+							? player.maxHp
+							: Math.min(player.maxHp, Number(info.recoverTarget) || 1);
+					if (targetHp > player.hp) {
+						if (typeof player.recoverTo === 'function') {
+							await player.recoverTo(targetHp);
+						} else {
+							await player.recover(targetHp - player.hp);
+						}
+					}
+				},
+			},
+		},
+		yyzf_sushengzhisong2: {
+			rarity: 'epic',
+			translate: '苏生之颂Ⅱ',
+			info: '每局限一次，你进入濒死状态时，将体力回复至2点',
+			family: 'sushengzhisong',
+			tier: 2,
+			upgradeTo: 'yyzf_sushengzhisong3',
+			card: {
+				image: 'extension/永夜之境/image/zhanfa/yyzf_sushengzhisong.png',
+				ai: { basic: { value: 9.2 } },
+			},
+			skill: {
+				inherit: 'yyzf_sushengzhisong',
+				recoverTarget: 2,
+			},
+		},
+		yyzf_sushengzhisong3: {
+			rarity: 'legend',
+			translate: '苏生之颂Ⅲ',
+			info: '每局限一次，你进入濒死状态时，将体力回复至体力上限',
+			family: 'sushengzhisong',
+			tier: 3,
+			card: {
+				image: 'extension/永夜之境/image/zhanfa/yyzf_sushengzhisong.png',
+				ai: { basic: { value: 10 } },
+			},
+			skill: {
+				inherit: 'yyzf_sushengzhisong',
+				recoverTarget: 'max',
+			},
+		}, */
+
+		
 	};
 }

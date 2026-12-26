@@ -123,7 +123,7 @@ export const YYJL_ACHIEVEMENTS = [
 		id: 'ach_shadow_boss',
 		category: 'mechanics',
 		name: '暗影行者',
-		desc: '在手牌携有至少 2 张【影】的状态下击败任意幕末首领。',
+		desc: '在手牌携有至少 2 张【蚀影】的状态下击败任意幕末首领。',
 		rewardDiamonds: 240,
 		check: (meta, run) => Boolean(run?.stats?.shadowBossWin) || (meta?.history || []).some(h => h?.stats?.shadowBossWin),
 		progress: meta => ({
@@ -135,7 +135,7 @@ export const YYJL_ACHIEVEMENTS = [
 		id: 'ach_20_purges',
 		category: 'mechanics',
 		name: '净夜使者',
-		desc: '累计销毁或净化 20 张永夜侵蚀牌【影】。',
+		desc: '累计销毁或净化 20 张永夜侵蚀牌【蚀影】。',
 		rewardDiamonds: 240,
 		check: meta => (meta?.lifetimeStats?.totalShadowsPurged || 0) >= 20,
 		progress: meta => ({ current: Math.min(20, meta?.lifetimeStats?.totalShadowsPurged || 0), target: 20 }),

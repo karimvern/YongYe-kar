@@ -681,6 +681,11 @@ body[data-yyjl-battle="1"] .yyjl-stat-floor {
 	color: #fff;
 }
 
+/* 大厅内通过独立快捷球「选项」打开本体主菜单时，将其置于大厅之上、武将资料/右键弹窗之下 */
+body[data-yyjl-mode="1"][data-yyjl-lobby="1"] #window > .menu-container {
+	z-index: 675 !important;
+}
+
 /* 让本体原生武将资料页 / 右键武将介绍 / 词条气泡浮于永夜界面之上，并保持原生层级：
    .popup-container(.yyzj-cd-layer) < .poplayer < .dialog.popped < #poptip */
 body[data-yyjl-mode="1"] #window > .popup-container,
@@ -2197,6 +2202,11 @@ body[data-yyjl-mode="1"] #window > #poptip {
 	transition: none;
 }
 
+/* 商铺页展示战备收纳球：高于商铺舞台(420)，低于顶栏(460)与弹窗(560) */
+.yyjl-supply-dock.is-shop-mode {
+	z-index: 450;
+}
+
 .yyjl-supply-dock.yyjl-dragging {
 	box-shadow: none !important;
 	outline: none;
@@ -2416,6 +2426,18 @@ body[data-yyjl-mode="1"] #window > #poptip {
 	letter-spacing: 0.02em;
 }
 
+.yyjl-supply-mode-hint {
+	padding: 1px 5px;
+	border: var(--yyjl-border-danger);
+	border-radius: var(--yyjl-radius-xs);
+	background-color: var(--yyjl-danger-subtle);
+	color: var(--yyjl-danger-hover);
+	font-size: 10px;
+	line-height: 1.3;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
 .yyjl-supply-sep {
 	width: 0;
 	height: 14px;
@@ -2488,6 +2510,44 @@ body[data-yyjl-mode="1"] #window > #poptip {
 
 .yyjl-supply-slot.is-filled:active {
 	background-color: var(--yyjl-surface-active);
+}
+
+/* 商铺模式：点击战备主动丢弃与二次确认态 */
+.yyjl-supply-slot.is-filled.is-discardable .yyjl-supply-discard-tag {
+	margin-left: 2px;
+	padding-left: 6px;
+	border-left: var(--yyjl-border-hairline);
+	font-size: var(--yyjl-fs-2xs);
+	color: var(--yyjl-text-muted);
+	letter-spacing: 0.04em;
+	transition: color var(--yyjl-dur-fast) var(--yyjl-ease);
+}
+
+.yyjl-supply-slot.is-filled.is-discardable:hover {
+	border: var(--yyjl-border-danger);
+	background-color: var(--yyjl-danger-subtle);
+	color: var(--yyjl-text-primary);
+}
+
+.yyjl-supply-slot.is-filled.is-discardable:hover .yyjl-supply-icon {
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-supply-slot.is-filled.is-discardable:hover .yyjl-supply-discard-tag {
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-supply-slot.is-filled.is-armed-discard,
+.yyjl-supply-slot.is-filled.is-armed-discard:hover {
+	border: var(--yyjl-border-danger-strong);
+	background-color: var(--yyjl-danger-hover-subtle);
+	color: var(--yyjl-danger-hover);
+}
+
+.yyjl-supply-slot.is-filled.is-armed-discard .yyjl-supply-icon,
+.yyjl-supply-slot.is-filled.is-armed-discard .yyjl-supply-discard-tag {
+	color: var(--yyjl-danger-hover);
+	font-weight: 600;
 }
 
 .yyjl-supply-slot.is-empty {
@@ -2599,7 +2659,7 @@ body[data-yyjl-mode="1"] #window > #poptip {
 	transform: translateX(-50%) translateY(0);
 }
 
-/* ===== v3 战场天象胶囊、敌方蓄能/破防芯片与【影】牌卡面样式 ===== */
+/* ===== v3 战场天象胶囊、敌方蓄能/破防芯片与【蚀影】牌卡面样式 ===== */
 .yyjl-weather-pill {
 	height: 28px;
 	padding: 0 9px;
@@ -2679,7 +2739,7 @@ body[data-yyjl-mode="1"] #window > #poptip {
 	text-decoration: line-through;
 }
 
-/* 永夜侵蚀牌【影】专属暗紫卡面 */
+/* 永夜侵蚀牌【蚀影】专属暗紫卡面 */
 .card.yyjl-shadow-card,
 .card[data-card-name="yyjl_shadow"] {
 	background: linear-gradient(160deg, #1b122b 0%, #0d0a16 62%, #241236 100%) !important;
@@ -2706,4 +2766,126 @@ body[data-yyjl-mode="1"] #window > #poptip {
 	border-radius: 50%;
 	pointer-events: none;
 	background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 48%);
+}
+
+/* ===== 附魔卡牌标签（方案 A · 原生卷轴 · 永夜高对比黑描边 + 多附魔自适应排版） ===== */
+.card > .gaintag .yyjl-ench-tag,
+.card.button > .gaintag .yyjl-ench-tag {
+	position: static;
+	display: inline-block;
+	font-weight: 700;
+	font-size: 19px;
+	line-height: 1.15;
+	letter-spacing: 0.5px;
+	vertical-align: middle;
+	-webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.72);
+	paint-order: stroke fill;
+	text-shadow:
+		0 1px 0 #000,
+		0 -1px 0 #000,
+		1px 0 0 #000,
+		-1px 0 0 #000,
+		0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.card > .gaintag .yyjl-ench-dmg,
+.card.button > .gaintag .yyjl-ench-dmg {
+	color: #ff7e6e;
+}
+
+.card > .gaintag .yyjl-ench-eff,
+.card.button > .gaintag .yyjl-ench-eff {
+	color: #dfa8ff;
+}
+
+.card > .gaintag .yyjl-ench-heal,
+.card.button > .gaintag .yyjl-ench-heal {
+	color: #66f79c;
+}
+
+.card > .gaintag .yyjl-ench-draw,
+.card.button > .gaintag .yyjl-ench-draw {
+	color: #75d0ff;
+}
+
+/* 十周年UI：保留原生 cardBaseMap.png 卷轴底图，用内阴影轻压暗膜提升四色对比度 */
+.card > .gaintag.info:has(.yyjl-ench-tag),
+.card.button > .gaintag.info:has(.yyjl-ench-tag) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	column-gap: 5px;
+	row-gap: 1px;
+	padding: 2px 3px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 13px;
+	line-height: 1.18;
+	color: #fff6dc;
+	text-shadow: 0 1px 2px #000;
+	box-shadow:
+		inset 0 0 0 999px rgba(16, 6, 4, 0.3),
+		0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.card[data-low="1"] > .gaintag.info:has(.yyjl-ench-tag) {
+	top: 70%;
+}
+
+/* 2 重附魔：缩小字号单行并排，中间以淡金细竖线分隔 */
+.card > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag),
+.card.button > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag) {
+	column-gap: 4px;
+	padding: 2px;
+}
+
+.card > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag) .yyjl-ench-tag,
+.card.button > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag) .yyjl-ench-tag {
+	font-size: 15.5px;
+	letter-spacing: 0;
+}
+
+.card > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag):not(:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag)) .yyjl-ench-tag + .yyjl-ench-tag,
+.card.button > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag):not(:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag)) .yyjl-ench-tag + .yyjl-ench-tag {
+	padding-left: 5px;
+	border-left: 1px solid rgba(255, 224, 170, 0.42);
+}
+
+/* 3~4 重附魔：自动切换为 2×2 紧凑网格；恰好 3 个时第 3 项居中跨满底行 */
+.card > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag),
+.card.button > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag) {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1px 2px;
+	padding: 2px 3px;
+}
+
+.card > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag) .yyjl-ench-tag,
+.card.button > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag) .yyjl-ench-tag {
+	font-size: 14px;
+	line-height: 17px;
+}
+
+.card > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag):not(:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag)) .yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag,
+.card.button > .gaintag.info:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag):not(:has(.yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag)) .yyjl-ench-tag ~ .yyjl-ench-tag ~ .yyjl-ench-tag {
+	grid-column: 1 / -1;
+}
+
+/* 兼容未启用十周年UI的原生默认手牌标签布局 */
+.card > .gaintag:not(.info):has(.yyjl-ench-tag) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1px 4px;
+	right: 5px;
+}
+
+.card > .gaintag:not(.info):has(.yyjl-ench-tag) .yyjl-ench-tag {
+	font-size: 14px;
+	line-height: 1.2;
+}
+
+.card > .gaintag:not(.info):has(.yyjl-ench-tag ~ .yyjl-ench-tag) .yyjl-ench-tag {
+	font-size: 12px;
 }

@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>永夜战法图标可视化裁剪器</title>
+<style>
+	:root {
+		--bg: #0f111a;
+		--panel: #181c2b;
+		--border: rgba(200, 179, 138, 0.25);
+		--text: #eef1f8;
+		--muted: #9aa3b8;
+		--accent: #c084fc;
+		--gold: #ffd166;
+		--ok: #34d399;
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		min-height: 100vh;
+		font-family: "Microsoft YaHei", system-ui, sans-serif;
+		background: radial-gradient(circle at 20% 0%, #1f1936 0%, var(--bg) 60%);
+		color: var(--text);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 24px;
+	}
+	.app {
+		width: min(960px, 100%);
+		background: var(--panel);
+		border: 1px solid var(--border);
+		border-radius: 16px;
+		padding: 24px;
+		box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		margin-bottom: 6px;
+	}
+	h1 {
+		margin: 0;
+		font-size: 20px;
+		letter-spacing: 0.5px;
+	}
+	.mode-pill {
+		font-size: 12px;
+		padding: 4px 10px;
+		border-radius: 999px;
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		color: var(--muted);
+		background: rgba(255, 255, 255, 0.04);
+	}
+	.mode-pill.is-live {
+		color: var(--ok);
+		border-color: rgba(52, 211, 153, 0.45);
+		background: rgba(52, 211, 153, 0.1);
+	}
+	.sub {
+		margin: 0 0 20px;
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: 360px 1fr;
+		gap: 24px;
+		align-items: start;
+	}
+	@media (max-width: 820px) {
+		.grid { grid-template-columns: 1fr; }
+	}
+	.stage-wrap {
+		position: relative;
+		width: 360px;
+		height: 360px;
+		max-width: 100%;
+		border-radius: 14px;
+		border: 1.5px dashed rgba(192, 132, 252, 0.45);
+		background:
+			linear-gradient(45deg, #1e2233 25%, transparent 25%),
+			linear-gradient(-45deg, #1e2233 25%, transparent 25%),
+			linear-gradient(45deg, transparent 75%, #1e2233 75%),
+			linear-gradient(-45deg, transparent 75%, #1e2233 75%);
+		background-size: 20px 20px;
+		background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+		background-color: #141724;
+		overflow: hidden;
+		cursor: grab;
+		user-select: none;
+	}
+	.stage-wrap:active { cursor: grabbing; }
+	.stage-wrap.dragover {
+		border-color: var(--gold);
+		box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.25);
+	}
+	#stage {
+		width: 100%;
+		height: 100%;
+		display: block;
+	}
+	.drop-hint {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		text-align: center;
+		padding: 24px;
+		pointer-events: none;
+		color: var(--muted);
+		font-size: 14px;
+	}
+	.drop-hint.hidden { display: none; }
+	.drop-hint strong { color: var(--text); font-size: 15px; }
+	.controls {
+		display: flex;
+		flex-direction: column;
+		gap: 13px;
+	}
+	.row {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+		align-items: flex-end;
+	}
+	label.field {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		font-size: 12.5px;
+		color: var(--muted);
+	}
+	.input-row {
+		display: flex;
+		gap: 6px;
+		align-items: center;
+	}
+	input[type="text"], select {
+		background: #101320;
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		color: var(--text);
+		border-radius: 8px;
+		padding: 8px 10px;
+		font-size: 13px;
+		outline: none;
+		width: 100%;
+	}
+	input[type="text"]:focus, select:focus { border-color: var(--accent); }
+	input[type="range"] { width: 100%; accent-color: var(--accent); }
+	button {
+		background: #252b42;
+		color: var(--text);
+		border: 1px solid rgba(255, 255, 255, 0.14);
+		border-radius: 8px;
+		padding: 8px 12px;
+		font-size: 13px;
+		cursor: pointer;
+		transition: 0.15s;
+		white-space: nowrap;
+	}
+	button:hover { background: #303856; }
+	button.primary {
+		background: linear-gradient(135deg, #9333ea, #6366f1);
+		border-color: transparent;
+		font-weight: 600;
+	}
+	button.primary:hover { filter: brightness(1.1); }
+	button:disabled { opacity: 0.45; cursor: not-allowed; }
+	.previews {
+		display: flex;
+		gap: 14px;
+		align-items: center;
+		padding: 12px;
+		border-radius: 10px;
+		background: #111421;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+	}
+	.badge-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 5px;
+		font-size: 11px;
+		color: var(--muted);
+	}
+	.ring {
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
+		padding: 3px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #0d1018;
+	}
+	.ring img {
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		object-fit: contain;
+	}
+	.ring.common { border: 2px solid #cbd5e1; }
+	.ring.rare { border: 2px solid #60a5fa; }
+	.ring.epic { border: 2px solid #c084fc; box-shadow: 0 0 12px rgba(192, 132, 252, 0.35); }
+	.ring.legend { border: 2px solid #ffd166; box-shadow: 0 0 12px rgba(255, 209, 102, 0.35); }
+	.code-box {
+		background: #0d101a;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 8px;
+		padding: 9px 12px;
+		font-family: Consolas, monospace;
+		font-size: 12px;
+		color: #93c5fd;
+		word-break: break-all;
+	}
+	.status-msg {
+		min-height: 18px;
+		font-size: 12.5px;
+		color: var(--muted);
+	}
+	.status-msg.ok { color: var(--ok); }
+	.status-msg.err { color: #f87171; }
+</style>
+</head>
+<body>
+<div class="app">
+	<div class="head">
+		<h1>永夜战法图标可视化裁剪器</h1>
+		<span class="mode-pill" id="modePill">浏览器下载模式</span>
+	</div>
+	<p class="sub">拖入 PNG / JPG / WebP 图片，拖拽定位与滚轮缩放。双击 <code>裁剪战法图标_拖入图片.bat</code> 打开可直接一键写入「导出路径」。</p>
+
+	<div class="grid">
+		<div class="stage-wrap" id="dropZone" title="拖入图片，或在加载后拖动位置、滚轮缩放">
+			<canvas id="stage" width="360" height="360"></canvas>
+			<div class="drop-hint" id="dropHint">
+				<strong>将图片拖到这里</strong>
+				<span>或点击右侧「选择图片」按钮</span>
+			</div>
+		</div>
+
+		<div class="controls">
+			<div class="row">
+				<input type="file" id="fileInput" accept="image/*" hidden />
+				<button type="button" id="pickBtn">选择图片</button>
+				<button type="button" id="presetPortraitBtn" disabled>人像自动构图</button>
+				<button type="button" id="presetCenterBtn" disabled>居中满圆</button>
+			</div>
+
+			<label class="field">
+				<span>缩放倍率：<strong id="zoomVal">1.00x</strong>（支持在画布上滚轮缩放、左键拖拽）</span>
+				<input type="range" id="zoomSlider" min="0.6" max="4" step="0.01" value="1" disabled />
+			</label>
+
+			<label class="field">
+				<span>导出路径（支持相对游戏目录或绝对路径，自动同步下方 data.js 路径）</span>
+				<div class="input-row">
+					<input type="text" id="exportDirInput" value="extension\永夜之境\image\zhanfa" placeholder="extension\永夜之境\image\zhanfa" />
+					<button type="button" id="resetDirBtn" title="恢复默认路径">默认</button>
+					<button type="button" id="pickDirBtn" title="使用浏览器目录授权直接保存">选文件夹</button>
+					<button type="button" id="copyDirBtn" title="复制完整磁盘目录路径，方便在保存弹窗粘贴">复制目录</button>
+				</div>
+			</label>
+
+			<div class="row">
+				<label class="field" style="flex: 1;">
+					<span>导出文件名</span>
+					<input type="text" id="fileNameInput" value="yyzf_custom.png" />
+				</label>
+				<label class="field" style="width: 112px;">
+					<span>输出尺寸</span>
+					<select id="sizeSelect">
+						<option value="232" selected>232×232</option>
+						<option value="116">116×116</option>
+						<option value="256">256×256</option>
+					</select>
+				</label>
+			</div>
+
+			<div class="previews">
+				<div class="badge-item"><div class="ring common"><img id="prevCommon" alt="" /></div><span>普通</span></div>
+				<div class="badge-item"><div class="ring rare"><img id="prevRare" alt="" /></div><span>稀有</span></div>
+				<div class="badge-item"><div class="ring epic"><img id="prevEpic" alt="" /></div><span>史诗</span></div>
+				<div class="badge-item"><div class="ring legend"><img id="prevLegend" alt="" /></div><span>传说</span></div>
+			</div>
+
+			<div class="code-box" id="codeSnippet">image: 'extension/永夜之境/image/zhanfa/yyzf_custom.png'</div>
+
+			<div class="row">
+				<button type="button" class="primary" id="downloadBtn" disabled>导出规范透明圆图 PNG</button>
+				<button type="button" id="copyCodeBtn">复制 data.js 路径</button>
+			</div>
+
+			<div class="status-msg" id="statusMsg"></div>
+		</div>
+	</div>
+</div>
+
+<script>
+const DEFAULT_EXPORT_DIR = 'extension\\永夜之境\\image\\zhanfa';
+const STORAGE_DIR_KEY = 'yyzf_cropper_export_dir';
+
+const stage = document.getElementById('stage');
+const ctx = stage.getContext('2d');
+const dropZone = document.getElementById('dropZone');
+const dropHint = document.getElementById('dropHint');
+const fileInput = document.getElementById('fileInput');
+const pickBtn = document.getElementById('pickBtn');
+const presetPortraitBtn = document.getElementById('presetPortraitBtn');
+const presetCenterBtn = document.getElementById('presetCenterBtn');
+const zoomSlider = document.getElementById('zoomSlider');
+const zoomVal = document.getElementById('zoomVal');
+const exportDirInput = document.getElementById('exportDirInput');
+const resetDirBtn = document.getElementById('resetDirBtn');
+const pickDirBtn = document.getElementById('pickDirBtn');
+const copyDirBtn = document.getElementById('copyDirBtn');
+const fileNameInput = document.getElementById('fileNameInput');
+const sizeSelect = document.getElementById('sizeSelect');
+const downloadBtn = document.getElementById('downloadBtn');
+const copyCodeBtn = document.getElementById('copyCodeBtn');
+const codeSnippet = document.getElementById('codeSnippet');
+const modePill = document.getElementById('modePill');
+const statusMsg = document.getElementById('statusMsg');
+const prevImgs = ['prevCommon', 'prevRare', 'prevEpic', 'prevLegend'].map(id => document.getElementById(id));
+
+let img = null;
+let scale = 1;
+let minScale = 1;
+let offsetX = 0;
+let offsetY = 0;
+let dragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+
+let localServerReady = false;
+let serverAppRoot = '';
+let pickedDirHandle = null;
+
+const STAGE_SIZE = 360;
+const CIRCLE_R = 166;
+const CIRCLE_CX = STAGE_SIZE / 2;
+const CIRCLE_CY = STAGE_SIZE / 2;
+
+function setStatus(text, tone = '') {
+	statusMsg.textContent = text || '';
+	statusMsg.className = `status-msg${tone ? ` ${tone}` : ''}`;
+}
+
+function getNormalizedName() {
+	let raw = (fileNameInput.value || 'yyzf_custom.png').trim();
+	if (!raw) raw = 'yyzf_custom.png';
+	if (!/\.png$/i.test(raw)) raw += '.png';
+	return raw;
+}
+
+function getExportDirRaw() {
+	return (exportDirInput.value || DEFAULT_EXPORT_DIR).trim().replace(/[\\/]+$/, '') || DEFAULT_EXPORT_DIR;
+}
+
+function getRelativeCodeDir() {
+	const slash = getExportDirRaw().replace(/\\/g, '/');
+	const extIdx = slash.toLowerCase().indexOf('extension/');
+	if (extIdx >= 0) return slash.slice(extIdx);
+	const imgIdx = slash.toLowerCase().indexOf('image/');
+	if (imgIdx >= 0) return slash.slice(imgIdx);
+	return slash.replace(/^\/+/, '');
+}
+
+function inferAppRootFromFileUrl() {
+	if (serverAppRoot) return serverAppRoot;
+	if (location.protocol !== 'file:') return '';
+	let p = decodeURIComponent(location.pathname || '');
+	if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
+	p = p.replace(/\//g, '\\');
+	const lower = p.toLowerCase();
+	const marker = '\\extension\\';
+	const idx = lower.lastIndexOf(marker);
+	return idx > 0 ? p.slice(0, idx) : '';
+}
+
+function getFullWindowsExportDir() {
+	const raw = getExportDirRaw().replace(/\//g, '\\');
+	if (/^[A-Za-z]:\\/.test(raw)) return raw;
+	const root = inferAppRootFromFileUrl();
+	return root ? `${root}\\${raw.replace(/^\\+/, '')}` : raw;
+}
+
+function updateCodeSnippet() {
+	const relDir = getRelativeCodeDir();
+	const fileName = getNormalizedName();
+	const joined = relDir ? `${relDir}/${fileName}` : fileName;
+	codeSnippet.textContent = `image: '${joined}'`;
+}
+
+function refreshModeIndicator() {
+	if (localServerReady) {
+		modePill.textContent = '本地直写已连接 · 一键保存到导出路径';
+		modePill.classList.add('is-live');
+		downloadBtn.textContent = '直接导出到指定路径';
+	} else if (pickedDirHandle) {
+		modePill.textContent = `已选目录：${pickedDirHandle.name}`;
+		modePill.classList.add('is-live');
+		downloadBtn.textContent = `直接导出到「${pickedDirHandle.name}」`;
+	} else {
+		modePill.textContent = '浏览器下载模式（双击 .bat 可开启路径直写）';
+		modePill.classList.remove('is-live');
+		downloadBtn.textContent = '导出规范透明圆图 PNG';
+	}
+}
+
+async function detectLocalServer() {
+	if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+	try {
+		const res = await fetch('/api/info', { cache: 'no-store' });
+		if (!res.ok) return;
+		const data = await res.json();
+		if (data?.ok) {
+			localServerReady = true;
+			serverAppRoot = data.appRoot || '';
+			refreshModeIndicator();
+		}
+	} catch {}
+}
+
+function applyPreset(mode) {
+	if (!img) return;
+	const diameter = CIRCLE_R * 2;
+	minScale = Math.max(diameter / img.width, diameter / img.height);
+	if (mode === 'portrait' && img.height > img.width * 1.12) {
+		scale = diameter / (img.width * 0.74);
+		const drawW = img.width * scale;
+		offsetX = (STAGE_SIZE - drawW) / 2;
+		offsetY = (CIRCLE_CY - CIRCLE_R) - img.height * 0.02 * scale;
+	} else {
+		scale = minScale;
+		offsetX = (STAGE_SIZE - img.width * scale) / 2;
+		offsetY = (STAGE_SIZE - img.height * scale) / 2;
+	}
+	syncZoomSlider();
+	render();
+}
+
+function syncZoomSlider() {
+	const ratio = minScale > 0 ? scale / minScale : 1;
+	zoomSlider.min = '0.6';
+	zoomSlider.max = '4';
+	zoomSlider.value = String(Math.max(0.6, Math.min(4, ratio)).toFixed(2));
+	zoomVal.textContent = `${Number(zoomSlider.value).toFixed(2)}x`;
+}
+
+function renderToCanvas(outSize) {
+	const c = document.createElement('canvas');
+	c.width = outSize;
+	c.height = outSize;
+	const g = c.getContext('2d');
+	if (!img) return c;
+
+	const factor = outSize / (CIRCLE_R * 2);
+	const leftEdge = CIRCLE_CX - CIRCLE_R;
+	const topEdge = CIRCLE_CY - CIRCLE_R;
+
+	g.save();
+	g.beginPath();
+	g.arc(outSize / 2, outSize / 2, outSize / 2 - 0.5, 0, Math.PI * 2);
+	g.closePath();
+	g.clip();
+	g.imageSmoothingEnabled = true;
+	g.imageSmoothingQuality = 'high';
+	g.drawImage(
+		img,
+		(offsetX - leftEdge) * factor,
+		(offsetY - topEdge) * factor,
+		img.width * scale * factor,
+		img.height * scale * factor
+	);
+	g.restore();
+	return c;
+}
+
+function render() {
+	ctx.clearRect(0, 0, STAGE_SIZE, STAGE_SIZE);
+	if (!img) return;
+
+	ctx.imageSmoothingEnabled = true;
+	ctx.imageSmoothingQuality = 'high';
+	ctx.drawImage(img, offsetX, offsetY, img.width * scale, img.height * scale);
+
+	ctx.save();
+	ctx.fillStyle = 'rgba(10, 12, 22, 0.62)';
+	ctx.beginPath();
+	ctx.rect(0, 0, STAGE_SIZE, STAGE_SIZE);
+	ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R, 0, Math.PI * 2, true);
+	ctx.fill('evenodd');
+
+	ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+	ctx.lineWidth = 2;
+	ctx.beginPath();
+	ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R, 0, Math.PI * 2);
+	ctx.stroke();
+	ctx.restore();
+
+	const dataUrl = renderToCanvas(116).toDataURL('image/png');
+	for (const el of prevImgs) el.src = dataUrl;
+}
+
+function loadFile(file) {
+	if (!file || !file.type.startsWith('image/')) return;
+	const reader = new FileReader();
+	reader.onload = () => {
+		const image = new Image();
+		image.onload = () => {
+			img = image;
+			dropHint.classList.add('hidden');
+			zoomSlider.disabled = false;
+			presetPortraitBtn.disabled = false;
+			presetCenterBtn.disabled = false;
+			downloadBtn.disabled = false;
+
+			const base = file.name.replace(/\.[^.]+$/, '');
+			fileNameInput.value = /^(yyzf_|zf_)/i.test(base) ? `${base}.png` : `yyzf_${base}.png`;
+			updateCodeSnippet();
+			applyPreset('portrait');
+			setStatus(`已载入：${file.name}（${image.width}×${image.height}）`);
+		};
+		image.src = reader.result;
+	};
+	reader.readAsDataURL(file);
+}
+
+// 初始化记忆的导出路径
+try {
+	const savedDir = localStorage.getItem(STORAGE_DIR_KEY);
+	if (savedDir) exportDirInput.value = savedDir;
+} catch {}
+updateCodeSnippet();
+refreshModeIndicator();
+detectLocalServer();
+
+if (typeof window.showDirectoryPicker !== 'function') {
+	pickDirBtn.title = '当前直接以 file:// 打开时浏览器不支持选目录，请双击 .bat 启动或点击「复制目录」';
+}
+
+pickBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => loadFile(e.target.files?.[0]));
+presetPortraitBtn.addEventListener('click', () => applyPreset('portrait'));
+presetCenterBtn.addEventListener('click', () => applyPreset('center'));
+fileNameInput.addEventListener('input', updateCodeSnippet);
+
+exportDirInput.addEventListener('input', () => {
+	try { localStorage.setItem(STORAGE_DIR_KEY, exportDirInput.value); } catch {}
+	updateCodeSnippet();
+});
+
+resetDirBtn.addEventListener('click', () => {
+	exportDirInput.value = DEFAULT_EXPORT_DIR;
+	try { localStorage.setItem(STORAGE_DIR_KEY, DEFAULT_EXPORT_DIR); } catch {}
+	updateCodeSnippet();
+	setStatus(`已重置导出路径为：${DEFAULT_EXPORT_DIR}`);
+});
+
+pickDirBtn.addEventListener('click', async () => {
+	if (typeof window.showDirectoryPicker !== 'function') {
+		setStatus('浏览器在 file:// 下禁止目录授权；请双击「裁剪战法图标_拖入图片.bat」打开即可按上方导出路径一键直写！', 'err');
+		return;
+	}
+	try {
+		pickedDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+		refreshModeIndicator();
+		setStatus(`已授权保存目录：${pickedDirHandle.name}（点击导出将直接写入该目录）`, 'ok');
+	} catch (err) {
+		if (err?.name !== 'AbortError') {
+			setStatus(`选择目录失败：${err?.message || err}`, 'err');
+		}
+	}
+});
+
+copyDirBtn.addEventListener('click', async () => {
+	const fullDir = getFullWindowsExportDir();
+	try {
+		await navigator.clipboard.writeText(fullDir);
+		setStatus(`已复制目标目录：${fullDir}`, 'ok');
+	} catch {
+		setStatus(`目标目录：${fullDir}`);
+	}
+});
+
+zoomSlider.addEventListener('input', () => {
+	if (!img) return;
+	const prevScale = scale;
+	const nextScale = minScale * Number(zoomSlider.value);
+	const ratio = nextScale / prevScale;
+	offsetX = CIRCLE_CX - (CIRCLE_CX - offsetX) * ratio;
+	offsetY = CIRCLE_CY - (CIRCLE_CY - offsetY) * ratio;
+	scale = nextScale;
+	zoomVal.textContent = `${Number(zoomSlider.value).toFixed(2)}x`;
+	render();
+});
+
+dropZone.addEventListener('wheel', e => {
+	if (!img) return;
+	e.preventDefault();
+	const delta = e.deltaY < 0 ? 1.08 : 0.92;
+	const nextRatio = Math.max(0.6, Math.min(4, (scale * delta) / minScale));
+	const nextScale = minScale * nextRatio;
+	const ratio = nextScale / scale;
+	offsetX = CIRCLE_CX - (CIRCLE_CX - offsetX) * ratio;
+	offsetY = CIRCLE_CY - (CIRCLE_CY - offsetY) * ratio;
+	scale = nextScale;
+	syncZoomSlider();
+	render();
+}, { passive: false });
+
+dropZone.addEventListener('pointerdown', e => {
+	if (!img) return;
+	dragging = true;
+	dragStartX = e.clientX - offsetX;
+	dragStartY = e.clientY - offsetY;
+	dropZone.setPointerCapture(e.pointerId);
+});
+dropZone.addEventListener('pointermove', e => {
+	if (!dragging || !img) return;
+	offsetX = e.clientX - dragStartX;
+	offsetY = e.clientY - dragStartY;
+	render();
+});
+dropZone.addEventListener('pointerup', () => { dragging = false; });
+
+['dragenter', 'dragover'].forEach(ev => {
+	dropZone.addEventListener(ev, e => {
+		e.preventDefault();
+		dropZone.classList.add('dragover');
+	});
+});
+['dragleave', 'drop'].forEach(ev => {
+	dropZone.addEventListener(ev, e => {
+		e.preventDefault();
+		dropZone.classList.remove('dragover');
+	});
+});
+dropZone.addEventListener('drop', e => {
+	const file = e.dataTransfer?.files?.[0];
+	if (file) loadFile(file);
+});
+
+downloadBtn.addEventListener('click', async () => {
+	if (!img) return;
+	const outSize = Number(sizeSelect.value) || 232;
+	const fileName = getNormalizedName();
+	const canvas = renderToCanvas(outSize);
+
+	// 1. 优先使用本地直写服务（双击 .bat 打开时自动生效）
+	if (localServerReady) {
+		try {
+			const res = await fetch('/api/save', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					exportDir: getExportDirRaw(),
+					fileName,
+					dataUrl: canvas.toDataURL('image/png'),
+				}),
+			});
+			const data = await res.json();
+			if (!res.ok || !data?.ok) {
+				throw new Error(data?.error || '保存失败');
+			}
+			codeSnippet.textContent = `image: '${data.imagePath}'`;
+			setStatus(`已直接导出至：${data.savedPath}`, 'ok');
+			return;
+		} catch (err) {
+			setStatus(`直写失败：${err?.message || err}`, 'err');
+			return;
+		}
+	}
+
+	// 2. 若已通过浏览器授权目录，直接写入该目录
+	if (pickedDirHandle) {
+		try {
+			const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+			const fileHandle = await pickedDirHandle.getFileHandle(fileName, { create: true });
+			const writable = await fileHandle.createWritable();
+			await writable.write(blob);
+			await writable.close();
+			setStatus(`已直接写入目录「${pickedDirHandle.name}」：${fileName}`, 'ok');
+			return;
+		} catch (err) {
+			setStatus(`写入授权目录失败：${err?.message || err}`, 'err');
+		}
+	}
+
+	// 3. 若浏览器支持另存为弹窗，弹出保存框
+	if (typeof window.showSaveFilePicker === 'function') {
+		try {
+			const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+			const handle = await window.showSaveFilePicker({
+				suggestedName: fileName,
+				types: [{ description: 'PNG 图片', accept: { 'image/png': ['.png'] } }],
+			});
+			const writable = await handle.createWritable();
+			await writable.write(blob);
+			await writable.close();
+			setStatus(`已导出：${fileName}`, 'ok');
+			return;
+		} catch (err) {
+			if (err?.name === 'AbortError') return;
+		}
+	}
+
+	// 4. 兜底：浏览器默认下载
+	const link = document.createElement('a');
+	link.download = fileName;
+	link.href = canvas.toDataURL('image/png');
+	link.click();
+	setStatus(`已触发下载：${fileName}（如需一键直写到 ${getExportDirRaw()}，请双击「裁剪战法图标_拖入图片.bat」打开）`);
+});
+
+copyCodeBtn.addEventListener('click', async () => {
+	try {
+		await navigator.clipboard.writeText(codeSnippet.textContent);
+		setStatus(`已复制：${codeSnippet.textContent}`, 'ok');
+	} catch {}
+});
+</script>
+</body>
+</html>

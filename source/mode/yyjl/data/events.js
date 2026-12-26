@@ -1,6 +1,6 @@
 /**
  * 《永夜将临》v3 开局/跨幕远古赐福与 16 个未知事件（?）库
- * 所有数值严格按无名杀 3~5 血原生尺度设计，融入装备栏废除、开局【影】契约、净化与高风险赌博博弈
+ * 所有数值严格按无名杀 3~5 血原生尺度设计，融入装备栏废除、开局【蚀影】契约、净化与高风险赌博博弈
  * 支持持久化缓存事件种子参数（cacheObj），退回大厅重进严格继承同一事件与选项，不可 SL 刷新
  */
 
@@ -18,7 +18,12 @@ import {
 	cleanseRunShadowCurse,
 } from '../core/runState.js';
 import { rollRandomRelic, YYJL_RELICS } from './relics.js';
-import { rollSingleOffer, getRewardOfferDisplay, getSkillDisplayInfo } from './boons.js';
+import {
+	rollSingleOffer,
+	getRewardOfferDisplay,
+	getSkillDisplayInfo,
+	getZhanfaDisplayInfo,
+} from './boons.js';
 import { rollRandomSupply, YYJL_SUPPLIES } from './supplies.js';
 import { getEquipSlotLabel } from './curses.js';
 
@@ -74,9 +79,13 @@ export function buildBlessingEvent(runState, cacheObj = null, lib = null) {
 	];
 
 	if (giftOffer && giftInfo) {
+		const replaceHint =
+			giftOffer.kind === 'zhanfa' && giftInfo.replacesZhanfaId && giftInfo.subDesc
+				? `，${giftInfo.subDesc}`
+				: '';
 		options.push({
 			id: 'bless_offer',
-			label: `【秘卷领悟】获得「${giftInfo.icon} ${giftInfo.name}」（${giftInfo.tagLabel}）`,
+			label: `【秘卷领悟】获得「${giftInfo.icon} ${giftInfo.name}」（${giftInfo.tagLabel}${replaceHint}）`,
 			tag: '构筑',
 			skillTerms: giftOffer.kind === 'skill' ? [{ name: giftInfo.name, id: giftOffer.id }] : [],
 			apply(state) {
@@ -84,6 +93,10 @@ export function buildBlessingEvent(runState, cacheObj = null, lib = null) {
 				if (!res.applied && res.reason === 'skill_slots_full') {
 					state.maxSkills = Math.min(6, (state.maxSkills || 4) + 1);
 					applyOfferToRun(state, giftOffer, lib);
+				}
+				if (res.replacedFrom && !res.upgradedFrom) {
+					const oldName = getZhanfaDisplayInfo(res.replacedFrom, lib).name;
+					return `你领悟了星穹启示：获得了「${giftInfo.name}」（${giftInfo.desc}），已替换原有同系列战法「${oldName}」！`;
 				}
 				return `你领悟了星穹启示：获得了「${giftInfo.name}」（${giftInfo.desc}）！`;
 			},
@@ -509,13 +522,13 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 			id: 'evt_shadow_broker',
 			title: '暗影契约者',
 			icon: '🌑',
-			desc: '黑雾中浮现一名兜帽商贩，手中托着一枚幽暗的影核：“接纳一道永夜【影】侵蚀，我立刻予你巨额古币与星穹强化——随时可在篝火净化。”',
+			desc: '黑雾中浮现一名兜帽商贩，手中托着一枚幽暗的影核：“接纳一道永夜【蚀影】侵蚀，我立刻予你巨额古币与星穹强化——随时可在篝火净化。”',
 			options: [
 				{
 					id: 'accept_shadow',
 					label: boonInfo
-						? `【缔结影契】每战开局永久 +1 张【影】，立即获得 5 金币与「${boonInfo.name}」`
-						: '【缔结影契】每战开局永久 +1 张【影】，立即获得 190 金币',
+						? `【缔结影契】每战开局永久 +1 张【蚀影】，立即获得 5 金币与「${boonInfo.name}」`
+						: '【缔结影契】每战开局永久 +1 张【蚀影】，立即获得 190 金币',
 					tag: '影契',
 					danger: true,
 					disabled: (runState.startShadowCount || 0) >= 3,
@@ -524,10 +537,10 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 						if (randBoonOffer && boonInfo) {
 							state.gold += 5;
 							applyOfferToRun(state, randBoonOffer);
-							return `一道冰冷的【影】缠上了你的指尖，你获得了 5 金币与「${boonInfo.name}」！`;
+							return `一道冰冷的【蚀影】缠上了你的指尖，你获得了 5 金币与「${boonInfo.name}」！`;
 						}
 						state.gold += 190;
-						return '一道冰冷的【影】缠上了你的指尖，你获得了 190 金币！';
+						return '一道冰冷的【蚀影】缠上了你的指尖，你获得了 190 金币！';
 					},
 				},
 				{
@@ -705,7 +718,7 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 					id: 'cleanse_all',
 					label:
 						hasCursedEquip || hasRunShadow
-							? '【沐光净化】免费修复 1 个被废除的装备栏或清除 1 层开局【影】侵蚀'
+							? '【沐光净化】免费修复 1 个被废除的装备栏或清除 1 层开局【蚀影】侵蚀'
 							: '【圣堂祈祷】当前无持久侵蚀，下场战斗开始额外获得 2 点护甲',
 					tag: '净化',
 					apply(state) {
@@ -715,7 +728,7 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 						}
 						if ((state.startShadowCount || 0) > 0) {
 							cleanseRunShadowCurse(state, 1);
-							return '圣光驱散了缠绕的暗影：开局持久【影】侵蚀 -1！';
+							return '圣光驱散了缠绕的暗影：开局持久【蚀影】侵蚀 -1！';
 						}
 						state.nextBattleHujia = (state.nextBattleHujia || 0) + 2;
 						return '柔和圣光化作护壁：下场战斗开始时额外获得 2 点护甲！';
@@ -920,10 +933,10 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 				{
 					id: 'read_forbidden',
 					label: rareSkillInfo
-						? `【强读禁卷】习得稀有技能「${rareSkillInfo.name}」并扩充 1 槽；代价：每场开局塞入 2 张【影】`
+						? `【强读禁卷】习得稀有技能「${rareSkillInfo.name}」并扩充 1 槽；代价：每场开局塞入 2 张【蚀影】`
 						: randRareRelic
-							? `【强读禁卷】获得 1 件稀有遗物「${randRareRelic.name}」；代价：每场开局塞入 2 张【影】`
-							: '【强读禁卷】获得 110 金币；代价：每场开局塞入 2 张【影】',
+							? `【强读禁卷】获得 1 件稀有遗物「${randRareRelic.name}」；代价：每场开局塞入 2 张【蚀影】`
+							: '【强读禁卷】获得 110 金币；代价：每场开局塞入 2 张【蚀影】',
 					tag: '禁术',
 					skillTerms: rareSkillInfo ? [{ name: rareSkillInfo.name, id: randRareSkillOffer.id }] : [],
 					danger: true,
@@ -933,14 +946,14 @@ export function rollUnknownEvent(runState, cacheObj = null, lib = null) {
 						if (randRareSkillOffer && rareSkillInfo) {
 							state.maxSkills = Math.min(6, (state.maxSkills || 4) + 1);
 							applyOfferToRun(state, randRareSkillOffer);
-							return `你强行记下了「${rareSkillInfo.name}」并扩充了经脉（槽位 ${state.maxSkills}），但每场开局将被 2 张【影】缠身！`;
+							return `你强行记下了「${rareSkillInfo.name}」并扩充了经脉（槽位 ${state.maxSkills}），但每场开局将被 2 张【蚀影】缠身！`;
 						}
 						if (randRareRelic) {
 							grantRelicToRun(state, randRareRelic.id);
-							return `你从禁卷中取出了遗物「${randRareRelic.name}」，但每场开局将被 2 张【影】缠身！`;
+							return `你从禁卷中取出了遗物「${randRareRelic.name}」，但每场开局将被 2 张【蚀影】缠身！`;
 						}
 						state.gold += 110;
-						return '你掠走了夹页中的 110 古币，每场开局将被 2 张【影】缠身！';
+						return '你掠走了夹页中的 110 古币，每场开局将被 2 张【蚀影】缠身！';
 					},
 				},
 				{
@@ -970,7 +983,7 @@ export const YYJL_EVENTS = {
 	evt_purify_spring: { id: 'evt_purify_spring', title: '月影清泉', desc: '澄澈星泉可疗愈伤势，或涤净周身萦绕的暗影侵蚀。' },
 	evt_ancient_scrolls: { id: 'evt_ancient_scrolls', title: '古卷密室', desc: '满室残简记录着各路名将的绝学与拓展经脉之法。' },
 	evt_sunder_altar: { id: 'evt_sunder_altar', title: '断兵祭坛', desc: '古老铸器祭坛：自愿废除一处装备栏，以换取稀有遗物与古币。' },
-	evt_shadow_broker: { id: 'evt_shadow_broker', title: '暗影契约者', desc: '黑袍使者提出以持久【影】侵蚀为代价换取丰厚资源。' },
+	evt_shadow_broker: { id: 'evt_shadow_broker', title: '暗影契约者', desc: '黑袍使者提出以持久【蚀影】侵蚀为代价换取丰厚资源。' },
 	evt_mirror_abyss: { id: 'evt_mirror_abyss', title: '残夜镜渊', desc: '深不见底的星镜，窥探者或获奇珍遗物，或遭反噬伤身。' },
 	evt_star_pawnshop: { id: 'evt_star_pawnshop', title: '星穹当铺', desc: '可典当已习得的额外技能换取古币与遗物，亦可淘换折价战备。' },
 	evt_broken_armory: { id: 'evt_broken_armory', title: '破损的星械库', desc: '封存着数件兵甲契约的残破军械库，可买锁匙或强行破门。' },
@@ -979,5 +992,5 @@ export const YYJL_EVENTS = {
 	evt_ancient_arena: { id: 'evt_ancient_arena', title: '古代演武场', desc: '以伤势换取精炼永夜战技，或将既有技能重铸为高稀有绝学。' },
 	evt_star_scavenger: { id: 'evt_star_scavenger', title: '星骸拾荒者', desc: '穿梭回廊的拾荒者，高价收购随身战备或低价补满行囊。' },
 	evt_time_rift: { id: 'evt_time_rift', title: '时空裂隙', desc: '折叠的星轨可复制随身战备并拓宽携行上限，或逆转伤势。' },
-	evt_forbidden_tome: { id: 'evt_forbidden_tome', title: '禁忌兵书', desc: '以次战双【影】为代价强读禁卷习得稀有绝学并扩槽，或焚书取符。' },
+	evt_forbidden_tome: { id: 'evt_forbidden_tome', title: '禁忌兵书', desc: '以次战双【蚀影】为代价强读禁卷习得稀有绝学并扩槽，或焚书取符。' },
 };

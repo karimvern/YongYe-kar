@@ -8,6 +8,7 @@
 
 import { buildEncounterConfig, getBattleBountyDef } from '../data/enemies.js';
 import { rollSkillOffers, rollZhanfaOffers, getCharacterNativeSkills } from '../data/boons.js';
+import { computeZhanfaBonds } from '../data/bonds.js';
 import { rollRandomRelic, rollBossRelicChoices } from '../data/relics.js';
 import { rollRandomSupply } from '../data/supplies.js';
 import { resetEnchantMap } from '../data/enchantments.js';
@@ -165,7 +166,7 @@ export class YyjlBattleManager {
 		_status.yyjlActiveWeather = null;
 		_status._yyjlBreakCrestRunning = false;
 		_status.yyjlRelayHappenedThisBattle = false;
-		_status.yyjlSquadSwapUsedThisBattle = false;
+		_status.yyjlSquadSwapUsedRound = 0;
 		_status.yyjlPendingSquadSwap = false;
 		_status.yyjlArmorLostThisTurn = 0;
 		_status.yyjlAegisCoreUsedTurn = false;
@@ -183,6 +184,7 @@ export class YyjlBattleManager {
 		_status.yyjlPlayerMaxTurnDmg = 0;
 		_status.yyjlPlayerTookHpLoss = false;
 		_status.yyjlBattleBreaksCount = 0;
+		_status.yyjlBondState = null;
 		resetEnchantMap(_status);
 		_status.over = false;
 		_status.gameStarted = false;
@@ -443,7 +445,7 @@ export class YyjlBattleManager {
 	/**
 	 * 准备指定地图节点的战场（使用无名杀默认牌堆与原生血量）
 	 */
-	prepareBattle(runState, node, hudCallbacks = {}, cachedEncounter = null) {
+	prepareBattle(runState, node, hudCallbacks = {}, cachedEncounter = null, buildOptions = null) {
 		const { lib, game, _status } = this;
 
 		// 先彻底清理旧战场，再挂载本次遭遇配置并通过无名杀原生 prepareArena 生成玩家与默认牌堆
@@ -451,7 +453,7 @@ export class YyjlBattleManager {
 		this.activeNode = node;
 		this.activeEncounter = cachedEncounter
 			? JSON.parse(JSON.stringify(cachedEncounter))
-			: buildEncounterConfig(runState, node, this.getEnemyCharacterPool(), lib);
+			: buildEncounterConfig(runState, node, this.getEnemyCharacterPool(), lib, buildOptions);
 		this.lastOutcome = null;
 
 		const totalPlayers = 1 + this.activeEncounter.enemies.length;
@@ -520,8 +522,9 @@ export class YyjlBattleManager {
 						p.addSkill(skillId);
 					}
 				}
-				// 静默挂载已拥有的全部永夜战法
+				// 静默挂载已拥有的全部永夜战法（跳过 yyjlBan: true 的战法）
 				for (const zfId of getOwnedZhanfaIds(runState)) {
+					if (lib.yyZhanfa?.isYyjlBanned?.(zfId)) continue;
 					if (typeof p.addYyZhanfa === 'function') {
 						p.addYyZhanfa(zfId, { silent: true });
 					}
@@ -572,14 +575,17 @@ export class YyjlBattleManager {
 				p.yyjlChargeMax = cfg.chargeMax || 0;
 				p.yyjlCharge = 0;
 				p.yyjlTurnDmgTaken = 0;
+				p.yyjlBreakThreshold = Math.max(1, Number(cfg.breakThreshold) || 2);
 				p.yyjlBrokenNextDraw = false;
 				p.yyjlBrokenThisTurn = false;
+				p.yyjlBrokenOwnPhase = null;
 				p.yyjlStolenGold = 0;
 				p.yyjlEscaped = false;
 				p.yyjlEscalateStacks = 0;
 				p.yyjlStanceMode = null;
 				p.yyjlBurnMarks = 0;
 				p.storage.yyjlMirroredCards = [];
+				p.storage.yyjlAct3DiscardDrawTurn = 0;
 				p.yyjlShadowCaster =
 					(cfg.affixes || []).includes('shadowed') ||
 					cfg.bossId === 'yyjl_boss_shadowhunter' ||
@@ -591,6 +597,19 @@ export class YyjlBattleManager {
 					p.node.name.innerHTML = cfg.displayName;
 				}
 				p.update();
+				// 若首领指定了独立原画角色（如长夜月使用 xinxnew_changyeyue 原画但保留 xinx_changyeyue/随机武将技能）
+				if ((cfg.avatarChar || cfg.avatarImage) && p.node?.avatar) {
+					if (
+						cfg.avatarChar &&
+						lib.character?.[cfg.avatarChar] &&
+						typeof p.node.avatar.setBackground === 'function'
+					) {
+						p.node.avatar.setBackground(cfg.avatarChar, 'character');
+					} else if (cfg.avatarImage && typeof p.node.avatar.setBackgroundImage === 'function') {
+						p.node.avatar.setBackgroundImage(cfg.avatarImage);
+					}
+					p.node.avatar.show?.();
+				}
 			}
 		}
 
@@ -680,7 +699,28 @@ export class YyjlBattleManager {
 				await game.me.gain(wuzhong, 'gain2');
 			}
 
-			// ===== v3 永夜侵蚀与战场天象开局结算（装备栏废除 & 开局【影】牌） =====
+			// ===== 永夜战法羁绊开局结算（战报播报 & 焚雷2横置） =====
+			if (_status.yyjlBattleActive && game.me?.isAlive() && run) {
+				const bondSummary = computeZhanfaBonds(run.zhanfas || [], lib);
+				if (bondSummary.active.length) {
+					const activeText = bondSummary.active
+						.map(b => `${b.name}(${b.activeTier})`)
+						.join(' · ');
+					game.log('#p【战法羁绊】', `#y${activeText}`);
+				}
+				if ((bondSummary.byId.element?.activeTier || 0) >= 2) {
+					const unlinkedEnemies = game.filterPlayer(
+						p => p !== game.me && p.isAlive() && !p.isLinked?.()
+					);
+					const target = unlinkedEnemies.randomGet();
+					if (target) {
+						game.log(game.me, '触发', '#y【羁绊·焚雷(2)】', '：开局横置', target);
+						await target.link(true);
+					}
+				}
+			}
+
+			// ===== v3 永夜侵蚀与战场天象开局结算（装备栏废除 & 开局【蚀影】牌） =====
 			if (_status.yyjlBattleActive && game.me?.isAlive()) {
 				const weatherDef = getWeatherDef(_status.yyjlActiveWeather);
 				if (weatherDef) {
@@ -804,26 +844,61 @@ export class YyjlBattleManager {
 					}
 				}
 
-				// 5. 汇总开局【影】牌数量（A6/A20 + 远征诅咒 + 噬影提灯 + 蚀影敌方 + 特定首领）
+				// 5. 汇总开局【蚀影】牌数量（A6/A20 + 远征诅咒 + 噬影提灯 + 蚀影敌方 + 特定首领）
 				let openingShadows = 0;
+				const shadowSources = [];
 				const asc = run?.ascension || 0;
-				if (asc >= 6) openingShadows += 1;
-				if (asc >= 20) openingShadows += 1;
-				if ((run?.anomalies || []).includes('anom_endless_shadow')) openingShadows += 1;
-				openingShadows += Number(run?.startShadowCount || 0);
-				openingShadows += Number(run?.nextBattleShadowCount || 0);
+				if (asc >= 6) {
+					openingShadows += 1;
+					shadowSources.push('A6 永夜侵蚀 +1');
+				}
+				if (asc >= 20) {
+					openingShadows += 1;
+					shadowSources.push('A20 永夜终临 +1');
+				}
+				if ((run?.anomalies || []).includes('anom_endless_shadow')) {
+					openingShadows += 1;
+					shadowSources.push('异象·永夜漫潮 +1');
+				}
+				const persistentShadowCurse = Number(run?.startShadowCount || 0);
+				if (persistentShadowCurse > 0) {
+					openingShadows += persistentShadowCurse;
+					shadowSources.push(`事件持久侵蚀 +${persistentShadowCurse}`);
+				}
+				const nextBattleShadowExtra = Number(run?.nextBattleShadowCount || 0);
+				if (nextBattleShadowExtra > 0) {
+					openingShadows += nextBattleShadowExtra;
+					shadowSources.push(`下场额外侵蚀 +${nextBattleShadowExtra}`);
+				}
 				if (run) run.nextBattleShadowCount = 0;
-				if (run?.relics?.includes('yyjl_relic_shadow_lantern')) openingShadows += 2;
+				if (run?.relics?.includes('yyjl_relic_shadow_lantern')) {
+					openingShadows += 2;
+					shadowSources.push('遗物·噬影提灯 +2');
+				}
 				const shadowedEnemies = game.players.filter(
 					p => p !== game.me && p.isAlive() && (p.yyjlAffixes || []).includes('shadowed')
 				).length;
-				if (shadowedEnemies > 0) openingShadows += 1;
-				if (activeBossIds.includes('yyjl_boss_shadowhunter')) openingShadows += 1;
-				if (activeBossIds.includes('yyjl_boss_voidcore')) openingShadows += 2;
+				if (shadowedEnemies > 0) {
+					openingShadows += 1;
+					shadowSources.push('敌方蚀影词条 +1');
+				}
+				if (activeBossIds.includes('yyjl_boss_shadowhunter')) {
+					openingShadows += 1;
+					shadowSources.push('首领·蚀影猎手 +1');
+				}
+				if (activeBossIds.includes('yyjl_boss_voidcore')) {
+					openingShadows += 2;
+					shadowSources.push('首领·万寂古神 +2');
+				}
 
-				// 合理上限保护（单局开局最多 4 张【影】，避免直接锁死手牌体验）
+				// 合理上限保护（单局开局最多 4 张【蚀影】，避免直接锁死手牌体验）
 				openingShadows = Math.min(4, openingShadows);
 				if (_status.yyjlBattleActive && openingShadows > 0) {
+					game.log(
+						'#p【开局永夜侵蚀】',
+						`共 ${openingShadows} 张【蚀影】`,
+						`（来源：${shadowSources.join('、')}${openingShadows >= 4 ? '，触发 4 张上限' : ''}）`
+					);
 					await grantShadowCards(game.me, openingShadows, { game }, '开局永夜侵蚀');
 				}
 			}
@@ -1102,6 +1177,8 @@ export class YyjlBattleManager {
 						node.type === 'boss'
 							? '首领加护：史诗与传说战法概率提升'
 							: '精英加护：史诗与传说战法概率提升',
+					boostRarity: true,
+					offerCount,
 					offers: rollZhanfaOffers(run, lib, offerCount, { boostRarity: true }),
 				});
 			} else {
@@ -1111,6 +1188,8 @@ export class YyjlBattleManager {
 					subtitle: boostNormal
 						? '悬赏/异象加护：史诗与传说战法概率提升'
 						: '选择 1 项永夜战法加入构筑（不占技能槽）',
+					boostRarity: boostNormal,
+					offerCount,
 					offers: rollZhanfaOffers(run, lib, offerCount, { boostRarity: boostNormal }),
 				});
 			}

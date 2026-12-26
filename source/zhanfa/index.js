@@ -75,8 +75,23 @@ export function initYongyeZhanfa(lib, game, ui, get, ai, _status) {
 					console.warn(`[永夜战法] 不存在战法: ${id}`);
 					return false;
 				}
+				const inYyjl = Boolean(mgr.isYyjlMode?.());
+				if (rec.yyjlBan && inYyjl) {
+					return false;
+				}
 				if (this.hasYyZhanfa(rec.id)) {
 					return false;
+				}
+				// 永夜将临模式：同系列战法至多持有 1 项，新领自动替换旧项（不影响正常模式）
+				if (inYyjl && rec.family) {
+					const ownedIds = this.getYyZhanfas();
+					for (const ownedId of ownedIds) {
+						if (ownedId === rec.id) continue;
+						const ownedFam = mgr.getFamily?.(ownedId, true);
+						if (ownedFam && ownedFam === rec.family) {
+							this.removeYyZhanfa(ownedId, { silent: true });
+						}
+					}
 				}
 				const silent = Boolean(opts?.silent);
 				if (!silent) {
